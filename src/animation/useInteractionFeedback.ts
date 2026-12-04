@@ -1,14 +1,14 @@
-import { gsap, useGSAP, DUR, MQ, PRESS_SCALE } from './gsap';
+import { gsap, useGSAP, DUR, EASE, MQ, PRESS_SCALE } from './gsap';
 
 const PRESSABLE = 'button, [role="button"], a.quote-cta-btn, .sticky-contact-option-link';
 const LIFTABLE = '.quote-cta-btn, .sticky-contact-option-link';
-/** Liquid Glass buttons: squash a little on press and spring back like a drop */
+/** Liquid Glass buttons: squash a little on press and settle back */
 const GLASS = '.sticky-contact-main-btn, .sticky-contact-option-link';
 
 /**
  * Site-wide micro-interactions, delegated from the document:
  * - press feedback: scale 0.97 while a button is held
- * - Liquid Glass buttons press wider-and-flatter and release with a soft spring
+ * - Liquid Glass buttons press wider-and-flatter and settle back (0.3s power3.out)
  * - hover lift (mouse only): CTA pills rise 2px
  * Both are off for prefers-reduced-motion.
  */
@@ -38,8 +38,8 @@ export function useInteractionFeedback(): void {
           gsap.to(pressed, {
             scaleX: 1,
             scaleY: 1,
-            duration: 0.6,
-            ease: 'elastic.out(1, 0.45)',
+            duration: DUR.base,
+            ease: EASE,
             overwrite: 'auto',
           });
         } else {

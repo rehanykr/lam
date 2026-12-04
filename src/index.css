@@ -20,8 +20,9 @@
   --shadow-soft: 0 8px 32px rgba(43, 39, 36, 0.10);
 
   /* Colour-transition timing (motion lives in src/animation/gsap.ts) */
-  --ease-out: cubic-bezier(0.33, 1, 0.68, 1);
-  --dur-base: 250ms;
+  /* Same motion system as GSAP: power3.out, 0.3s */
+  --ease-out: cubic-bezier(0.25, 1, 0.5, 1);
+  --dur-base: 300ms;
 }
 
 html {
@@ -301,16 +302,8 @@ textarea:focus-visible,
   background-color: #99193A;
   border-radius: 999px;
   box-shadow: 0 4px 16px rgba(43, 39, 36, 0.10);
+  /* Position: GSAP transform x (src/animation/tabs.ts movePill) */
   transform: translateX(2px);
-  transition: none;
-}
-
-.materials-segmented-pill.materials-segmented-pill--animated,
-.our-work-segmented-pill.our-work-segmented-pill--animated,
-.locations-segmented-pill.locations-segmented-pill--animated {
-  transition:
-    transform 0.4s cubic-bezier(0.22, 1, 0.36, 1),
-    width 0.4s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .materials-tab-btn,

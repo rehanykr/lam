@@ -586,7 +586,7 @@ export const QuoteWizardModal: React.FC<QuoteWizardModalProps> = ({
                     }}
                     placeholder="e.g. 1800"
                     aria-invalid={Boolean(error)}
-                    className="w-full min-h-[52px] px-4 py-3 rounded-[16px] border border-[#C8BFB0] bg-[#FFFFFF]/80 text-[16px] text-[#2B2724] placeholder:text-[#57504B]/60 transition-colors duration-250 ease-out"
+                    className="w-full min-h-[52px] px-4 py-3 rounded-[16px] border border-[#C8BFB0] bg-[#FFFFFF]/80 text-[16px] text-[#2B2724] placeholder:text-[#57504B]/60 transition-colors duration-300 ease-out"
                   />
                 </div>
 
@@ -628,7 +628,7 @@ export const QuoteWizardModal: React.FC<QuoteWizardModalProps> = ({
               <div className="pt-2">
                 <button
                   type="submit"
-                  className="w-full min-h-[52px] bg-[#99193A] hover:bg-[#7D142F] text-[#FFFFFF] text-[15px] font-semibold rounded-[16px] shadow-[0_8px_32px_rgba(43,39,36,0.10)] transition-colors duration-250 ease-out cursor-pointer"
+                  className="w-full min-h-[52px] bg-[#99193A] hover:bg-[#7D142F] text-[#FFFFFF] text-[15px] font-semibold rounded-[16px] shadow-[0_8px_32px_rgba(43,39,36,0.10)] transition-colors duration-300 ease-out cursor-pointer"
                 >
                   Continue
                 </button>
@@ -674,7 +674,7 @@ export const QuoteWizardModal: React.FC<QuoteWizardModalProps> = ({
                   placeholder="e.g. 676505"
                   aria-invalid={Boolean(error)}
                   aria-describedby={error ? 'pincode-error-msg' : undefined}
-                  className="w-full min-h-[52px] px-4 py-3 rounded-[16px] border border-[#C8BFB0] bg-[#FFFFFF]/80 text-[18px] tracking-[0.08em] tabular-nums text-[#2B2724] placeholder:text-[#57504B]/60 transition-colors duration-250 ease-out"
+                  className="w-full min-h-[52px] px-4 py-3 rounded-[16px] border border-[#C8BFB0] bg-[#FFFFFF]/80 text-[18px] tracking-[0.08em] tabular-nums text-[#2B2724] placeholder:text-[#57504B]/60 transition-colors duration-300 ease-out"
                 />
                 {error && (
                   <p
@@ -690,7 +690,7 @@ export const QuoteWizardModal: React.FC<QuoteWizardModalProps> = ({
               <div className="pt-2">
                 <button
                   type="submit"
-                  className="w-full min-h-[52px] inline-flex items-center justify-center px-6 py-3.5 bg-[#99193A] hover:bg-[#7D142F] text-[#FFFFFF] text-[15px] font-semibold leading-none rounded-[16px] shadow-[0_8px_32px_rgba(43,39,36,0.10)] transition-colors duration-250 ease-out cursor-pointer"
+                  className="w-full min-h-[52px] inline-flex items-center justify-center px-6 py-3.5 bg-[#99193A] hover:bg-[#7D142F] text-[#FFFFFF] text-[15px] font-semibold leading-none rounded-[16px] shadow-[0_8px_32px_rgba(43,39,36,0.10)] transition-colors duration-300 ease-out cursor-pointer"
                 >
                   Continue
                 </button>
@@ -735,7 +735,7 @@ export const QuoteWizardModal: React.FC<QuoteWizardModalProps> = ({
                   }}
                   placeholder="Enter your name"
                   aria-invalid={Boolean(error)}
-                  className="w-full min-h-[52px] px-4 py-3 rounded-[16px] border border-[#C8BFB0] bg-[#FFFFFF]/80 text-[16px] text-[#2B2724] placeholder:text-[#57504B]/60 transition-colors duration-250 ease-out"
+                  className="w-full min-h-[52px] px-4 py-3 rounded-[16px] border border-[#C8BFB0] bg-[#FFFFFF]/80 text-[16px] text-[#2B2724] placeholder:text-[#57504B]/60 transition-colors duration-300 ease-out"
                 />
                 {error && (
                   <p role="alert" className="text-[14px] font-medium text-[#99193A]">
@@ -747,7 +747,7 @@ export const QuoteWizardModal: React.FC<QuoteWizardModalProps> = ({
               <div className="pt-2">
                 <button
                   type="submit"
-                  className="w-full min-h-[52px] inline-flex items-center justify-center px-6 py-3.5 bg-[#99193A] hover:bg-[#7D142F] text-[#FFFFFF] text-[15px] font-semibold leading-none rounded-[16px] shadow-[0_8px_32px_rgba(43,39,36,0.10)] transition-colors duration-250 ease-out cursor-pointer"
+                  className="w-full min-h-[52px] inline-flex items-center justify-center px-6 py-3.5 bg-[#99193A] hover:bg-[#7D142F] text-[#FFFFFF] text-[15px] font-semibold leading-none rounded-[16px] shadow-[0_8px_32px_rgba(43,39,36,0.10)] transition-colors duration-300 ease-out cursor-pointer"
                 >
                   Review Quote Request
                 </button>
@@ -832,7 +832,7 @@ export const QuoteWizardModal: React.FC<QuoteWizardModalProps> = ({
                   href={whatsappUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="w-full min-h-[52px] px-6 py-3.5 bg-[#99193A] hover:bg-[#7D142F] text-[#FFFFFF] text-[16px] font-semibold leading-none rounded-[16px] shadow-[0_8px_32px_rgba(43,39,36,0.10)] transition-colors duration-250 ease-out flex items-center justify-center text-center"
+                  className="w-full min-h-[52px] px-6 py-3.5 bg-[#99193A] hover:bg-[#7D142F] text-[#FFFFFF] text-[16px] font-semibold leading-none rounded-[16px] shadow-[0_8px_32px_rgba(43,39,36,0.10)] transition-colors duration-300 ease-out flex items-center justify-center text-center"
                 >
                   Send on WhatsApp
                 </a>

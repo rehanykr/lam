@@ -421,17 +421,32 @@ export function useRightwardSlideshow({
         }
       }
 
-      // Crossfade: the incoming slide fades in over the outgoing one (GSAP opacity)
+      // Crossfade: the incoming slide fades in over the outgoing one while settling
+      // from a very slight zoom (opacity 0 -> 1, scale 1.02 -> 1, 0.3s power3.out).
+      // A new tap mid-fade finishes the previous one first, so state never breaks.
       const prevImg = imgRefs.current[prevIndex];
       gsap.killTweensOf(imgRefs.current.filter(Boolean));
-      if (prevImg) gsap.set(prevImg, { clearProps: 'opacity' });
+      if (prevImg) gsap.set(prevImg, { clearProps: 'opacity,transform' });
       if (targetImg) {
         gsap.fromTo(
           targetImg,
-          { opacity: 0 },
-          { opacity: 1, duration: d(0.35), ease: 'power1.inOut', clearProps: 'opacity' }
+          { opacity: 0, scale: 1.02 },
+          {
+            opacity: 1,
+            scale: 1,
+            duration: d(DUR.base),
+            ease: EASE,
+            force3D: true,
+            clearProps: 'opacity,transform',
+          }
         );
       }
+
+      // Preload both neighbours so the next tap (either side) never waits or flashes blank
+      const nextImg = imgRefs.current[(targetIndex + 1) % slideCount];
+      const prevNeighbour = imgRefs.current[(targetIndex - 1 + slideCount) % slideCount];
+      if (nextImg) void prioritizeImage(nextImg);
+      if (prevNeighbour && prevNeighbour !== nextImg) void prioritizeImage(prevNeighbour);
       setCaptionsDom(targetIndex, true);
       setIndicatorsDom(targetIndex, true);
 
@@ -740,6 +755,29 @@ export function useRightwardSlideshow({
   ]);
 
   const startScrollRef = useRef(0);
+  const pressTimerRef = useRef<number | null>(null);
+  const pressedElRef = useRef<HTMLElement | null>(null);
+  const clearPressTimer = useCallback(() => {
+    if (pressTimerRef.current !== null) {
+      window.clearTimeout(pressTimerRef.current);
+      pressTimerRef.current = null;
+    }
+  }, []);
+  // Release the press dip (0.3s power3.out back to scale 1)
+  const releasePress = useCallback(() => {
+    clearPressTimer();
+    const el = pressedElRef.current;
+    pressedElRef.current = null;
+    if (el) {
+      gsap.to(el, {
+        scale: 1,
+        duration: d(DUR.base),
+        ease: EASE,
+        overwrite: 'auto',
+        clearProps: 'transform,transformOrigin',
+      });
+    }
+  }, [clearPressTimer]);
 
   const handlePointerDown = useCallback(
     (e: React.PointerEvent<HTMLDivElement>) => {
@@ -760,6 +798,27 @@ export function useRightwardSlideshow({
         isHoldPaused: false,
       };
       startScrollRef.current = window.scrollY;
+
+      // Instant feedback on the tapped side: after 40ms of a still finger the photo
+      // dips slightly (scale 0.985) pivoting from the far side, so the tapped half
+      // moves most. A scroll cancels it before it shows.
+      const pressEl = e.currentTarget;
+      const rect = pressEl.getBoundingClientRect();
+      const originX = e.clientX < rect.left + rect.width / 2 ? '100%' : '0%';
+      clearPressTimer();
+      pressTimerRef.current = window.setTimeout(() => {
+        pressTimerRef.current = null;
+        const st = pointerStateRef.current;
+        if (!st.active || st.movedBeyondThreshold || window.scrollY !== startScrollRef.current) return;
+        pressedElRef.current = pressEl;
+        gsap.to(pressEl, {
+          scale: 0.985,
+          transformOrigin: `${originX} 50%`,
+          duration: d(DUR.fast),
+          ease: EASE,
+          overwrite: 'auto',
+        });
+      }, 40);
 
       // Hold to pause: after 200ms with <10px movement, freeze on current slide and pause timer
       holdTimerRef.current = window.setTimeout(() => {
@@ -782,6 +841,7 @@ export function useRightwardSlideshow({
       const dist = Math.hypot(e.clientX - state.x, e.clientY - state.y);
       if (dist >= TAP_MAX_MOVEMENT_PX) {
         state.movedBeyondThreshold = true;
+        releasePress();
         clearHoldTimer();
         if (state.isHoldPaused || isHoldingRef.current) {
           state.isHoldPaused = false;
@@ -798,6 +858,7 @@ export function useRightwardSlideshow({
       const state = pointerStateRef.current;
       if (!state.active || state.pointerId !== e.pointerId) return;
       state.active = false;
+      releasePress();
       clearHoldTimer();
 
       const target = e.target as HTMLElement | null;
@@ -843,6 +904,7 @@ export function useRightwardSlideshow({
 
   const releasePointerAndResume = useCallback(() => {
     clearHoldTimer();
+    releasePress();
     const state = pointerStateRef.current;
     const neededResume = state.active || state.isHoldPaused || isHoldingRef.current;
     state.active = false;

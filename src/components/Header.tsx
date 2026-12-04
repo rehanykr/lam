@@ -204,11 +204,11 @@ export const Header: React.FC<HeaderProps> = ({
     if (menuLabelRef.current) tl.to(menuLabelRef.current, { opacity: 0, duration: DUR.fast }, 0);
     if (closeLabelRef.current) tl.to(closeLabelRef.current, { opacity: 1, duration: DUR.fast }, 0);
     if (menuIconRef.current) tl.fromTo(menuIconRef.current, { rotation: 0 }, { rotation: 90, duration: DUR.base }, 0);
-    // Links rise 12px with a 60ms stagger; dividers draw left to right alongside
-    tl.fromTo(links, { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: DUR.slow, stagger: STAGGER }, 0.1);
-    tl.fromTo(dividers, { scaleX: 0 }, { scaleX: 1, duration: DUR.slow, stagger: STAGGER }, 0.1);
+    // Links rise 12px with a 40ms stagger; dividers draw left to right alongside
+    tl.fromTo(links, { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: DUR.base, stagger: 0.04 }, 0.05);
+    tl.fromTo(dividers, { scaleX: 0 }, { scaleX: 1, duration: DUR.base, stagger: 0.04 }, 0.05);
     if (footerBlock) {
-      tl.fromTo(footerBlock, { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: DUR.base }, 0.25);
+      tl.fromTo(footerBlock, { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: DUR.base }, 0.15);
     }
     menuTlRef.current = tl;
     return tl;
@@ -452,7 +452,7 @@ export const Header: React.FC<HeaderProps> = ({
                 <a
                   href={item.href}
                   onClick={(e) => handleMobileNavClick(e, item.href)}
-                  className="mobile-menu-link flex items-baseline justify-between py-2.5 text-[28px] font-display text-[#99193A] hover:text-[#7D142F] hover:underline decoration-[#99193A] underline-offset-4 transition-colors duration-250 ease-out"
+                  className="mobile-menu-link flex items-baseline justify-between py-2.5 text-[28px] font-display text-[#99193A] hover:text-[#7D142F] hover:underline decoration-[#99193A] underline-offset-4 transition-colors duration-300 ease-out"
                 >
                   <span className="font-display">{item.label}</span>
                   <span className="text-[12px] font-body uppercase tracking-[0.14em] text-[#57504B] tabular-nums">
@@ -483,7 +483,7 @@ export const Header: React.FC<HeaderProps> = ({
           <a
             href="tel:+917306156061"
             aria-label="Call Lamdec Roofings on +91 73061 56061"
-            className="w-full min-h-[48px] h-[48px] flex items-center justify-center text-[16px] font-display text-[#99193A] hover:text-[#7D142F] no-underline hover:underline decoration-[#99193A] underline-offset-4 transition-colors duration-250 ease-out pointer-events-auto select-text"
+            className="w-full min-h-[48px] h-[48px] flex items-center justify-center text-[16px] font-display text-[#99193A] hover:text-[#7D142F] no-underline hover:underline decoration-[#99193A] underline-offset-4 transition-colors duration-300 ease-out pointer-events-auto select-text"
           >
             Call +91 73061 56061
           </a>

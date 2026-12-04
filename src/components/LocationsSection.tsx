@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useLayoutEffect, useRef, useCallback } from 'react';
-import { gsap, ScrollTrigger, useGSAP, prefersReducedMotion } from '../animation/gsap';
+import { gsap, useGSAP, prefersReducedMotion, EASE, DUR } from '../animation/gsap';
 import { useLiquidGlass } from '../animation/liquidGlass';
-import { tabContentOut } from '../animation/tabs';
+import { movePill, tabContentOut, animateHeight, refreshWhenIdle } from '../animation/tabs';
 import {
   OFFICES_DATA,
   EMAIL_ADDRESS,
@@ -45,27 +45,10 @@ const LocationsTabBar: React.FC<LocationsTabBarProps> = React.memo(
       [pillRef, { id: 'lg-locations-pill', scale: -26 }],
     ]);
 
+    // Pill glides with GSAP (transform x, 0.45s power3.out) in step with the content
     const updatePillPosition = useCallback((tab: LocationTab, animate: boolean) => {
-      const targetBtn =
-        tab === 'malappuram' ? malappuramTabRef.current : nadapuramTabRef.current;
-      const pillEl = pillRef.current;
-      if (!targetBtn || !pillEl) return;
-
-      const x = targetBtn.offsetLeft;
-      const width = targetBtn.offsetWidth;
-
-      if (!animate) {
-        pillEl.classList.remove('locations-segmented-pill--animated');
-        pillEl.style.width = `${width}px`;
-        pillEl.style.transform = `translateX(${x}px) translateZ(0)`;
-        // Force synchronous reflow so initial position commits before enabling transition
-        void pillEl.offsetWidth;
-        pillEl.classList.add('locations-segmented-pill--animated');
-      } else {
-        pillEl.classList.add('locations-segmented-pill--animated');
-        pillEl.style.width = `${width}px`;
-        pillEl.style.transform = `translateX(${x}px) translateZ(0)`;
-      }
+      const targetBtn = tab === 'malappuram' ? malappuramTabRef.current : nadapuramTabRef.current;
+      movePill(pillRef.current, targetBtn, animate);
     }, []);
 
     // Measure on mount (before paint), on window resize, and after fonts load
@@ -357,6 +340,8 @@ export const LocationsSection: React.FC = () => {
   // Handle tab switch request from LocationsTabBar
   const { contextSafe: sectionSafe } = useGSAP({ scope: sectionRef });
 
+  const heightFromRef = useRef<number | null>(null);
+
   const handleRequestSwitch = useCallback(sectionSafe((nextTab: LocationTab): boolean => {
     // Ignore clicks mid-animation
     if (isAnimatingRef.current) {
@@ -397,16 +382,18 @@ export const LocationsSection: React.FC = () => {
     gsap.killTweensOf(currentItems);
     gsap.killTweensOf(currentDividers);
 
-    // Old details fade out (opacity only, 0.15s, no movement), then swap
+    // Old details leave (opacity only, 0.15s power2.in), then swap
+    heightFromRef.current = detailsEl.offsetHeight;
     tabContentOut(currentItems, 1, () => {
       setDisplayedTab(nextTab);
-    }, { x: 0, duration: 0.15 });
+    }, { x: 0 });
 
     return true;
   }), []);
 
-  // On tab switch (as originally): the new office details slide in from the left
-  // (-24px, 0.07s stagger) while the dividers draw left to right
+  // On tab switch: the new office details slide in from the left (-24px, 0.3s
+  // power3.out, 0.04s stagger) while the dividers draw left to right and the column
+  // height settles, all landing with the pill
   useGSAP(() => {
     const detailsEl = detailsColRef.current;
     if (!detailsEl || !hasSwitchedRef.current) return;
@@ -416,7 +403,9 @@ export const LocationsSection: React.FC = () => {
     const dividers = detailsEl.querySelectorAll<HTMLElement>('.location-detail-divider');
     gsap.killTweensOf([detailsEl, ...newItems, ...dividers]);
     gsap.set([...newItems, ...dividers], { clearProps: 'transform,opacity' });
-    ScrollTrigger.refresh();
+    const heightTween = animateHeight(detailsEl, heightFromRef.current);
+    heightFromRef.current = null;
+    if (heightTween) heightTween.eventCallback('onComplete', refreshWhenIdle);
 
     if (prefersReducedMotion() || newItems.length === 0) {
       isAnimatingRef.current = false;
@@ -424,7 +413,7 @@ export const LocationsSection: React.FC = () => {
     }
 
     const tl = gsap.timeline({
-      defaults: { ease: 'power3.out', duration: 0.5 },
+      defaults: { ease: EASE, duration: DUR.base },
       onComplete: () => {
         isAnimatingRef.current = false;
       },
@@ -435,7 +424,7 @@ export const LocationsSection: React.FC = () => {
     tl.fromTo(
       newItems,
       { opacity: 0, x: -24 },
-      { opacity: 1, x: 0, stagger: 0.07, force3D: true, clearProps: 'transform,opacity' },
+      { opacity: 1, x: 0, stagger: 0.04, force3D: true, clearProps: 'transform,opacity' },
       0
     );
   }, { dependencies: [displayedTab], scope: sectionRef });
@@ -516,7 +505,7 @@ export const LocationsSection: React.FC = () => {
                     <a
                       href={activeOffice.phoneHref}
                       aria-label={`Call ${activeOffice.officeName} on ${activeOffice.phoneDisplay}`}
-                      className="inline-flex items-center min-h-[48px] text-[17px] font-semibold text-[#99193A] hover:text-[#7D142F] no-underline hover:underline underline-offset-4 decoration-[#99193A] transition-colors duration-250 ease-out tabular-nums pointer-events-auto select-text"
+                      className="inline-flex items-center min-h-[48px] text-[17px] font-semibold text-[#99193A] hover:text-[#7D142F] no-underline hover:underline underline-offset-4 decoration-[#99193A] transition-colors duration-300 ease-out tabular-nums pointer-events-auto select-text"
                     >
                       Call {activeOffice.phoneDisplay}
                     </a>
@@ -530,7 +519,7 @@ export const LocationsSection: React.FC = () => {
                   <dd>
                     <a
                       href={EMAIL_HREF}
-                      className="inline-flex items-center min-h-[48px] text-[16px] font-semibold text-[#99193A] hover:text-[#7D142F] no-underline hover:underline underline-offset-4 decoration-[#99193A] transition-colors duration-250 ease-out break-all"
+                      className="inline-flex items-center min-h-[48px] text-[16px] font-semibold text-[#99193A] hover:text-[#7D142F] no-underline hover:underline underline-offset-4 decoration-[#99193A] transition-colors duration-300 ease-out break-all"
                     >
                       {EMAIL_ADDRESS}
                     </a>
@@ -545,7 +534,7 @@ export const LocationsSection: React.FC = () => {
                 href={buildGoogleMapsSearchUrl(activeOffice.address)}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center min-h-[48px] text-[14px] font-semibold text-[#99193A] hover:text-[#7D142F] no-underline hover:underline underline-offset-4 decoration-[#99193A] transition-colors duration-250 ease-out whitespace-nowrap"
+                className="inline-flex items-center min-h-[48px] text-[14px] font-semibold text-[#99193A] hover:text-[#7D142F] no-underline hover:underline underline-offset-4 decoration-[#99193A] transition-colors duration-300 ease-out whitespace-nowrap"
               >
                 Open in Google Maps
               </a>
@@ -600,8 +589,8 @@ export const LocationsSection: React.FC = () => {
                       onError={markMapLoaded}
                       className={`absolute inset-0 w-full h-full border-0 block motion-reduce:transition-none ${
                         isActiveMap
-                          ? '[transition:opacity_500ms_ease-out,visibility_0s_linear_0s] visible pointer-events-auto'
-                          : '[transition:opacity_500ms_ease-out,visibility_0s_linear_500ms] invisible pointer-events-none'
+                          ? '[transition:opacity_300ms_ease-out,visibility_0s_linear_0s] visible pointer-events-auto'
+                          : '[transition:opacity_300ms_ease-out,visibility_0s_linear_300ms] invisible pointer-events-none'
                       } ${
                         isActiveMap && isMapLoaded
                           ? 'opacity-100 z-[2]'

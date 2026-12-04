@@ -1,7 +1,7 @@
 import React, { useState, useLayoutEffect, useRef, useCallback } from 'react';
 import { gsap, useGSAP, prefersReducedMotion } from '../animation/gsap';
 import { useLiquidGlass } from '../animation/liquidGlass';
-import { tabPanelIn, tabContentOut } from '../animation/tabs';
+import { movePill, tabPanelIn, tabContentOut, animateHeight, refreshWhenIdle } from '../animation/tabs';
 import {
   SHINGLES_BRANDS,
   SHINGLES_BENEFITS,
@@ -359,26 +359,10 @@ const MaterialsTabBar: React.FC<MaterialsTabBarProps> = React.memo(
       [pillRef, { id: 'lg-materials-pill', scale: -26 }],
     ]);
 
+    // Pill glides with GSAP (transform x, 0.45s power3.out) in step with the content
     const updatePillPosition = useCallback((tab: MaterialTab, animate: boolean) => {
       const targetBtn = tab === 'shingles' ? shinglesTabRef.current : stoneTabRef.current;
-      const pillEl = pillRef.current;
-      if (!targetBtn || !pillEl) return;
-
-      const x = targetBtn.offsetLeft;
-      const width = targetBtn.offsetWidth;
-
-      if (!animate) {
-        pillEl.classList.remove('materials-segmented-pill--animated');
-        pillEl.style.width = `${width}px`;
-        pillEl.style.transform = `translateX(${x}px) translateZ(0)`;
-        // Force synchronous reflow so initial position commits before enabling transition
-        void pillEl.offsetWidth;
-        pillEl.classList.add('materials-segmented-pill--animated');
-      } else {
-        pillEl.classList.add('materials-segmented-pill--animated');
-        pillEl.style.width = `${width}px`;
-        pillEl.style.transform = `translateX(${x}px) translateZ(0)`;
-      }
+      movePill(pillRef.current, targetBtn, animate);
     }, []);
 
     // Measure on mount (before paint), on window resize, and after fonts load
@@ -555,6 +539,7 @@ export const MaterialsSection: React.FC = () => {
   const isAnimatingRef = useRef<boolean>(false);
   const pendingDirectionRef = useRef<1 | -1 | null>(null);
   const panelsWrapRef = useRef<HTMLDivElement>(null);
+  const heightFromRef = useRef<number | null>(null);
 
   const getPanelRefs = useCallback((tab: MaterialTab) => {
     return tab === 'shingles'
@@ -659,7 +644,8 @@ export const MaterialsSection: React.FC = () => {
     gsap.killTweensOf(panelEl);
     gsap.killTweensOf(currentItems);
 
-    // Old content fades out quickly (0.14s) sliding a few px opposite to travel; swap once it has gone
+    // Old content leaves (0.15s power2.in) sliding a few px opposite to travel; swap once it has gone
+    heightFromRef.current = panelsWrapRef.current?.offsetHeight ?? null;
     tabContentOut(panelEl, direction, () => {
       setDisplayedTab(nextTab);
     });
@@ -702,8 +688,13 @@ export const MaterialsSection: React.FC = () => {
     }
 
     if (!reduced) {
+      // Height settles with the new content (no jump below), then scroll positions
+      // are recalculated once the page is idle
+      animateHeight(panelsWrapRef.current, heightFromRef.current);
+      heightFromRef.current = null;
       tabPanelIn(activePanelEl, direction, staggerItems, () => {
         isAnimatingRef.current = false;
+        refreshWhenIdle();
       });
     } else {
       gsap.set(activePanelEl, { clearProps: 'transform,opacity' });

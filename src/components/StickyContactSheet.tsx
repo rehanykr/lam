@@ -1,5 +1,5 @@
-import React, { useEffect, useRef } from 'react';
-import { gsap, useGSAP, prefersReducedMotion } from '../animation/gsap';
+import React, { useCallback, useEffect, useRef } from 'react';
+import { gsap, useGSAP, prefersReducedMotion, DUR, EASE, EASE_IN } from '../animation/gsap';
 import { useSyncedBar } from '../animation/bars';
 import { WHATSAPP_DIRECT_URL } from '../utils/quoteLogic';
 import { useLiquidGlass } from '../animation/liquidGlass';
@@ -42,7 +42,6 @@ export const StickyContactSheet: React.FC<StickyContactSheetProps> = ({
   const closeLabelRef = useRef<HTMLSpanElement>(null);
   const phoneIconRef = useRef<SVGSVGElement>(null);
   const closeIconRef = useRef<SVGSVGElement>(null);
-  const timelineRef = useRef<gsap.core.Timeline | null>(null);
   const isOpenRef = useRef<boolean>(isOpen);
   isOpenRef.current = isOpen;
 
@@ -85,68 +84,82 @@ export const StickyContactSheet: React.FC<StickyContactSheetProps> = ({
     gsap.set([scrimRef.current, popupRef.current], value);
   };
 
-  // One paused timeline (~0.34s): the options rise out of the button (Call first,
-  // then WhatsApp) while the label crossfades and the icon turns 90 degrees.
-  // Close plays it in reverse at 1.6x (~0.21s).
+  // Open: the options rise out of the button (Call first, then WhatsApp; 0.3s
+  // power3.out, 0.05s stagger) as the scrim fades in and the label/icon swap.
+  // Close: the same elements leave in reverse order with power2.in (0.15s).
+  // Every call tweens from wherever things are to the target state, so a double
+  // tap mid-animation simply retargets and can never leave a half-open menu.
+  const { contextSafe } = useGSAP({ scope: containerRef });
+  const animateMenu = useCallback(
+    contextSafe((open: boolean) => {
+      const scrimEl = scrimRef.current;
+      const items = [callItemRef.current, whatsappItemRef.current].filter(Boolean) as HTMLElement[];
+      if (!scrimEl || items.length < 2) return;
+      const reduced = prefersReducedMotion();
+      const t = (s: number) => (reduced ? 0 : s);
+      gsap.killTweensOf([scrimEl, ...items, contactLabelRef.current, closeLabelRef.current, phoneIconRef.current, closeIconRef.current]);
+      if (open) {
+        setPopupInteractive(true);
+        gsap.to(scrimEl, { opacity: 1, duration: t(DUR.fast), ease: EASE });
+        gsap.to(
+          items,
+          {
+            y: 0,
+            scale: 1,
+            opacity: 1,
+            duration: t(DUR.base),
+            stagger: t(0.05),
+            ease: EASE,
+            force3D: true,
+            onComplete: () => callLinkRef.current?.focus({ preventScroll: true }),
+          }
+        );
+        gsap.to(contactLabelRef.current, { opacity: 0, duration: t(DUR.fast), ease: EASE });
+        gsap.to(closeLabelRef.current, { opacity: 1, duration: t(DUR.fast), ease: EASE });
+        gsap.to(phoneIconRef.current, { opacity: 0, rotation: 90, duration: t(DUR.base), ease: EASE });
+        gsap.to(closeIconRef.current, { opacity: 1, rotation: 0, duration: t(DUR.base), ease: EASE });
+      } else {
+        gsap.to(scrimEl, { opacity: 0, duration: t(DUR.fast), ease: EASE_IN });
+        gsap.to(items, {
+          y: (i: number) => 62 * (i + 1),
+          scale: 0.9,
+          opacity: 0,
+          duration: t(DUR.fast),
+          stagger: { each: t(0.03), from: 'end' },
+          ease: EASE_IN,
+          force3D: true,
+          onComplete: () => {
+            setPopupInteractive(false);
+            if (containerRef.current?.contains(document.activeElement)) {
+              mainButtonRef.current?.focus({ preventScroll: true });
+            }
+          },
+        });
+        gsap.to(contactLabelRef.current, { opacity: 1, duration: t(DUR.fast), ease: EASE });
+        gsap.to(closeLabelRef.current, { opacity: 0, duration: t(DUR.fast), ease: EASE_IN });
+        gsap.to(phoneIconRef.current, { opacity: 1, rotation: 0, duration: t(DUR.base), ease: EASE });
+        gsap.to(closeIconRef.current, { opacity: 0, rotation: -90, duration: t(DUR.fast), ease: EASE_IN });
+      }
+    }),
+    []
+  );
+
+  // Closed resting state for the options (below the button, small, invisible)
   useGSAP(
     () => {
-      const scrimEl = scrimRef.current;
       const items = [callItemRef.current, whatsappItemRef.current];
-      if (!scrimEl || !items[0] || !items[1]) return;
-
-      timelineRef.current = gsap
-        .timeline({
-          paused: true,
-          onComplete: () => callLinkRef.current?.focus({ preventScroll: true }),
-          onReverseComplete: () => {
-            setPopupInteractive(false);
-            mainButtonRef.current?.focus({ preventScroll: true });
-          },
-        })
-        .fromTo(scrimEl, { opacity: 0 }, { opacity: 1, duration: 0.2, ease: 'power1.out' }, 0)
-        .fromTo(
-          items,
-          { y: (i: number) => 62 * (i + 1), scale: 0.9, opacity: 0 },
-          { y: 0, scale: 1, opacity: 1, duration: 0.3, stagger: 0.05, ease: 'power3.out', force3D: true },
-          0
-        )
-        .to(contactLabelRef.current, { opacity: 0, duration: 0.15, ease: 'power1.out' }, 0)
-        .to(closeLabelRef.current, { opacity: 1, duration: 0.15, ease: 'power1.out' }, 0)
-        .to(phoneIconRef.current, { opacity: 0, rotation: 90, duration: 0.2, ease: 'power2.out' }, 0)
-        .fromTo(
-          closeIconRef.current,
-          { opacity: 0, rotation: -90 },
-          { opacity: 1, rotation: 0, duration: 0.2, ease: 'power2.out' },
-          0
-        );
+      gsap.set(items, { y: (i: number) => 62 * (i + 1), scale: 0.9, opacity: 0 });
+      gsap.set(scrimRef.current, { opacity: 0 });
     },
     { scope: containerRef }
   );
 
-  // Play forward on open, reverse on close
-  useGSAP(
-    () => {
-      const tl = timelineRef.current;
-      if (!tl) return;
-      if (isOpen) {
-        setPopupInteractive(true);
-        if (prefersReducedMotion()) {
-          tl.progress(1).pause();
-          callLinkRef.current?.focus({ preventScroll: true });
-        } else {
-          tl.timeScale(1).play();
-        }
-      } else if (tl.progress() > 0) {
-        if (prefersReducedMotion()) {
-          tl.progress(0).pause();
-          setPopupInteractive(false);
-        } else {
-          tl.timeScale(1.6).reverse();
-        }
-      }
-    },
-    { dependencies: [isOpen], scope: containerRef }
-  );
+  const wasOpenRef = useRef(false);
+  useEffect(() => {
+    if (isOpen === wasOpenRef.current) return;
+    wasOpenRef.current = isOpen;
+    animateMenu(isOpen);
+  }, [isOpen, animateMenu]);
 
   // Close when the page is scrolled more than 10px while open
   useEffect(() => {
@@ -160,7 +173,7 @@ export const StickyContactSheet: React.FC<StickyContactSheetProps> = ({
   }, [isOpen, onClose]);
 
   // Show / hide is shared with the menu bar: one controller, one state. The Contact
-  // bar slides down out of view as the menu bar slides up (same 0.3s power2.out).
+  // bar slides down out of view as the menu bar slides up (0.3s, power3.out in, power2.in out).
   useSyncedBar(mainButtonRef, 'bottom', () => isOpenRef.current);
 
   // Passive bubble listener on the popup container so choosing an option closes the popup

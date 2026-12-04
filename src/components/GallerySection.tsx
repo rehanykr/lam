@@ -1,5 +1,7 @@
 import React, { useState, useLayoutEffect, useRef, useCallback } from 'react';
 import { useLiquidGlass } from '../animation/liquidGlass';
+import { movePill, tabContentOut, tabPanelIn } from '../animation/tabs';
+import { useGSAP, prefersReducedMotion } from '../animation/gsap';
 import { useRightwardSlideshow } from '../utils/useRightwardSlideshow';
 
 type GalleryTab = 'sloped' | 'flat';
@@ -30,26 +32,10 @@ const GalleryTabBar: React.FC<GalleryTabBarProps> = React.memo(
       [pillRef, { id: 'lg-our-work-pill', scale: -26 }],
     ]);
 
+    // Pill glides with GSAP (transform x, 0.45s power3.out) in step with the content
     const updatePillPosition = useCallback((tab: GalleryTab, animate: boolean) => {
       const targetBtn = tab === 'sloped' ? slopedTabRef.current : flatTabRef.current;
-      const pillEl = pillRef.current;
-      if (!targetBtn || !pillEl) return;
-
-      const x = targetBtn.offsetLeft;
-      const width = targetBtn.offsetWidth;
-
-      if (!animate) {
-        pillEl.classList.remove('our-work-segmented-pill--animated');
-        pillEl.style.width = `${width}px`;
-        pillEl.style.transform = `translateX(${x}px) translateZ(0)`;
-        // Force synchronous reflow so initial position commits before enabling transition
-        void pillEl.offsetWidth;
-        pillEl.classList.add('our-work-segmented-pill--animated');
-      } else {
-        pillEl.classList.add('our-work-segmented-pill--animated');
-        pillEl.style.width = `${width}px`;
-        pillEl.style.transform = `translateX(${x}px) translateZ(0)`;
-      }
+      movePill(pillRef.current, targetBtn, animate);
     }, []);
 
     // Measure on mount (before paint), on window resize, and after fonts load
@@ -548,14 +534,41 @@ export const GallerySection: React.FC = () => {
     };
   }, [displayedTab, measureGridHeight]);
 
-  // Our Work tabs swap instantly (as originally): the photo never fades or blinks, and
-  // the grid already holds the taller tab's height so nothing below moves. Only the
-  // maroon pill animates.
-  const handleRequestSwitch = useCallback((nextTab: GalleryTab): boolean => {
-    setActiveSlideshowTab(nextTab);
-    setDisplayedTab(nextTab);
+  // Same tab move as the other toggles, in step with the pill: the current photo
+  // leaves (0.15s power2.in), then the new one is shown and glides in 12px
+  // (0.3s power3.out). The grid already holds the taller tab's height, so
+  // nothing below moves. Taps during a switch are ignored.
+  const isAnimatingRef = useRef(false);
+  const pendingDirectionRef = useRef<1 | -1 | null>(null);
+  const { contextSafe: sectionSafe } = useGSAP({ scope: sectionRef });
+
+  const handleRequestSwitch = useCallback(sectionSafe((nextTab: GalleryTab): boolean => {
+    if (isAnimatingRef.current) return false;
+    const gridEl = gridRef.current;
+    if (!gridEl || prefersReducedMotion()) {
+      setActiveSlideshowTab(nextTab);
+      setDisplayedTab(nextTab);
+      return true;
+    }
+    isAnimatingRef.current = true;
+    const direction: 1 | -1 = nextTab === 'flat' ? 1 : -1;
+    pendingDirectionRef.current = direction;
+    tabContentOut(gridEl, direction, () => {
+      setActiveSlideshowTab(nextTab);
+      setDisplayedTab(nextTab);
+    });
     return true;
-  }, []);
+  }), []);
+
+  useGSAP(() => {
+    const gridEl = gridRef.current;
+    const direction = pendingDirectionRef.current;
+    pendingDirectionRef.current = null;
+    if (!gridEl || direction === null) return;
+    tabPanelIn(gridEl, direction, null, () => {
+      isAnimatingRef.current = false;
+    });
+  }, { dependencies: [displayedTab], scope: sectionRef });
 
   return (
     <section

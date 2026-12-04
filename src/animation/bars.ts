@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import type { RefObject } from 'react';
-import { gsap, prefersReducedMotion } from './gsap';
+import { gsap, ScrollTrigger, prefersReducedMotion, DUR, EASE, EASE_IN } from './gsap';
 
 /**
  * One controller for the floating menu bar (top) and the Contact bar (bottom).
@@ -8,7 +8,8 @@ import { gsap, prefersReducedMotion } from './gsap';
  * are always visible together and hidden together, and every change starts
  * both tweens in the same tick with the same motion:
  *   menu bar slides up out of view, Contact bar slides down out of view,
- *   0.3s power2.out (y + opacity), opacity only with reduced motion.
+ *   0.3s, power3.out coming in and power2.in going out (y + opacity);
+ *   opacity only with reduced motion.
  *
  * Rules (shared by both):
  * - Visible until the "Roofing Shingles" headline reaches the menu bar's bottom
@@ -20,7 +21,7 @@ import { gsap, prefersReducedMotion } from './gsap';
  *   has keyboard focus (each bar passes its own hold check).
  */
 
-export const BAR_MOTION = { duration: 0.3, ease: 'power2.out' } as const;
+export const BAR_MOTION = { duration: DUR.base, show: EASE, hide: EASE_IN } as const;
 
 type Edge = 'top' | 'bottom';
 interface Bar {
@@ -56,8 +57,8 @@ function render(instant = false) {
       y,
       opacity: hidden ? 0 : 1,
       pointerEvents: hidden ? 'none' : 'auto',
-      duration: instant ? 0 : reduced ? 0.2 : BAR_MOTION.duration,
-      ease: BAR_MOTION.ease,
+      duration: instant ? 0 : reduced ? DUR.fast : BAR_MOTION.duration,
+      ease: hidden ? BAR_MOTION.hide : BAR_MOTION.show,
       overwrite: 'auto',
       force3D: true,
     });
@@ -90,15 +91,8 @@ function onScroll() {
   }
 
   // Past the hide point once the headline's top reaches the menu bar's bottom edge
-  const headline = document.querySelector<HTMLElement>('#services h3');
-  let top: Bar | undefined;
-  for (const b of bars) if (b.edge === 'top') top = b;
-  let isPast = false;
-  if (headline && top) {
-    const barBottom =
-      top.el.getBoundingClientRect().bottom - (Number(gsap.getProperty(top.el, 'y')) || 0);
-    isPast = headline.getBoundingClientRect().top <= barBottom;
-  }
+  // (positions measured once per layout change, not on every scroll event)
+  const isPast = y >= hidePointY;
   const justCrossed = isPast && !wasPast;
   wasPast = isPast;
 
@@ -110,8 +104,7 @@ function onScroll() {
     acc = 0;
     return setBarsHidden(true);
   }
-  const maxY = document.documentElement.scrollHeight - window.innerHeight;
-  if (y >= maxY - 2) {
+  if (y >= maxScrollY - 2) {
     acc = 0;
     return setBarsHidden(false);
   }
@@ -127,19 +120,41 @@ function onScroll() {
   }
 }
 
+/** Scroll position at which the headline's top meets the menu bar's bottom edge */
+let hidePointY = Number.POSITIVE_INFINITY;
+let maxScrollY = Number.POSITIVE_INFINITY;
+function measure() {
+  const headline = document.querySelector<HTMLElement>('#services h3');
+  let top: Bar | undefined;
+  for (const b of bars) if (b.edge === 'top') top = b;
+  maxScrollY = document.documentElement.scrollHeight - window.innerHeight;
+  if (!headline || !top) {
+    hidePointY = Number.POSITIVE_INFINITY;
+    return;
+  }
+  // The bar's bottom edge is the same attached or floating; ignore its hide offset
+  const barBottom = top.el.getBoundingClientRect().bottom - (Number(gsap.getProperty(top.el, 'y')) || 0);
+  hidePointY = headline.getBoundingClientRect().top + window.scrollY - barBottom;
+}
+
 function registerBar(bar: Bar): () => void {
   if (bars.size === 0) {
     lastY = Math.max(0, window.scrollY);
     window.addEventListener('scroll', onScroll, { passive: true });
+    ScrollTrigger.addEventListener('refresh', measure);
   }
   bars.add(bar);
+  measure();
   // Join in the current state without animating
   render(true);
   return () => {
     bars.delete(bar);
     gsap.killTweensOf(bar.el, 'y,opacity,pointerEvents');
     gsap.set(bar.el, { clearProps: 'transform,opacity,pointerEvents' });
-    if (bars.size === 0) window.removeEventListener('scroll', onScroll);
+    if (bars.size === 0) {
+      window.removeEventListener('scroll', onScroll);
+      ScrollTrigger.removeEventListener('refresh', measure);
+    }
   };
 }
 
