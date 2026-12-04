@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { gsap, useGSAP, DUR, EASE, STAGGER, d, prefersReducedMotion } from '../animation/gsap';
+import { gsap, ScrollTrigger, useGSAP, DUR, EASE, STAGGER, MQ, d, prefersReducedMotion } from '../animation/gsap';
 import { LogoSlot } from './LogoSlot';
 
 interface HeaderProps {
@@ -27,6 +27,7 @@ export const Header: React.FC<HeaderProps> = ({
 
   const headerRootRef = useRef<HTMLElement>(null);
   const headerBarRef = useRef<HTMLDivElement>(null);
+  const headerBgRef = useRef<HTMLSpanElement>(null);
   const menuDialogRef = useRef<HTMLDivElement>(null);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const menuLabelRef = useRef<HTMLSpanElement>(null);
@@ -45,6 +46,106 @@ export const Header: React.FC<HeaderProps> = ({
   const servicesTopRef = useRef<number>(Number.POSITIVE_INFINITY);
 
   const { contextSafe } = useGSAP({ scope: headerRootRef });
+
+  // Attached -> floating: at the very top the bar's glass layer spans the full width
+  // and reaches the top edge, clear and square, so the bar reads as part of the hero.
+  // Scrolling the first ~160px condenses it into the floating pill (scrub 0.6, the
+  // same feel as the hero squeeze). Only the background layer moves: transform,
+  // opacity and corner radius. Reduced motion keeps the floating pill throughout.
+  useGSAP(
+    () => {
+      const bar = headerBarRef.current;
+      const bg = headerBgRef.current;
+      if (!bar || !bg) return;
+
+      const mm = gsap.matchMedia();
+      mm.add(MQ.motion, () => {
+        // Untransformed top of the bar (header hide/show may be moving it)
+        const barTop = () => bar.getBoundingClientRect().top - (Number(gsap.getProperty(bar, 'y')) || 0);
+        const fullScaleX = () => document.documentElement.clientWidth / (bar.offsetWidth || 1);
+        const fullScaleY = () => (bar.offsetHeight + Math.max(0, barTop())) / (bar.offsetHeight || 1);
+
+        gsap
+          .timeline({
+            defaults: { ease: 'none' },
+            scrollTrigger: {
+              start: 0,
+              end: 160,
+              scrub: 0.6,
+              invalidateOnRefresh: true,
+            },
+          })
+          .fromTo(
+            bg,
+            { scaleX: fullScaleX, scaleY: fullScaleY, borderRadius: 0 },
+            { scaleX: 1, scaleY: 1, borderRadius: 28, duration: 1 },
+            0
+          )
+          .fromTo(bg, { opacity: 0 }, { opacity: 1, duration: 0.6 }, 0);
+
+        // While the hero squeezes, the whole bar rides on it: same scale, around the
+        // same origin, so the pill always sits inside the shrinking hero instead of
+        // sticking out over the dark backdrop. As the white section slides up under
+        // the bar it eases back to full size. Read every frame from the hero's own
+        // (scrub-smoothed) scale; transform only.
+        const header = headerRootRef.current;
+        const inner = document.querySelector<HTMLElement>('.squeeze-inner');
+        const pin = document.querySelector<HTMLElement>('.squeeze-pin');
+        const card = document.querySelector<HTMLElement>('.squeeze-scope > :last-child');
+        if (!header || !inner || !pin || !card) return;
+
+        let headerBox = header.getBoundingClientRect();
+        let cardDocTop = card.getBoundingClientRect().top + window.scrollY;
+        let atRest = true;
+        const measure = () => {
+          gsap.set(header, { clearProps: 'transform' });
+          atRest = true;
+          headerBox = header.getBoundingClientRect();
+          cardDocTop = card.getBoundingClientRect().top + window.scrollY;
+        };
+
+        const follow = () => {
+          const heroScale = Number(gsap.getProperty(inner, 'scale')) || 1;
+          let k = 1;
+          if (heroScale < 0.9999 && !mobileMenuOpenRef.current) {
+            const barBottom = headerBox.top + bar.offsetHeight;
+            const cardTop = cardDocTop - window.scrollY;
+            // 0 while the hero is under the bar, 1 once the card has covered it
+            const covered = gsap.utils.clamp(0, 1, (2 * barBottom - cardTop) / barBottom);
+            k = heroScale + (1 - heroScale) * covered;
+          }
+          if (k > 0.9999) {
+            if (!atRest) {
+              gsap.set(header, { clearProps: 'transform' });
+              atRest = true;
+            }
+            return;
+          }
+          const pinBox = pin.getBoundingClientRect();
+          const originX = pinBox.left + pinBox.width / 2;
+          const originY =
+            pinBox.top + Math.max(pin.offsetHeight / 2, pin.offsetHeight - window.innerHeight / 2);
+          gsap.set(header, {
+            scale: k,
+            transformOrigin: `${originX - headerBox.left}px ${originY - headerBox.top}px`,
+            force3D: true,
+          });
+          atRest = false;
+        };
+
+        gsap.ticker.add(follow);
+        ScrollTrigger.addEventListener('refreshInit', measure);
+        ScrollTrigger.addEventListener('refresh', measure);
+        return () => {
+          gsap.ticker.remove(follow);
+          ScrollTrigger.removeEventListener('refreshInit', measure);
+          ScrollTrigger.removeEventListener('refresh', measure);
+          gsap.set(header, { clearProps: 'transform' });
+        };
+      });
+    },
+    { scope: headerRootRef }
+  );
 
   // Header bar slides up out of view (and back) with a GSAP tween
   const setHeaderHidden = useCallback(
@@ -355,6 +456,8 @@ export const Header: React.FC<HeaderProps> = ({
         ref={headerBarRef}
         className="header-liquid-glass relative z-[60] pointer-events-auto max-w-[1200px] w-full mx-auto text-[#2B2724] font-body"
       >
+        {/* Glass background layer: morphs from attached (full width) to the floating pill on scroll */}
+        <span ref={headerBgRef} aria-hidden="true" className="header-bar-bg" />
         {/* Zone 1: Logo slot left (40px height, line-height 1, vertically centred with nav & CTA) */}
         <a
           href="#top"
