@@ -31,8 +31,6 @@ export const PRESS_SCALE = 0.97;
 
 /** Tab toggles (Sloped/Flat, Shingles/Stone-coated, Malappuram/Nadapuram) */
 export const TAB = {
-  pill: 0.4,
-  pillEase: 'power4.out',
   ease: 'power2.out',
   out: 0.14,
   outShift: 12,

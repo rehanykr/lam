@@ -1,7 +1,5 @@
 import React, { useState, useLayoutEffect, useRef, useCallback } from 'react';
-import { useGSAP } from '../animation/gsap';
 import { useLiquidGlass } from '../animation/liquidGlass';
-import { movePill } from '../animation/tabs';
 import { useRightwardSlideshow } from '../utils/useRightwardSlideshow';
 
 type GalleryTab = 'sloped' | 'flat';
@@ -32,15 +30,27 @@ const GalleryTabBar: React.FC<GalleryTabBarProps> = React.memo(
       [pillRef, { id: 'lg-our-work-pill', scale: -26 }],
     ]);
 
-    // Flip-animated sliding pill (context-safe so it is cleaned up with the component)
-    const { contextSafe } = useGSAP();
-    const updatePillPosition = useCallback(
-      contextSafe((tab: GalleryTab, animate: boolean) => {
-        const targetBtn = tab === 'sloped' ? slopedTabRef.current : flatTabRef.current;
-        movePill(pillRef.current, targetBtn, animate);
-      }),
-      []
-    );
+    const updatePillPosition = useCallback((tab: GalleryTab, animate: boolean) => {
+      const targetBtn = tab === 'sloped' ? slopedTabRef.current : flatTabRef.current;
+      const pillEl = pillRef.current;
+      if (!targetBtn || !pillEl) return;
+
+      const x = targetBtn.offsetLeft;
+      const width = targetBtn.offsetWidth;
+
+      if (!animate) {
+        pillEl.classList.remove('our-work-segmented-pill--animated');
+        pillEl.style.width = `${width}px`;
+        pillEl.style.transform = `translateX(${x}px) translateZ(0)`;
+        // Force synchronous reflow so initial position commits before enabling transition
+        void pillEl.offsetWidth;
+        pillEl.classList.add('our-work-segmented-pill--animated');
+      } else {
+        pillEl.classList.add('our-work-segmented-pill--animated');
+        pillEl.style.width = `${width}px`;
+        pillEl.style.transform = `translateX(${x}px) translateZ(0)`;
+      }
+    }, []);
 
     // Measure on mount (before paint), on window resize, and after fonts load
     useLayoutEffect(() => {

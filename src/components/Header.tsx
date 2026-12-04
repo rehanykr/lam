@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { gsap, ScrollTrigger, useGSAP, DUR, EASE, STAGGER, MQ, d, prefersReducedMotion } from '../animation/gsap';
 import { LogoSlot } from './LogoSlot';
 import { useLiquidGlass } from '../animation/liquidGlass';
+import { useSyncedBar, showBars } from '../animation/bars';
 
 interface HeaderProps {
   onNavigate: (sectionId: string) => void;
@@ -41,11 +42,7 @@ export const Header: React.FC<HeaderProps> = ({
   });
   const onMenuOpenChangeRef = useRef(onMenuOpenChange);
   onMenuOpenChangeRef.current = onMenuOpenChange;
-  const lastScrollYRef = useRef<number>(0);
-  const accumulatedDeltaRef = useRef<number>(0);
-  const isHiddenRef = useRef<boolean>(false);
   const mobileMenuOpenRef = useRef<boolean>(false);
-  const servicesTopRef = useRef<number>(Number.POSITIVE_INFINITY);
 
   const { contextSafe } = useGSAP({ scope: headerRootRef });
 
@@ -130,26 +127,11 @@ export const Header: React.FC<HeaderProps> = ({
     { scope: headerRootRef }
   );
 
-  // Header bar slides up out of view (and back) with a GSAP tween
-  const setHeaderHidden = useCallback(
-    contextSafe((nextHidden: boolean) => {
-      if (isHiddenRef.current === nextHidden) return;
-      isHiddenRef.current = nextHidden;
-      const bar = headerBarRef.current;
-      if (!bar) return;
-      headerRootRef.current?.setAttribute('data-header-hidden', nextHidden ? 'true' : 'false');
-      const reduced = prefersReducedMotion();
-      gsap.to(bar, {
-        y: nextHidden && !reduced ? -(bar.offsetHeight + bar.getBoundingClientRect().top + 16) : 0,
-        opacity: nextHidden ? 0 : 1,
-        pointerEvents: nextHidden ? 'none' : 'auto',
-        duration: reduced ? 0.2 : 0.3,
-        ease: 'power2.out',
-        overwrite: 'auto',
-      });
-    }),
-    []
-  );
+  // Show / hide is shared with the Contact bar: one controller, one state
+  useSyncedBar(headerBarRef, 'top', () => {
+    const headerEl = headerRootRef.current;
+    return mobileMenuOpenRef.current || (!!headerEl && headerEl.matches(':focus-within'));
+  });
 
   // Hovering a desktop nav link draws its underline from the left
   const setUnderline = contextSafe((link: HTMLElement, on: boolean) => {
@@ -158,140 +140,30 @@ export const Header: React.FC<HeaderProps> = ({
     gsap.to(line, { scaleX: on ? 1 : 0, duration: d(DUR.fast), ease: EASE, overwrite: 'auto' });
   });
 
+  // Slightly stronger glass once the page has scrolled; keyboard focus shows the bars
   useEffect(() => {
     let wasScrolled: boolean | null = null;
-    let isDisposed = false;
-    lastScrollYRef.current = Math.max(0, window.scrollY);
-    headerRootRef.current?.setAttribute('data-header-hidden', 'false');
-
-    let headlineEl: HTMLElement | null = null;
-    let wasPast = false;
-    let maxScrollY = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
-
-    const syncLayoutMetrics = () => {
-      // Hide point: the "Roofing Shingles" headline (first service title) reaching
-      // the bar's bottom edge. The bar's bottom is the same attached or floating.
-      const headline = document.querySelector<HTMLElement>('#services h3');
-      const header = headerRootRef.current;
-      const bar = headerBarRef.current;
-      if (headline && header && bar) {
-        headlineEl = headline;
-        servicesTopRef.current = header.getBoundingClientRect().top + bar.offsetTop + bar.offsetHeight;
-      }
-      maxScrollY = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
-    };
-
     const handleScroll = () => {
-      const currentScrollY = Math.max(0, window.scrollY);
-      const delta = currentScrollY - lastScrollYRef.current;
-      lastScrollYRef.current = currentScrollY;
-
-      const isScrolled = currentScrollY > 40;
+      const isScrolled = window.scrollY > 40;
       if (isScrolled !== wasScrolled) {
         wasScrolled = isScrolled;
         headerBarRef.current?.classList.toggle('header-liquid-glass--scrolled', isScrolled);
       }
-
-      const headerEl = headerRootRef.current;
-      if (mobileMenuOpenRef.current || (headerEl && headerEl.matches(':focus-within'))) {
-        accumulatedDeltaRef.current = 0;
-        setHeaderHidden(false);
-        return;
-      }
-
-      // Past the hide point once the headline's top reaches the bar's bottom edge
-      const isPast =
-        !!headlineEl && headlineEl.getBoundingClientRect().top <= servicesTopRef.current;
-      const justCrossed = isPast && !wasPast;
-      wasPast = isPast;
-
-      if (!isPast) {
-        accumulatedDeltaRef.current = 0;
-        setHeaderHidden(false);
-        return;
-      }
-
-      // Just crossed the hide point going down: slide out straight away
-      if (justCrossed && delta > 0) {
-        accumulatedDeltaRef.current = 0;
-        setHeaderHidden(true);
-        return;
-      }
-
-      if (currentScrollY >= maxScrollY - 2) {
-        accumulatedDeltaRef.current = 0;
-        setHeaderHidden(false);
-        return;
-      }
-
-      if (delta === 0) return;
-
-      if (
-        (delta > 0 && accumulatedDeltaRef.current < 0) ||
-        (delta < 0 && accumulatedDeltaRef.current > 0)
-      ) {
-        accumulatedDeltaRef.current = 0;
-      }
-
-      accumulatedDeltaRef.current += delta;
-
-      if (accumulatedDeltaRef.current >= 28) {
-        accumulatedDeltaRef.current = 28;
-        setHeaderHidden(true);
-      } else if (accumulatedDeltaRef.current <= -14) {
-        accumulatedDeltaRef.current = -14;
-        setHeaderHidden(false);
-      }
     };
-
-    const handleFocusIn = () => {
-      accumulatedDeltaRef.current = 0;
-      setHeaderHidden(false);
-    };
-
     const headerEl = headerRootRef.current;
-    let metricsRafId = 0;
-    const scheduleMetricsSync = () => {
-      if (metricsRafId || isDisposed) return;
-      metricsRafId = window.requestAnimationFrame(() => {
-        metricsRafId = 0;
-        if (!isDisposed) {
-          syncLayoutMetrics();
-        }
-      });
-    };
-
-    syncLayoutMetrics();
     handleScroll();
     window.addEventListener('scroll', handleScroll, { passive: true });
-    window.addEventListener('resize', scheduleMetricsSync, { passive: true });
-    headerEl?.addEventListener('focusin', handleFocusIn);
-
-    const resizeObserver =
-      typeof ResizeObserver !== 'undefined'
-        ? new ResizeObserver(scheduleMetricsSync)
-        : null;
-    resizeObserver?.observe(document.documentElement);
-
-    if (document.fonts?.ready) {
-      document.fonts.ready.then(scheduleMetricsSync);
-    }
-
+    headerEl?.addEventListener('focusin', showBars);
     return () => {
-      isDisposed = true;
-      if (metricsRafId) window.cancelAnimationFrame(metricsRafId);
-      resizeObserver?.disconnect();
       window.removeEventListener('scroll', handleScroll);
-      window.removeEventListener('resize', scheduleMetricsSync);
-      headerEl?.removeEventListener('focusin', handleFocusIn);
+      headerEl?.removeEventListener('focusin', showBars);
     };
-  }, [setHeaderHidden]);
+  }, []);
 
   const finishMenuClose = useCallback(() => {
     const { returnFocus, afterClose } = pendingCloseRef.current;
     mobileMenuOpenRef.current = false;
-    lastScrollYRef.current = Math.max(0, window.scrollY);
-    accumulatedDeltaRef.current = 0;
+    showBars();
     setSheetVisible(false);
     onMenuOpenChangeRef.current?.(false);
     if (returnFocus) {
@@ -346,8 +218,7 @@ export const Header: React.FC<HeaderProps> = ({
     if (mobileMenuOpen) return;
 
     mobileMenuOpenRef.current = true;
-    accumulatedDeltaRef.current = 0;
-    setHeaderHidden(false);
+    showBars();
     setMobileMenuOpen(true);
     setSheetVisible(true);
     onMenuOpenChange?.(true);
