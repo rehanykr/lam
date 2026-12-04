@@ -1059,3 +1059,73 @@ section[id],
   opacity: 0;
 }
 
+
+/* ------------------------------------------------------------------
+ * HERO SQUEEZE: white section slides up over a pinned, shrinking hero
+ * (see src/components/HeroSqueeze.tsx)
+ * ------------------------------------------------------------------ */
+.hero-squeeze-scope {
+  position: relative;
+  timeline-scope: --hero-squeeze;
+}
+
+.hero-squeeze-scope:not([data-squeeze='off']) > .hero-squeeze-pin {
+  position: sticky;
+  top: var(--hero-squeeze-top, 0px);
+  z-index: 0;
+  /* Backdrop revealed around the hero as it scales down */
+  background-color: #2B2724;
+}
+
+.hero-squeeze-inner {
+  /* Keep the visible part of the hero centred while it scales */
+  transform-origin: 50% max(50%, calc(100% - 50svh));
+}
+
+.hero-squeeze-scope:not([data-squeeze='off']) > .hero-squeeze-pin > .hero-squeeze-inner {
+  will-change: transform, opacity;
+  backface-visibility: hidden;
+}
+
+/* The section that follows the hero becomes a card sliding over it */
+.hero-squeeze-scope:not([data-squeeze='off']) > .hero-squeeze-pin + * {
+  position: relative;
+  z-index: 5;
+  view-timeline-name: --hero-squeeze;
+  border-top-left-radius: 24px;
+  border-top-right-radius: 24px;
+  box-shadow: 0 -18px 40px -14px rgba(32, 10, 18, 0.35);
+}
+
+@keyframes hero-squeeze {
+  from {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 1;
+    clip-path: inset(0 round 0px);
+  }
+  to {
+    transform: translate3d(0, 0, 0) scale(0.92);
+    opacity: 0.6;
+    clip-path: inset(0 round 24px);
+  }
+}
+
+.hero-squeeze-scope[data-squeeze='css'] > .hero-squeeze-pin > .hero-squeeze-inner {
+  animation: hero-squeeze linear both;
+  animation-timeline: --hero-squeeze;
+  /* 0 at the card's start position (viewport bottom, or page load if already
+     visible), 1 when its top reaches the viewport top. Set from JS. */
+  animation-range: cover var(--hero-squeeze-start, 0px) cover var(--hero-squeeze-end, 100vh);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-squeeze-scope > .hero-squeeze-pin {
+    position: static !important;
+  }
+  .hero-squeeze-scope > .hero-squeeze-pin > .hero-squeeze-inner {
+    animation: none !important;
+    transform: none !important;
+    opacity: 1 !important;
+    clip-path: none !important;
+  }
+}

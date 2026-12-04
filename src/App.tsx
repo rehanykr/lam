@@ -9,6 +9,7 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { Header } from './components/Header';
 import { Hero } from './components/Hero';
+import { HeroSqueeze } from './components/HeroSqueeze';
 import { ServicesSection } from './components/ServicesSection';
 import { MaterialsSection } from './components/MaterialsSection';
 import { HowWeWorkSection } from './components/HowWeWorkSection';
@@ -396,13 +397,17 @@ export default function App() {
 
       <main id="main-content" className="flex-grow">
         {/* SECTION 1: HERO */}
-        <Hero
-          onOpenQuote={handleOpenQuote}
-          onOpenContactSheet={() => setContactSheetOpen(true)}
-        />
-
+        <HeroSqueeze
+          hero={
+            <Hero
+              onOpenQuote={handleOpenQuote}
+              onOpenContactSheet={() => setContactSheetOpen(true)}
+            />
+          }
+        >
             {/* SECTION 2: SERVICES */}
             <ServicesSection />
+        </HeroSqueeze>
 
             {/* SECTION 3: MATERIALS */}
             <MaterialsSection />

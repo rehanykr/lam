@@ -1,0 +1,139 @@
+import React, { useLayoutEffect, useRef } from 'react';
+
+/**
+ * Hero "squeeze" scroll effect.
+ *
+ * Wraps the hero and the section that follows it. The hero is pinned with
+ * `position: sticky` while the following section (a white card with rounded
+ * top corners) scrolls up over it. As the card rises, the hero scales
+ * 1 -> 0.92, gains rounded corners (0 -> 24px) and dims (opacity 1 -> 0.6).
+ *
+ * - Modern browsers: pure CSS scroll-driven animation (see index.css,
+ *   `.hero-squeeze-*`), driven by a named view timeline on the card.
+ * - Others: a passive scroll listener + requestAnimationFrame that writes
+ *   the same transform / opacity / clip-path values.
+ * - prefers-reduced-motion: no pinning and no animation.
+ *
+ * JS is also used in both paths to set the sticky `top` (so a hero taller
+ * than the viewport pins only once its bottom edge is visible) and the scroll
+ * range of the effect.
+ */
+export const HeroSqueeze: React.FC<{ hero: React.ReactNode; children: React.ReactNode }> = ({
+  hero,
+  children,
+}) => {
+  const scopeRef = useRef<HTMLDivElement>(null);
+  const pinRef = useRef<HTMLDivElement>(null);
+  const innerRef = useRef<HTMLDivElement>(null);
+
+  useLayoutEffect(() => {
+    const scope = scopeRef.current;
+    const pin = pinRef.current;
+    const inner = innerRef.current;
+    if (!scope || !pin || !inner) return;
+
+    const reducedMq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const cssSupported =
+      typeof CSS !== 'undefined' &&
+      CSS.supports('animation-timeline: --a') &&
+      CSS.supports('timeline-scope: --a') &&
+      CSS.supports('view-timeline-name: --a');
+
+    let rafId = 0;
+    let lastP = -1;
+
+    const getCard = () => pin.nextElementSibling as HTMLElement | null;
+
+    // Distance the card travels from its start position to the viewport top.
+    // Normally one viewport height; less when the card is already visible on load
+    // (short hero), so the effect always starts at 0 at the top of the page.
+    let travel = window.innerHeight || 1;
+
+    const updateLayout = () => {
+      const vh = window.innerHeight || 1;
+      const h = pin.offsetHeight;
+      pin.style.setProperty('--hero-squeeze-top', `${Math.min(0, vh - h)}px`);
+      const card = getCard();
+      if (card) {
+        const docTop = card.getBoundingClientRect().top + window.scrollY;
+        travel = Math.max(1, Math.min(vh, docTop));
+        scope.style.setProperty('--hero-squeeze-start', `${vh - travel}px`);
+        scope.style.setProperty('--hero-squeeze-end', `${vh}px`);
+      }
+    };
+
+    const applyFallback = () => {
+      rafId = 0;
+      const card = getCard();
+      if (!card) return;
+      const top = card.getBoundingClientRect().top;
+      const p = Math.min(1, Math.max(0, (travel - top) / travel));
+      if (p === lastP) return;
+      lastP = p;
+      inner.style.transform = `translate3d(0,0,0) scale(${1 - 0.08 * p})`;
+      inner.style.opacity = String(1 - 0.4 * p);
+      inner.style.clipPath = `inset(0 round ${24 * p}px)`;
+    };
+
+    const onScroll = () => {
+      if (!rafId) rafId = requestAnimationFrame(applyFallback);
+    };
+
+    const clearFallback = () => {
+      inner.style.transform = '';
+      inner.style.opacity = '';
+      inner.style.clipPath = '';
+      lastP = -1;
+    };
+
+    let listening = false;
+    const setup = () => {
+      const reduced = reducedMq.matches;
+      scope.dataset.squeeze = reduced ? 'off' : cssSupported ? 'css' : 'js';
+      const wantJs = !reduced && !cssSupported;
+      if (wantJs && !listening) {
+        window.addEventListener('scroll', onScroll, { passive: true });
+        listening = true;
+        onScroll();
+      } else if (!wantJs && listening) {
+        window.removeEventListener('scroll', onScroll);
+        listening = false;
+        clearFallback();
+      }
+    };
+
+    const onResize = () => {
+      updateLayout();
+      lastP = -1;
+      if (listening) onScroll();
+    };
+
+    updateLayout();
+    setup();
+
+    const ro = new ResizeObserver(onResize);
+    ro.observe(pin);
+    window.addEventListener('resize', onResize, { passive: true });
+    reducedMq.addEventListener('change', setup);
+
+    return () => {
+      ro.disconnect();
+      window.removeEventListener('resize', onResize);
+      window.removeEventListener('scroll', onScroll);
+      reducedMq.removeEventListener('change', setup);
+      if (rafId) cancelAnimationFrame(rafId);
+      clearFallback();
+    };
+  }, []);
+
+  return (
+    <div ref={scopeRef} className="hero-squeeze-scope" data-squeeze="off">
+      <div ref={pinRef} className="hero-squeeze-pin">
+        <div ref={innerRef} className="hero-squeeze-inner">
+          {hero}
+        </div>
+      </div>
+      {children}
+    </div>
+  );
+};
