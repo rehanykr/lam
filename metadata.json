@@ -1,0 +1,8 @@
+{
+  "name": "Lamdec Roofings | Premium Shingles \u0026 Stone-Coated Roofing",
+  "description": "Premium shingle and stone-coated roofing, installed by Lamdec\u0027s own skilled team. Offices in Malappuram and Nadapuram, serving South India.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
