@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import { gsap, ScrollTrigger, useGSAP, DUR, EASE, STAGGER, d, prefersReducedMotion } from '../animation/gsap';
+import { gsap, ScrollTrigger, useGSAP, DUR, EASE, STAGGER, prefersReducedMotion } from '../animation/gsap';
 import { WHATSAPP_DIRECT_URL } from '../utils/quoteLogic';
 
 interface StickyContactSheetProps {
@@ -148,26 +148,37 @@ export const StickyContactSheet: React.FC<StickyContactSheetProps> = ({
       const services = document.getElementById('services');
       if (!el || !services) return;
 
+      const btn = mainButtonRef.current;
+      if (!btn) return;
+
       let shown = false;
       let pastHero = false;
-      const setShown = (next: boolean) => {
+
+      // Same motion as the header bar: the button glides out of view past the bottom
+      // edge while fading (0.4s power3.out each way) and glides back. Only the main
+      // button moves, so the fixed scrim and the popup are never inside a transform.
+      const hiddenY = () =>
+        btn.offsetHeight + (window.innerHeight - el.getBoundingClientRect().bottom) + 16;
+
+      const setShown = (next: boolean, instant = false) => {
         if (isOpenRef.current) next = true;
-        if (next === shown) return;
+        if (next === shown && !instant) return;
         shown = next;
-        gsap.to(el, {
-          yPercent: next ? 0 : 160,
-          autoAlpha: next ? 1 : 0,
-          duration: d(next ? DUR.slow : DUR.base),
+        const reduced = prefersReducedMotion();
+        gsap.to(btn, {
+          y: next || reduced ? 0 : hiddenY(),
+          opacity: next ? 1 : 0,
+          pointerEvents: next ? 'auto' : 'none',
+          duration: instant ? 0 : reduced ? 0.2 : DUR.slow,
           ease: EASE,
           overwrite: 'auto',
-          // A transform on this wrapper would trap the fixed scrim inside it
           onComplete: () => {
-            if (next) gsap.set(el, { clearProps: 'transform' });
+            if (next) gsap.set(btn, { clearProps: 'transform' });
           },
         });
       };
 
-      gsap.set(el, { yPercent: 160, autoAlpha: 0 });
+      setShown(false, true);
 
       const FAST = 1400; // px per second
       const st = ScrollTrigger.create({

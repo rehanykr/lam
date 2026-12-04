@@ -1,6 +1,6 @@
 import React, { useState, useLayoutEffect, useRef, useCallback } from 'react';
-import { useGSAP, prefersReducedMotion } from '../animation/gsap';
-import { movePill, tabContentIn, tabContentOut } from '../animation/tabs';
+import { useGSAP } from '../animation/gsap';
+import { movePill } from '../animation/tabs';
 import { useRightwardSlideshow } from '../utils/useRightwardSlideshow';
 
 type GalleryTab = 'sloped' | 'flat';
@@ -465,9 +465,6 @@ export const GallerySection: React.FC = () => {
 
   const sectionRef = useRef<HTMLElement>(null);
   const gridRef = useRef<HTMLDivElement>(null);
-  const isAnimatingRef = useRef<boolean>(false);
-  const switchDirectionRef = useRef<1 | -1 | null>(null);
-  const heightFromRef = useRef<number | null>(null);
   const tabHeightsRef = useRef<{ sloped: number; flat: number }>({
     sloped: 0,
     flat: 0,
@@ -533,52 +530,14 @@ export const GallerySection: React.FC = () => {
     };
   }, [displayedTab, measureGridHeight]);
 
-  // Switch Our Work tabs: old slideshow fades out sliding a few px opposite to travel,
-  // then the new one fades in from the travel side (see layout effect below)
-  const { contextSafe: sectionSafe } = useGSAP({ scope: sectionRef });
-
-  const handleRequestSwitch = useCallback(sectionSafe((nextTab: GalleryTab): boolean => {
-    if (isAnimatingRef.current) return false;
-
-    const gridEl = gridRef.current;
-    const currentEl = gridEl?.querySelector<HTMLElement>('[data-active-tab="true"]') ?? null;
-
-    if (prefersReducedMotion() || !gridEl || !currentEl) {
-      setActiveSlideshowTab(nextTab);
-      setDisplayedTab(nextTab);
-      return true;
-    }
-
-    isAnimatingRef.current = true;
-    const direction: 1 | -1 = nextTab === 'flat' ? 1 : -1;
-    switchDirectionRef.current = direction;
-    heightFromRef.current = gridEl.offsetHeight;
-
-    tabContentOut(currentEl, direction, () => {
-      setActiveSlideshowTab(nextTab);
-      setDisplayedTab(nextTab);
-    });
+  // Our Work tabs swap instantly (as originally): the photo never fades or blinks, and
+  // the grid already holds the taller tab's height so nothing below moves. Only the
+  // maroon pill animates.
+  const handleRequestSwitch = useCallback((nextTab: GalleryTab): boolean => {
+    setActiveSlideshowTab(nextTab);
+    setDisplayedTab(nextTab);
     return true;
-  }), []);
-
-  // Incoming tab: one timeline fades/slides it in from the travel side and eases the height
-  useGSAP(() => {
-    const direction = switchDirectionRef.current;
-    if (direction === null) return;
-    switchDirectionRef.current = null;
-
-    const gridEl = gridRef.current;
-    const incomingEl = gridEl?.querySelector<HTMLElement>('[data-active-tab="true"]') ?? null;
-    if (!gridEl || !incomingEl) {
-      isAnimatingRef.current = false;
-      return;
-    }
-
-    tabContentIn(incomingEl, direction, gridEl, heightFromRef.current, () => {
-      isAnimatingRef.current = false;
-    });
-    heightFromRef.current = null;
-  }, { dependencies: [displayedTab], scope: sectionRef });
+  }, []);
 
   return (
     <section

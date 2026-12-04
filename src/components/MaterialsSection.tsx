@@ -1,6 +1,6 @@
 import React, { useState, useLayoutEffect, useRef, useCallback } from 'react';
 import { gsap, useGSAP, prefersReducedMotion } from '../animation/gsap';
-import { movePill, tabContentIn, tabContentOut } from '../animation/tabs';
+import { movePill, tabPanelIn, tabContentOut } from '../animation/tabs';
 import {
   SHINGLES_BRANDS,
   SHINGLES_BENEFITS,
@@ -535,7 +535,6 @@ export const MaterialsSection: React.FC = () => {
   const isAnimatingRef = useRef<boolean>(false);
   const pendingDirectionRef = useRef<1 | -1 | null>(null);
   const panelsWrapRef = useRef<HTMLDivElement>(null);
-  const heightFromRef = useRef<number | null>(null);
 
   const getPanelRefs = useCallback((tab: MaterialTab) => {
     return tab === 'shingles'
@@ -640,8 +639,7 @@ export const MaterialsSection: React.FC = () => {
     gsap.killTweensOf(panelEl);
     gsap.killTweensOf(currentItems);
 
-    // Old content fades out sliding a few px opposite to travel; swap once it has gone
-    heightFromRef.current = panelsWrapRef.current?.offsetHeight ?? null;
+    // Old content fades out quickly (0.14s) sliding a few px opposite to travel; swap once it has gone
     tabContentOut(panelEl, direction, () => {
       setDisplayedTab(nextTab);
     });
@@ -649,7 +647,8 @@ export const MaterialsSection: React.FC = () => {
     return true;
   }), []);
 
-  // Tab switch: one timeline fades/slides the new panel in from the travel side and eases the height
+  // Tab switch: the photo shows straight away while the panel glides in from the travel side
+  // and its text lines fade up one after another
   useGSAP(() => {
     const { panel: activePanelEl } = getPanelRefs(displayedTab);
     const inactiveTab: MaterialTab =
@@ -683,14 +682,13 @@ export const MaterialsSection: React.FC = () => {
     }
 
     if (!reduced) {
-      tabContentIn(activePanelEl, direction, panelsWrapRef.current, heightFromRef.current, () => {
+      tabPanelIn(activePanelEl, direction, staggerItems, () => {
         isAnimatingRef.current = false;
       });
     } else {
       gsap.set(activePanelEl, { clearProps: 'transform,opacity' });
       isAnimatingRef.current = false;
     }
-    heightFromRef.current = null;
   }, { dependencies: [displayedTab, getPanelRefs], scope: sectionRef });
 
   const isShinglesActive = displayedTab === 'shingles';

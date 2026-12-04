@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useLayoutEffect, useRef, useCallback } from 'react';
-import { gsap, useGSAP, prefersReducedMotion, d, DUR } from '../animation/gsap';
-import { movePill, tabContentIn, tabContentOut } from '../animation/tabs';
+import { gsap, ScrollTrigger, useGSAP, prefersReducedMotion, d, DUR } from '../animation/gsap';
+import { movePill, tabContentOut } from '../animation/tabs';
 import {
   OFFICES_DATA,
   EMAIL_ADDRESS,
@@ -232,8 +232,6 @@ export const LocationsSection: React.FC = () => {
   );
   const isAnimatingRef = useRef<boolean>(false);
   const hasSwitchedRef = useRef<boolean>(false);
-  const switchDirectionRef = useRef<1 | -1>(1);
-  const heightFromRef = useRef<number | null>(null);
 
   // Register both Google Maps iframes for post-load preloading (Malappuram first, Nadapuram right after)
   useEffect(() => {
@@ -379,48 +377,47 @@ export const LocationsSection: React.FC = () => {
     gsap.killTweensOf(currentItems);
     gsap.killTweensOf(currentDividers);
 
-    // Old details fade out sliding a few px opposite to travel, then swap
-    const direction: 1 | -1 = nextTab === 'nadapuram' ? 1 : -1;
-    switchDirectionRef.current = direction;
-    heightFromRef.current = panelRef.current?.offsetHeight ?? null;
-    tabContentOut(detailsEl, direction, () => {
+    // Old details fade out (opacity only, 0.15s, no movement), then swap
+    tabContentOut(currentItems, 1, () => {
       setDisplayedTab(nextTab);
-    });
+    }, { x: 0, duration: 0.15 });
 
     return true;
   }), []);
 
-  // On tab switch: one timeline fades/slides the new office details in from the travel side
-  // and eases the panel height
+  // On tab switch (as originally): the new office details slide in from the left
+  // (-24px, 0.07s stagger) while the dividers draw left to right
   useGSAP(() => {
     const detailsEl = detailsColRef.current;
-    if (!detailsEl) return;
-
-    if (!hasSwitchedRef.current) {
-      return;
-    }
+    if (!detailsEl || !hasSwitchedRef.current) return;
     hasSwitchedRef.current = false;
 
     const newItems = detailsEl.querySelectorAll<HTMLElement>('.location-detail-item');
     const dividers = detailsEl.querySelectorAll<HTMLElement>('.location-detail-divider');
-    gsap.killTweensOf(newItems);
-    gsap.killTweensOf(dividers);
-    if (dividers.length > 0) {
-      gsap.set(dividers, { clearProps: 'transform,opacity' });
-    }
-    if (newItems.length > 0) {
-      gsap.set(newItems, { clearProps: 'transform,opacity' });
+    gsap.killTweensOf([detailsEl, ...newItems, ...dividers]);
+    gsap.set([...newItems, ...dividers], { clearProps: 'transform,opacity' });
+    ScrollTrigger.refresh();
+
+    if (prefersReducedMotion() || newItems.length === 0) {
+      isAnimatingRef.current = false;
+      return;
     }
 
-    if (!prefersReducedMotion()) {
-      tabContentIn(detailsEl, switchDirectionRef.current, panelRef.current, heightFromRef.current, () => {
+    const tl = gsap.timeline({
+      defaults: { ease: 'power3.out', duration: 0.5 },
+      onComplete: () => {
         isAnimatingRef.current = false;
-      });
-    } else {
-      gsap.set(detailsEl, { clearProps: 'transform,opacity' });
-      isAnimatingRef.current = false;
+      },
+    });
+    if (dividers.length > 0) {
+      tl.fromTo(dividers, { scaleX: 0 }, { scaleX: 1, clearProps: 'transform' }, 0);
     }
-    heightFromRef.current = null;
+    tl.fromTo(
+      newItems,
+      { opacity: 0, x: -24 },
+      { opacity: 1, x: 0, stagger: 0.07, force3D: true, clearProps: 'transform,opacity' },
+      0
+    );
   }, { dependencies: [displayedTab], scope: sectionRef });
 
   // Map crossfade between offices (autoAlpha: opacity + visibility)

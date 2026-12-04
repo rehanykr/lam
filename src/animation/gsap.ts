@@ -25,15 +25,25 @@ export const DUR = {
   slow: 0.4,
 } as const;
 
-/** Tab pill slide duration (requested ~300ms) */
-export const PILL_DUR = 0.3;
-
 /** Distances */
 export const REVEAL_Y = 12;
 export const STAGGER = 0.06;
-export const TAB_SHIFT = 8;
 export const STEP_SHIFT = 24;
 export const PRESS_SCALE = 0.97;
+
+/** Tab toggles (Sloped/Flat, Shingles/Stone-coated, Malappuram/Nadapuram) */
+export const TAB = {
+  pill: 0.4,
+  pillEase: 'power4.out',
+  ease: 'power2.out',
+  out: 0.14,
+  outShift: 12,
+  in: 0.28,
+  inShift: 16,
+  text: 0.45,
+  textRise: 10,
+  textStagger: 0.05,
+} as const;
 
 gsap.defaults({ ease: EASE, duration: DUR.base });
 

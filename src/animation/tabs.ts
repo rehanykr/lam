@@ -1,8 +1,9 @@
-import { gsap, Flip, ScrollTrigger, d, DUR, EASE, PILL_DUR, TAB_SHIFT } from './gsap';
+import { gsap, Flip, ScrollTrigger, d, TAB } from './gsap';
 
 /**
  * Shared sliding maroon pill for the segmented tab bars, animated with Flip:
  * capture state, move the pill to the target button, then Flip.from() the old state.
+ * Long, soft settle (0.4s power4.out, the same curve the original CSS pill used).
  */
 export function movePill(
   pill: HTMLElement | null,
@@ -14,63 +15,66 @@ export function movePill(
   pill.style.width = `${button.offsetWidth}px`;
   pill.style.left = `${button.offsetLeft}px`;
   if (state) {
-    Flip.from(state, { duration: d(PILL_DUR), ease: EASE });
+    Flip.from(state, { duration: d(TAB.pill), ease: TAB.pillEase });
   }
 }
 
-/** Old tab content fades out while sliding a few px against the travel direction */
+/**
+ * Old tab content: a quick fade (0.14s) while sliding a few px against the travel
+ * direction, so the swap happens almost immediately after the tap.
+ */
 export function tabContentOut(
-  target: HTMLElement,
+  target: gsap.TweenTarget,
   direction: 1 | -1,
-  onComplete: () => void
+  onComplete: () => void,
+  options: { x?: number; duration?: number } = {}
 ): gsap.core.Tween {
   gsap.killTweensOf(target);
   return gsap.to(target, {
     opacity: 0,
-    x: -direction * TAB_SHIFT,
-    duration: d(DUR.base),
-    ease: EASE,
+    x: -direction * (options.x ?? TAB.outShift),
+    duration: d(options.duration ?? TAB.out),
+    ease: TAB.ease,
+    force3D: true,
     onComplete,
   });
 }
 
 /**
- * New tab content: one timeline that fades/slides the content in from the travel
- * direction and, in parallel, eases the container from its old to its new height.
+ * New tab content: the panel (photo included) is shown at full opacity straight
+ * away and glides 16px in from the travel side, while its text lines fade up
+ * one after another. No height animation: layout changes once, at the swap.
  */
-export function tabContentIn(
-  target: HTMLElement,
+export function tabPanelIn(
+  panel: HTMLElement,
   direction: 1 | -1,
-  container: HTMLElement | null,
-  fromHeight: number | null,
+  textItems: ArrayLike<Element> | null,
   onComplete?: () => void
 ): gsap.core.Timeline {
-  gsap.killTweensOf(target);
-  const tl = gsap.timeline({
-    defaults: { ease: EASE },
-    onComplete: () => {
-      ScrollTrigger.refresh();
-      onComplete?.();
-    },
-  });
+  gsap.killTweensOf(panel);
+  if (textItems && textItems.length) gsap.killTweensOf(textItems);
+  ScrollTrigger.refresh();
 
+  const tl = gsap.timeline({ defaults: { ease: TAB.ease, force3D: true }, onComplete });
   tl.fromTo(
-    target,
-    { opacity: 0, x: direction * TAB_SHIFT },
-    { opacity: 1, x: 0, duration: d(DUR.base), clearProps: 'transform,opacity' },
+    panel,
+    { opacity: 1, x: direction * TAB.inShift },
+    { opacity: 1, x: 0, duration: d(TAB.in), clearProps: 'transform,opacity' },
     0
   );
-
-  if (container && fromHeight != null) {
-    const toHeight = container.offsetHeight;
-    if (Math.abs(toHeight - fromHeight) >= 1) {
-      tl.fromTo(
-        container,
-        { height: fromHeight, overflow: 'hidden' },
-        { height: toHeight, duration: d(DUR.base), clearProps: 'height,overflow' },
-        0
-      );
-    }
+  if (textItems && textItems.length) {
+    tl.fromTo(
+      textItems,
+      { opacity: 0, y: TAB.textRise },
+      {
+        opacity: 1,
+        y: 0,
+        duration: d(TAB.text),
+        stagger: TAB.textStagger,
+        clearProps: 'transform,opacity',
+      },
+      0
+    );
   }
   return tl;
 }

@@ -168,18 +168,22 @@ textarea:focus-visible,
   transition: background-color var(--dur-base) var(--ease-out);
 }
 
-.sticky-contact-main-btn:hover,
+/* Darker hover/press shades only with a real mouse. On touch screens :hover sticks
+   after a tap, which left the button a different maroon from the options. */
+@media (hover: hover) and (pointer: fine) {
+  .sticky-contact-main-btn:hover {
+    background-color: #7D142F;
+  }
+
+  .sticky-contact-main-btn:active {
+    background-color: #681027;
+  }
+}
+
 .sticky-contact-main-btn:focus-visible {
   background-color: #7D142F;
-}
-
-.sticky-contact-main-btn:focus-visible {
   outline: 2px solid #FFFFFF;
   outline-offset: 3px;
-}
-
-.sticky-contact-main-btn:active {
-  background-color: #681027;
 }
 
 /* Popup option wrapper animated solely by GSAP timeline (no CSS transition on this wrapper) */
@@ -223,9 +227,13 @@ textarea:focus-visible,
   transition: background-color var(--dur-base) var(--ease-out);
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .sticky-contact-option-link:hover {
     background-color: #7D142F;
+  }
+
+  .sticky-contact-option-link:active {
+    background-color: #681027;
   }
 }
 
@@ -235,9 +243,7 @@ textarea:focus-visible,
   outline-offset: 2px;
 }
 
-.sticky-contact-option-link:active {
-  background-color: #681027;
-}
+
 
 /* Materials, Our Work & Locations Centred Segmented Controls & Sliding Pills */
 .materials-segmented-control,
