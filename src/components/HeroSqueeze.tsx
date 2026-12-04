@@ -1,11 +1,11 @@
 import React, { useRef } from 'react';
-import { gsap, ScrollTrigger, useGSAP, EASE, MQ } from '../animation/gsap';
+import { gsap, ScrollTrigger, useGSAP, MQ } from '../animation/gsap';
 
 /**
  * Hero "squeeze": the section after the hero slides up over it as a rounded card.
  *
  * ScrollTrigger pins the hero (pinSpacing: false, so the next section overlaps it)
- * and scrubs a timeline (scrub: 0.6) that scales the hero 1 -> 0.93, rounds its
+ * and scrubs a linear timeline (scrub: 0.3) that scales the hero 1 -> 0.93, rounds its
  * corners 0 -> 24px, dims it slightly and drifts its content up 40px (parallax).
  * Disabled for prefers-reduced-motion via gsap.matchMedia().
  */
@@ -28,13 +28,29 @@ export const HeroSqueeze: React.FC<{ hero: React.ReactNode; children: React.Reac
       mm.add(MQ.motion, () => {
         scopeRef.current?.setAttribute('data-squeeze', 'on');
 
+        // Stable viewport height (small viewport, address bar shown), so the mobile
+        // browser bar showing or hiding never moves the pin start or zoom origin.
+        const probe = document.createElement('div');
+        probe.style.cssText =
+          'position:fixed;top:0;left:0;width:0;height:100vh;height:100svh;visibility:hidden;pointer-events:none';
+        document.body.appendChild(probe);
+        const viewH = () => probe.offsetHeight || window.innerHeight;
+
         // Pin once the hero's bottom edge is on screen (or straight away if it is
         // shorter than the viewport) and release when the card reaches the top.
-        const startFn = () =>
-          pin.offsetHeight > window.innerHeight ? 'bottom bottom' : 'top top';
+        // pinSpacing stays false: the card is meant to slide over the pinned hero.
+        const startFn = () => (pin.offsetHeight > viewH() ? 'bottom bottom' : 'top top');
 
+        // Exact start state (scale 1, radius 0, opacity 1, no drift), no scrub catch-up
+        const toStart = (self: ScrollTrigger) => {
+          self.getTween()?.progress(1);
+          self.animation?.progress(0);
+        };
+
+        // Linear (ease: none) so every pixel of scroll moves the hero equally,
+        // including the last pixels on a fast flick back to the top.
         const tl = gsap.timeline({
-          defaults: { ease: EASE },
+          defaults: { ease: 'none' },
           scrollTrigger: {
             trigger: pin,
             start: startFn,
@@ -42,8 +58,13 @@ export const HeroSqueeze: React.FC<{ hero: React.ReactNode; children: React.Reac
             end: 'top top',
             pin: true,
             pinSpacing: false,
-            scrub: 0.6,
+            anticipatePin: 1,
+            scrub: 0.3,
             invalidateOnRefresh: true,
+            onLeaveBack: toStart,
+            onUpdate: (self) => {
+              if (window.scrollY <= 0) toStart(self);
+            },
           },
         });
 
@@ -55,7 +76,7 @@ export const HeroSqueeze: React.FC<{ hero: React.ReactNode; children: React.Reac
             opacity: 0.75,
             clipPath: 'inset(0px round 24px)',
             transformOrigin: () =>
-              `50% ${Math.max(pin.offsetHeight / 2, pin.offsetHeight - window.innerHeight / 2)}px`,
+              `50% ${Math.max(pin.offsetHeight / 2, pin.offsetHeight - viewH() / 2)}px`,
             force3D: true,
           },
           0
@@ -63,7 +84,17 @@ export const HeroSqueeze: React.FC<{ hero: React.ReactNode; children: React.Reac
         // Subtle parallax: content drifts up a little slower than the scroll
         tl.fromTo(inner.firstElementChild, { y: 0 }, { y: -40 }, 0);
 
-        return () => scopeRef.current?.setAttribute('data-squeeze', 'off');
+        // Back at the very top: always settle on the exact start state
+        const onScroll = () => {
+          if (window.scrollY <= 0 && tl.scrollTrigger) toStart(tl.scrollTrigger);
+        };
+        window.addEventListener('scroll', onScroll, { passive: true });
+
+        return () => {
+          window.removeEventListener('scroll', onScroll);
+          probe.remove();
+          scopeRef.current?.setAttribute('data-squeeze', 'off');
+        };
       });
 
       // Images above may change layout after load

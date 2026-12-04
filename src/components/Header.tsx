@@ -80,7 +80,17 @@ export const Header: React.FC<HeaderProps> = ({
 
         const tl = gsap.timeline({
           defaults: { ease: 'none', duration: 1 },
-          scrollTrigger: { start: 0, end: 200, scrub: 0.4, invalidateOnRefresh: true },
+          scrollTrigger: {
+            start: 0,
+            end: 200,
+            scrub: 0.4,
+            invalidateOnRefresh: true,
+            // Back at the very top: land on the attached state at once, no catch-up
+            onLeaveBack: (self) => {
+              self.getTween()?.progress(1);
+              self.animation?.progress(0);
+            },
+          },
           onUpdate: () => setFloating(tl.progress() > 0.999),
         });
         tl.fromTo(

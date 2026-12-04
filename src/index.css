@@ -803,6 +803,7 @@ section[id],
 .service-slideshow-slot.service-slideshow-slot--portrait {
   aspect-ratio: 4 / 5;
   max-height: 80vh;
+  max-height: 80lvh;
 }
 
 /* Service indicator lines below each photo:
@@ -858,7 +859,9 @@ section[id],
 .our-work-slideshow-panel.our-work-slideshow-panel--portrait {
   aspect-ratio: 4 / 5;
   max-height: 80vh;
+  max-height: 80lvh;
   max-width: 64vh;
+  max-width: 64lvh;
   margin-left: auto;
   margin-right: auto;
 }
