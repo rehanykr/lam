@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import gsap from 'gsap';
+import { DUR, EASE, REVEAL_STAGGER } from '../utils/motion';
 import { LogoSlot } from './LogoSlot';
 
 interface HeaderProps {
@@ -179,7 +180,7 @@ export const Header: React.FC<HeaderProps> = ({
       if (footerBlock) gsap.killTweensOf(footerBlock);
 
       if (prefersReducedMotion) {
-        gsap.set(sheetEl, { opacity: 1, y: 0 });
+        gsap.set(sheetEl, { opacity: 1, y: 0, scale: 1 });
         gsap.set(links, { opacity: 1, y: 0 });
         gsap.set(dividers, { scaleX: 1 });
         if (footerBlock) gsap.set(footerBlock, { opacity: 1, y: 0 });
@@ -190,29 +191,30 @@ export const Header: React.FC<HeaderProps> = ({
 
       isAnimatingRef.current = true;
 
-      // Sheet fades in from opacity 0 and slides down from -16px (0.4s cubic-bezier(0.22, 1, 0.36, 1))
+      // Sheet fades in with a slight scale from the top-right (where the Menu button is)
       gsap.fromTo(
         sheetEl,
-        { opacity: 0, y: -16 },
+        { opacity: 0, scale: 0.96, transformOrigin: '100% 0%' },
         {
           opacity: 1,
-          y: 0,
-          duration: 0.4,
-          ease: 'power3.out',
+          scale: 1,
+          duration: DUR.base,
+          ease: EASE,
+          clearProps: 'transform',
         }
       );
 
-      // Links rise 16px and fade in with a 0.06s stagger, starting 0.1s after the sheet
+      // Links rise 12px and fade in with a 60ms stagger, starting just after the sheet
       gsap.fromTo(
         links,
-        { opacity: 0, y: 16 },
+        { opacity: 0, y: 12 },
         {
           opacity: 1,
           y: 0,
-          duration: 0.4,
-          stagger: 0.06,
+          duration: DUR.slow,
+          stagger: REVEAL_STAGGER,
           delay: 0.1,
-          ease: 'power2.out',
+          ease: EASE,
         }
       );
 
@@ -222,10 +224,10 @@ export const Header: React.FC<HeaderProps> = ({
         { scaleX: 0 },
         {
           scaleX: 1,
-          duration: 0.4,
-          stagger: 0.06,
+          duration: DUR.slow,
+          stagger: REVEAL_STAGGER,
           delay: 0.1,
-          ease: 'power2.out',
+          ease: EASE,
           onComplete: () => {
             isAnimatingRef.current = false;
             const firstLink = sheetEl.querySelector<HTMLElement>('a[href], button:not([disabled])');
@@ -241,9 +243,9 @@ export const Header: React.FC<HeaderProps> = ({
           {
             opacity: 1,
             y: 0,
-            duration: 0.35,
+            duration: DUR.base,
             delay: 0.25,
-            ease: 'power2.out',
+            ease: EASE,
           }
         );
       }
@@ -287,27 +289,28 @@ export const Header: React.FC<HeaderProps> = ({
       gsap.killTweensOf(dividers);
       if (footerBlock) gsap.killTweensOf(footerBlock);
 
-      // 1. Links fade out together (0.2s)
+      // 1. Links fade out together
       gsap.to(links, {
         opacity: 0,
-        duration: 0.2,
-        ease: 'power2.out',
+        duration: DUR.fast,
+        ease: EASE,
       });
       if (footerBlock) {
         gsap.to(footerBlock, {
           opacity: 0,
-          duration: 0.2,
-          ease: 'power2.out',
+          duration: DUR.fast,
+          ease: EASE,
         });
       }
 
-      // 2. Sheet fades and slides up 16px (0.3s ease-in-out)
+      // 2. Sheet fades and scales back toward the top-right
       gsap.to(sheetEl, {
         opacity: 0,
-        y: -16,
-        duration: 0.3,
-        delay: 0.2,
-        ease: 'power2.inOut',
+        scale: 0.96,
+        transformOrigin: '100% 0%',
+        duration: DUR.base,
+        delay: 0.1,
+        ease: EASE,
         onComplete: () => {
           isAnimatingRef.current = false;
           mobileMenuOpenRef.current = false;
@@ -415,7 +418,7 @@ export const Header: React.FC<HeaderProps> = ({
               key={item.href}
               href={item.href}
               onClick={(e) => handleDesktopNavClick(e, item.href)}
-              className="h-[40px] inline-flex items-center justify-center leading-none m-0 p-0 text-[14px] font-medium text-[#99193A] hover:text-[#7D142F] transition-colors duration-200 whitespace-nowrap shrink-0 relative after:content-[''] after:absolute after:left-0 after:bottom-[8px] after:w-0 after:h-[1.5px] after:bg-[#99193A] hover:after:w-full after:transition-[width] after:duration-200"
+              className="h-[40px] inline-flex items-center justify-center leading-none m-0 p-0 text-[14px] font-medium text-[#99193A] hover:text-[#7D142F] transition-colors duration-150 whitespace-nowrap shrink-0 relative after:content-[''] after:absolute after:left-0 after:bottom-[8px] after:w-0 after:h-[1.5px] after:bg-[#99193A] hover:after:w-full after:transition-[width] after:duration-150"
             >
               {item.label}
             </a>
@@ -445,7 +448,7 @@ export const Header: React.FC<HeaderProps> = ({
             <span className="relative inline-flex items-center justify-center w-[42px] h-[18px] leading-none">
               <span
                 aria-hidden={mobileMenuOpen}
-                className={`absolute inset-0 inline-flex items-center justify-center transition-opacity duration-200 ease-out motion-reduce:transition-none ${
+                className={`absolute inset-0 inline-flex items-center justify-center transition-opacity duration-150 ease-out motion-reduce:transition-none ${
                   mobileMenuOpen ? 'opacity-0' : 'opacity-100'
                 }`}
               >
@@ -453,7 +456,7 @@ export const Header: React.FC<HeaderProps> = ({
               </span>
               <span
                 aria-hidden={!mobileMenuOpen}
-                className={`absolute inset-0 inline-flex items-center justify-center transition-opacity duration-200 ease-out motion-reduce:transition-none ${
+                className={`absolute inset-0 inline-flex items-center justify-center transition-opacity duration-150 ease-out motion-reduce:transition-none ${
                   mobileMenuOpen ? 'opacity-100' : 'opacity-0'
                 }`}
               >
@@ -469,7 +472,7 @@ export const Header: React.FC<HeaderProps> = ({
               fill="none"
               xmlns="http://www.w3.org/2000/svg"
               aria-hidden="true"
-              className={`shrink-0 transition-transform duration-300 ease-out motion-reduce:transition-none ${
+              className={`shrink-0 transition-transform duration-250 ease-out motion-reduce:transition-none ${
                 mobileMenuOpen ? 'rotate-90' : 'rotate-0'
               }`}
             >
@@ -512,7 +515,7 @@ export const Header: React.FC<HeaderProps> = ({
                 <a
                   href={item.href}
                   onClick={(e) => handleMobileNavClick(e, item.href)}
-                  className="mobile-menu-link flex items-baseline justify-between py-2.5 text-[28px] font-display text-[#99193A] hover:text-[#7D142F] hover:underline decoration-[#99193A] underline-offset-4 transition-colors duration-300 ease-out"
+                  className="mobile-menu-link flex items-baseline justify-between py-2.5 text-[28px] font-display text-[#99193A] hover:text-[#7D142F] hover:underline decoration-[#99193A] underline-offset-4 transition-colors duration-250 ease-out"
                 >
                   <span className="font-display">{item.label}</span>
                   <span className="text-[12px] font-body uppercase tracking-[0.14em] text-[#57504B] tabular-nums">
@@ -543,7 +546,7 @@ export const Header: React.FC<HeaderProps> = ({
           <a
             href="tel:+917306156061"
             aria-label="Call Lamdec Roofings on +91 73061 56061"
-            className="w-full min-h-[48px] h-[48px] flex items-center justify-center text-[16px] font-display text-[#99193A] hover:text-[#7D142F] no-underline hover:underline decoration-[#99193A] underline-offset-4 transition-colors duration-300 ease-out pointer-events-auto select-text"
+            className="w-full min-h-[48px] h-[48px] flex items-center justify-center text-[16px] font-display text-[#99193A] hover:text-[#7D142F] no-underline hover:underline decoration-[#99193A] underline-offset-4 transition-colors duration-250 ease-out pointer-events-auto select-text"
           >
             Call +91 73061 56061
           </a>

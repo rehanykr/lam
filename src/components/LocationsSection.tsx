@@ -13,9 +13,9 @@ import {
   prioritizeIframe,
 } from '../utils/imagePreloader';
 import {
-  isReducedMotionPreferred,
   completeSkeletonHandoff,
 } from '../utils/usePhotoEffects';
+import { animateHeightFrom, tabContentIn, tabContentOut } from '../utils/motion';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -247,6 +247,8 @@ export const LocationsSection: React.FC = () => {
   );
   const isAnimatingRef = useRef<boolean>(false);
   const hasSwitchedRef = useRef<boolean>(false);
+  const switchDirectionRef = useRef<1 | -1>(1);
+  const heightFromRef = useRef<number | null>(null);
 
   // Register both Google Maps iframes for post-load preloading (Malappuram first, Nadapuram right after)
   useEffect(() => {
@@ -390,21 +392,18 @@ export const LocationsSection: React.FC = () => {
     gsap.killTweensOf(currentItems);
     gsap.killTweensOf(currentDividers);
 
-    // Old details fade out (opacity only, 0.15s, no vertical movement)
-    gsap.to(currentItems, {
-      opacity: 0,
-      duration: 0.15,
-      ease: 'power2.out',
-      onComplete: () => {
-        setDisplayedTab(nextTab);
-      },
+    // Old details fade out sliding a few px opposite to travel, then swap
+    const direction: 1 | -1 = nextTab === 'nadapuram' ? 1 : -1;
+    switchDirectionRef.current = direction;
+    heightFromRef.current = panelRef.current?.offsetHeight ?? null;
+    tabContentOut(detailsEl, direction, () => {
+      setDisplayedTab(nextTab);
     });
 
     return true;
   }, []);
 
-  // On tab switch: new office details slide in left-to-right (-24px to 0, 0.5s cubic-bezier(0.22, 1, 0.36, 1))
-  // staggered by 0.07s (office name, address, phone, Open in Google Maps button), while divider draws scaleX 0 -> 1
+  // On tab switch: new office details fade in from the travel side; panel height follows smoothly
   useLayoutEffect(() => {
     const detailsEl = detailsColRef.current;
     if (!detailsEl) return;
@@ -420,48 +419,25 @@ export const LocationsSection: React.FC = () => {
 
     const newItems = detailsEl.querySelectorAll<HTMLElement>('.location-detail-item');
     const dividers = detailsEl.querySelectorAll<HTMLElement>('.location-detail-divider');
-    gsap.killTweensOf(detailsEl);
     gsap.killTweensOf(newItems);
     gsap.killTweensOf(dividers);
+    if (dividers.length > 0) {
+      gsap.set(dividers, { clearProps: 'transform,opacity' });
+    }
+    if (newItems.length > 0) {
+      gsap.set(newItems, { clearProps: 'transform,opacity' });
+    }
 
-    if (!prefersReducedMotion && newItems.length > 0) {
-      if (dividers.length > 0) {
-        gsap.fromTo(
-          dividers,
-          { scaleX: 0 },
-          {
-            scaleX: 1,
-            duration: 0.5,
-            ease: 'power3.out',
-            clearProps: 'transform',
-          }
-        );
-      }
-
-      gsap.fromTo(
-        newItems,
-        { opacity: 0, x: -24 },
-        {
-          opacity: 1,
-          x: 0,
-          duration: 0.5,
-          stagger: 0.07,
-          ease: 'power3.out',
-          clearProps: 'transform,opacity',
-          onComplete: () => {
-            isAnimatingRef.current = false;
-          },
-        }
-      );
+    if (!prefersReducedMotion) {
+      animateHeightFrom(panelRef.current, heightFromRef.current);
+      tabContentIn(detailsEl, switchDirectionRef.current, () => {
+        isAnimatingRef.current = false;
+      });
     } else {
-      if (dividers.length > 0) {
-        gsap.set(dividers, { clearProps: 'transform,opacity' });
-      }
-      if (newItems.length > 0) {
-        gsap.set(newItems, { clearProps: 'transform,opacity' });
-      }
+      gsap.set(detailsEl, { clearProps: 'transform,opacity' });
       isAnimatingRef.current = false;
     }
+    heightFromRef.current = null;
 
     ScrollTrigger.refresh();
   }, [displayedTab]);
@@ -473,79 +449,6 @@ export const LocationsSection: React.FC = () => {
     }
   }, [loadedMaps, activeMapTab]);
 
-  // Initial ScrollTrigger reveal for office details text at start 'top 85%' (map card renders at opacity: 1)
-  useLayoutEffect(() => {
-    const sectionEl = sectionRef.current;
-    const panelEl = panelRef.current;
-    const detailsEl = detailsColRef.current;
-    if (!sectionEl || !panelEl || !detailsEl) return;
-
-    const ctx = gsap.context(() => {
-      const reduced = isReducedMotionPreferred();
-      const detailItems = detailsEl.querySelectorAll<HTMLElement>('.location-detail-item');
-      const dividers = detailsEl.querySelectorAll<HTMLElement>('.location-detail-divider');
-
-      if (reduced) {
-        gsap.fromTo(
-          [detailItems, dividers],
-          { opacity: 0 },
-          {
-            opacity: 1,
-            duration: 0.25,
-            ease: 'power1.out',
-            scrollTrigger: {
-              trigger: panelEl,
-              start: 'top 85%',
-              once: true,
-            },
-          }
-        );
-      } else {
-        gsap.set(detailItems, { opacity: 0, y: 14, force3D: true });
-        if (dividers.length > 0) {
-          gsap.set(dividers, { scaleX: 0, force3D: true });
-        }
-
-        ScrollTrigger.create({
-          trigger: panelEl,
-          start: 'top 85%',
-          once: true,
-          onEnter: () => {
-            gsap.to(detailItems, {
-              opacity: 1,
-              duration: 0.68,
-              stagger: 0.05,
-              ease: 'power1.out',
-              overwrite: 'auto',
-            });
-            gsap.to(detailItems, {
-              y: 0,
-              duration: 0.72,
-              stagger: 0.05,
-              ease: 'power2.out',
-              force3D: true,
-              overwrite: 'auto',
-              clearProps: 'transform,willChange',
-            });
-            if (dividers.length > 0) {
-              gsap.to(dividers, {
-                scaleX: 1,
-                duration: 0.72,
-                ease: 'power2.out',
-                force3D: true,
-                clearProps: 'transform',
-              });
-            }
-          },
-        });
-      }
-
-      ScrollTrigger.refresh();
-    }, sectionEl);
-
-    return () => ctx.revert();
-  }, []);
-
   return (
     <section
       id="locations"
@@ -556,7 +459,7 @@ export const LocationsSection: React.FC = () => {
       <div className="max-w-[1200px] mx-auto px-[20px] sm:px-6 lg:px-8">
         {/* Static Editorial Header + Centred Never-Remounting Segmented Tab Bar */}
         <div className="flex flex-col items-center text-center gap-8 pb-10 border-b border-[#D9D2C5]">
-          <div className="w-full flex flex-col items-start text-left">
+          <div data-reveal className="w-full flex flex-col items-start text-left">
             <span className="block text-[12px] uppercase tracking-[0.16em] font-semibold text-[#99193A] tabular-nums mb-3">
               Locations
             </span>
@@ -582,7 +485,7 @@ export const LocationsSection: React.FC = () => {
           className="pt-12 sm:pt-16 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start"
         >
           {/* Office details column (staggered items animate only opacity and horizontal transform) */}
-          <div ref={detailsColRef} className="lg:col-span-5 space-y-6 min-w-0">
+          <div ref={detailsColRef} data-reveal-group=".location-detail-item" className="lg:col-span-5 space-y-6 min-w-0">
             {/* 1. Office Name */}
             <h3 className="location-detail-item font-display text-[28px] sm:text-[32px] leading-[1.18] font-normal text-[#2B2724]">
               {activeOffice.officeName}
@@ -615,7 +518,7 @@ export const LocationsSection: React.FC = () => {
                     <a
                       href={activeOffice.phoneHref}
                       aria-label={`Call ${activeOffice.officeName} on ${activeOffice.phoneDisplay}`}
-                      className="inline-flex items-center min-h-[48px] text-[17px] font-semibold text-[#99193A] hover:text-[#7D142F] no-underline hover:underline underline-offset-4 decoration-[#99193A] transition-colors duration-300 ease-out tabular-nums pointer-events-auto select-text"
+                      className="inline-flex items-center min-h-[48px] text-[17px] font-semibold text-[#99193A] hover:text-[#7D142F] no-underline hover:underline underline-offset-4 decoration-[#99193A] transition-colors duration-250 ease-out tabular-nums pointer-events-auto select-text"
                     >
                       Call {activeOffice.phoneDisplay}
                     </a>
@@ -629,7 +532,7 @@ export const LocationsSection: React.FC = () => {
                   <dd>
                     <a
                       href={EMAIL_HREF}
-                      className="inline-flex items-center min-h-[48px] text-[16px] font-semibold text-[#99193A] hover:text-[#7D142F] no-underline hover:underline underline-offset-4 decoration-[#99193A] transition-colors duration-300 ease-out break-all"
+                      className="inline-flex items-center min-h-[48px] text-[16px] font-semibold text-[#99193A] hover:text-[#7D142F] no-underline hover:underline underline-offset-4 decoration-[#99193A] transition-colors duration-250 ease-out break-all"
                     >
                       {EMAIL_ADDRESS}
                     </a>
@@ -644,7 +547,7 @@ export const LocationsSection: React.FC = () => {
                 href={buildGoogleMapsSearchUrl(activeOffice.address)}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center min-h-[48px] text-[14px] font-semibold text-[#99193A] hover:text-[#7D142F] no-underline hover:underline underline-offset-4 decoration-[#99193A] transition-colors duration-300 ease-out whitespace-nowrap"
+                className="inline-flex items-center min-h-[48px] text-[14px] font-semibold text-[#99193A] hover:text-[#7D142F] no-underline hover:underline underline-offset-4 decoration-[#99193A] transition-colors duration-250 ease-out whitespace-nowrap"
               >
                 Open in Google Maps
               </a>
@@ -699,8 +602,8 @@ export const LocationsSection: React.FC = () => {
                       onError={markMapLoaded}
                       className={`absolute inset-0 w-full h-full border-0 block motion-reduce:transition-none ${
                         isActiveMap
-                          ? '[transition:opacity_500ms_ease-out,visibility_0s_linear_0s] visible pointer-events-auto'
-                          : '[transition:opacity_500ms_ease-out,visibility_0s_linear_500ms] invisible pointer-events-none'
+                          ? '[transition:opacity_var(--dur-slow)_var(--ease-out),visibility_0s_linear_0s] visible pointer-events-auto'
+                          : '[transition:opacity_var(--dur-slow)_var(--ease-out),visibility_0s_linear_var(--dur-slow)] invisible pointer-events-none'
                       } ${
                         isActiveMap && isMapLoaded
                           ? 'opacity-100 z-[2]'

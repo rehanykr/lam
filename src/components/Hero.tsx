@@ -1,5 +1,6 @@
 import React, { useLayoutEffect, useRef, useCallback } from 'react';
 import gsap from 'gsap';
+import { DUR, EASE } from '../utils/motion';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useRightwardSlideshow } from '../utils/useRightwardSlideshow';
 import {
@@ -152,7 +153,7 @@ const HeroComponent: React.FC<HeroProps> = ({ onOpenQuote, onOpenContactSheet })
     onSlideActivated: handleSlideActivated,
   });
 
-  // Animate above-the-fold Hero text immediately on mount; reveal slideshow panel as soon as slide 0 is loaded
+  // Hero text shows immediately (above the fold); reveal slideshow panel as soon as slide 0 is loaded
   useLayoutEffect(() => {
     const heroEl = heroSectionRef.current;
     const panelEl = panelRef.current;
@@ -162,52 +163,8 @@ const HeroComponent: React.FC<HeroProps> = ({ onOpenQuote, onOpenContactSheet })
     let runPanelEntrance: (() => void) | null = null;
 
     const ctx = gsap.context(() => {
-      const textItems = heroEl.querySelectorAll<HTMLElement>('.hero-reveal-item');
+      // Hero text is above the fold: it shows immediately, nothing waits to appear
       const reduced = isReducedMotionPreferred();
-
-      if (reduced) {
-        gsap.fromTo(
-          textItems,
-          { opacity: 0 },
-          {
-            opacity: 1,
-            duration: 0.25,
-            stagger: 0.03,
-            ease: 'power1.out',
-            overwrite: 'auto',
-            clearProps: 'transform,willChange',
-          }
-        );
-      } else {
-        gsap.set(textItems, { opacity: 0, y: 14, force3D: true, willChange: 'transform, opacity' });
-        const textTl = gsap.timeline();
-        textTl.to(
-          textItems,
-          {
-            opacity: 1,
-            duration: 0.65,
-            stagger: 0.05,
-            ease: 'power1.out',
-            overwrite: 'auto',
-          },
-          0
-        );
-        textTl.to(
-          textItems,
-          {
-            y: 0,
-            duration: 0.65,
-            stagger: 0.05,
-            ease: 'power2.out',
-            force3D: true,
-            overwrite: 'auto',
-            onComplete: () => {
-              gsap.set(textItems, { clearProps: 'willChange,transform' });
-            },
-          },
-          0
-        );
-      }
 
       setPhotoRevealInitialState(panelEl);
 
@@ -216,8 +173,8 @@ const HeroComponent: React.FC<HeroProps> = ({ onOpenQuote, onOpenContactSheet })
           gsap.set(panelEl, { willChange: 'opacity' });
           gsap.to(panelEl, {
             opacity: 1,
-            duration: 0.25,
-            ease: 'power1.out',
+            duration: DUR.base,
+            ease: EASE,
             overwrite: 'auto',
             onStart: () => completeSkeletonHandoff(panelEl),
             onComplete: () => {
@@ -233,8 +190,8 @@ const HeroComponent: React.FC<HeroProps> = ({ onOpenQuote, onOpenContactSheet })
           panelEl,
           {
             opacity: 1,
-            duration: 0.65,
-            ease: 'power1.out',
+            duration: DUR.slow,
+            ease: EASE,
             overwrite: 'auto',
             onStart: () => completeSkeletonHandoff(panelEl),
           },
@@ -245,8 +202,8 @@ const HeroComponent: React.FC<HeroProps> = ({ onOpenQuote, onOpenContactSheet })
           {
             y: 0,
             scale: 1,
-            duration: 0.65,
-            ease: 'power2.out',
+            duration: DUR.slow,
+            ease: EASE,
             force3D: true,
             overwrite: 'auto',
             onComplete: () => {

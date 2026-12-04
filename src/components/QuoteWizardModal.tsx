@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useLayoutEffect, useRef, useCallback } from 'react';
 import gsap from 'gsap';
+import { DUR, EASE, REVEAL_STAGGER, prefersReducedMotion, stepEnter } from '../utils/motion';
 import {
   QuoteFormData,
   PropertyType,
@@ -51,6 +52,8 @@ export const QuoteWizardModal: React.FC<QuoteWizardModalProps> = ({
   const scrimRef = useRef<HTMLDivElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
   const stepBodyRef = useRef<HTMLDivElement>(null);
+  const stepInnerRef = useRef<HTMLDivElement>(null);
+  const prevStepRef = useRef<number>(1);
   const stepHeadingRef = useRef<HTMLHeadingElement>(null);
   const isAnimatingRef = useRef<boolean>(false);
   const isClosingRef = useRef<boolean>(false);
@@ -108,15 +111,15 @@ export const QuoteWizardModal: React.FC<QuoteWizardModalProps> = ({
 
       gsap.to(scrimEl, {
         opacity: 0,
-        duration: 0.3,
-        ease: 'power2.inOut',
+        duration: DUR.base,
+        ease: EASE,
       });
 
       gsap.to(dialogEl, {
         opacity: 0,
         y: isMobile ? 48 : 24,
-        duration: 0.3,
-        ease: 'power2.inOut',
+        duration: DUR.base,
+        ease: EASE,
         onComplete: () => {
           isAnimatingRef.current = false;
           isClosingRef.current = false;
@@ -187,15 +190,15 @@ export const QuoteWizardModal: React.FC<QuoteWizardModalProps> = ({
 
     gsap.to(scrimEl, {
       opacity: 1,
-      duration: 0.5,
-      ease: 'power3.out',
+      duration: DUR.slow,
+      ease: EASE,
     });
 
     gsap.to(dialogEl, {
       opacity: 1,
       y: 0,
-      duration: 0.5,
-      ease: 'power3.out',
+      duration: DUR.slow,
+      ease: EASE,
       onComplete: () => {
         if (step1Items.length === 0) {
           isAnimatingRef.current = false;
@@ -208,10 +211,10 @@ export const QuoteWizardModal: React.FC<QuoteWizardModalProps> = ({
       gsap.to(step1Items, {
         opacity: 1,
         y: 0,
-        duration: 0.45,
-        stagger: 0.06,
+        duration: DUR.slow,
+        stagger: REVEAL_STAGGER,
         delay: 0.06,
-        ease: 'power3.out',
+        ease: EASE,
         clearProps: 'transform,opacity',
         onComplete: () => {
           isAnimatingRef.current = false;
@@ -274,6 +277,14 @@ export const QuoteWizardModal: React.FC<QuoteWizardModalProps> = ({
       stepBodyRef.current.scrollTop = 0;
     }
   }, [step, isOpen]);
+
+  // Steps slide in from the right on Continue and from the left on Back
+  useLayoutEffect(() => {
+    const prev = prevStepRef.current;
+    prevStepRef.current = step;
+    if (prev === step || prefersReducedMotion()) return;
+    stepEnter(stepInnerRef.current, step > prev ? 1 : -1);
+  }, [step]);
 
   useEffect(() => {
     if (!isOpen || !isRendered) return;
@@ -422,7 +433,7 @@ export const QuoteWizardModal: React.FC<QuoteWizardModalProps> = ({
             aria-label="Quote wizard progress"
           >
             <div
-              className="w-full h-full bg-[#99193A] origin-left transition-transform duration-300 ease-out motion-reduce:transition-none"
+              className="w-full h-full bg-[#99193A] origin-left transition-transform duration-400 ease-out motion-reduce:transition-none"
               style={{ transform: `scaleX(${progressPercentage / 100})` }}
             />
           </div>
@@ -434,7 +445,7 @@ export const QuoteWizardModal: React.FC<QuoteWizardModalProps> = ({
           data-lenis-prevent
           className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-6 sm:p-8"
         >
-          <div className="min-h-full flex flex-col justify-center">
+          <div ref={stepInnerRef} className="min-h-full flex flex-col justify-center">
           {step === 1 && (
             <div className="space-y-6">
               <div className="wizard-step1-item">
@@ -604,7 +615,7 @@ export const QuoteWizardModal: React.FC<QuoteWizardModalProps> = ({
                     }}
                     placeholder="e.g. 1800"
                     aria-invalid={Boolean(error)}
-                    className="w-full min-h-[52px] px-4 py-3 rounded-[16px] border border-[#C8BFB0] bg-[#FFFFFF]/80 text-[16px] text-[#2B2724] placeholder:text-[#57504B]/60 transition-colors duration-300 ease-out"
+                    className="w-full min-h-[52px] px-4 py-3 rounded-[16px] border border-[#C8BFB0] bg-[#FFFFFF]/80 text-[16px] text-[#2B2724] placeholder:text-[#57504B]/60 transition-colors duration-250 ease-out"
                   />
                 </div>
 
@@ -646,7 +657,7 @@ export const QuoteWizardModal: React.FC<QuoteWizardModalProps> = ({
               <div className="pt-2">
                 <button
                   type="submit"
-                  className="w-full min-h-[52px] bg-[#99193A] hover:bg-[#7D142F] text-[#FFFFFF] text-[15px] font-semibold rounded-[16px] shadow-[0_8px_32px_rgba(43,39,36,0.10)] transition-colors duration-300 ease-out cursor-pointer"
+                  className="w-full min-h-[52px] bg-[#99193A] hover:bg-[#7D142F] text-[#FFFFFF] text-[15px] font-semibold rounded-[16px] shadow-[0_8px_32px_rgba(43,39,36,0.10)] transition-colors duration-250 ease-out cursor-pointer"
                 >
                   Continue
                 </button>
@@ -692,7 +703,7 @@ export const QuoteWizardModal: React.FC<QuoteWizardModalProps> = ({
                   placeholder="e.g. 676505"
                   aria-invalid={Boolean(error)}
                   aria-describedby={error ? 'pincode-error-msg' : undefined}
-                  className="w-full min-h-[52px] px-4 py-3 rounded-[16px] border border-[#C8BFB0] bg-[#FFFFFF]/80 text-[18px] tracking-[0.08em] tabular-nums text-[#2B2724] placeholder:text-[#57504B]/60 transition-colors duration-300 ease-out"
+                  className="w-full min-h-[52px] px-4 py-3 rounded-[16px] border border-[#C8BFB0] bg-[#FFFFFF]/80 text-[18px] tracking-[0.08em] tabular-nums text-[#2B2724] placeholder:text-[#57504B]/60 transition-colors duration-250 ease-out"
                 />
                 {error && (
                   <p
@@ -708,7 +719,7 @@ export const QuoteWizardModal: React.FC<QuoteWizardModalProps> = ({
               <div className="pt-2">
                 <button
                   type="submit"
-                  className="w-full min-h-[52px] inline-flex items-center justify-center px-6 py-3.5 bg-[#99193A] hover:bg-[#7D142F] text-[#FFFFFF] text-[15px] font-semibold leading-none rounded-[16px] shadow-[0_8px_32px_rgba(43,39,36,0.10)] transition-colors duration-300 ease-out cursor-pointer"
+                  className="w-full min-h-[52px] inline-flex items-center justify-center px-6 py-3.5 bg-[#99193A] hover:bg-[#7D142F] text-[#FFFFFF] text-[15px] font-semibold leading-none rounded-[16px] shadow-[0_8px_32px_rgba(43,39,36,0.10)] transition-colors duration-250 ease-out cursor-pointer"
                 >
                   Continue
                 </button>
@@ -753,7 +764,7 @@ export const QuoteWizardModal: React.FC<QuoteWizardModalProps> = ({
                   }}
                   placeholder="Enter your name"
                   aria-invalid={Boolean(error)}
-                  className="w-full min-h-[52px] px-4 py-3 rounded-[16px] border border-[#C8BFB0] bg-[#FFFFFF]/80 text-[16px] text-[#2B2724] placeholder:text-[#57504B]/60 transition-colors duration-300 ease-out"
+                  className="w-full min-h-[52px] px-4 py-3 rounded-[16px] border border-[#C8BFB0] bg-[#FFFFFF]/80 text-[16px] text-[#2B2724] placeholder:text-[#57504B]/60 transition-colors duration-250 ease-out"
                 />
                 {error && (
                   <p role="alert" className="text-[14px] font-medium text-[#99193A]">
@@ -765,7 +776,7 @@ export const QuoteWizardModal: React.FC<QuoteWizardModalProps> = ({
               <div className="pt-2">
                 <button
                   type="submit"
-                  className="w-full min-h-[52px] inline-flex items-center justify-center px-6 py-3.5 bg-[#99193A] hover:bg-[#7D142F] text-[#FFFFFF] text-[15px] font-semibold leading-none rounded-[16px] shadow-[0_8px_32px_rgba(43,39,36,0.10)] transition-colors duration-300 ease-out cursor-pointer"
+                  className="w-full min-h-[52px] inline-flex items-center justify-center px-6 py-3.5 bg-[#99193A] hover:bg-[#7D142F] text-[#FFFFFF] text-[15px] font-semibold leading-none rounded-[16px] shadow-[0_8px_32px_rgba(43,39,36,0.10)] transition-colors duration-250 ease-out cursor-pointer"
                 >
                   Review Quote Request
                 </button>
@@ -850,7 +861,7 @@ export const QuoteWizardModal: React.FC<QuoteWizardModalProps> = ({
                   href={whatsappUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="w-full min-h-[52px] px-6 py-3.5 bg-[#99193A] hover:bg-[#7D142F] text-[#FFFFFF] text-[16px] font-semibold leading-none rounded-[16px] shadow-[0_8px_32px_rgba(43,39,36,0.10)] transition-colors duration-300 ease-out flex items-center justify-center text-center"
+                  className="w-full min-h-[52px] px-6 py-3.5 bg-[#99193A] hover:bg-[#7D142F] text-[#FFFFFF] text-[16px] font-semibold leading-none rounded-[16px] shadow-[0_8px_32px_rgba(43,39,36,0.10)] transition-colors duration-250 ease-out flex items-center justify-center text-center"
                 >
                   Send on WhatsApp
                 </a>

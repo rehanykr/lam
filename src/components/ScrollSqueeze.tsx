@@ -1,13 +1,15 @@
 import React, { useLayoutEffect, useRef } from 'react';
+import { easeOutCubic } from '../utils/motion';
 
 /**
- * Reusable "squeeze" scroll transition between two sections.
+ * "Squeeze" scroll transition, used only for Hero -> Services.
  *
  * Wraps a section (`covered`) and the section that follows it (`children`).
  * The covered section is pinned with `position: sticky` while the following
  * section (a card with rounded top corners) scrolls up over it. As the card
- * rises, the covered section scales 1 -> 0.92, gains rounded corners
- * (0 -> 24px) and dims (opacity 1 -> 0.6).
+ * rises, the covered section scales 1 -> 0.93, gains rounded corners
+ * (0 -> 24px), dims slightly (opacity 1 -> 0.75) and drifts up 40px
+ * (parallax). Scroll progress is mapped through the shared ease-out curve.
  *
  * - Modern browsers: pure CSS scroll-driven animation (see index.css,
  *   `.squeeze-*`), driven by a named view timeline on the card.
@@ -68,11 +70,12 @@ export const ScrollSqueeze: React.FC<{ covered: React.ReactNode; children: React
       const card = getCard();
       if (!card) return;
       const top = card.getBoundingClientRect().top;
-      const p = Math.min(1, Math.max(0, (travel - top) / travel));
-      if (p === lastP) return;
-      lastP = p;
-      inner.style.transform = `translate3d(0,0,0) scale(${1 - 0.08 * p})`;
-      inner.style.opacity = String(1 - 0.4 * p);
+      const linear = Math.min(1, Math.max(0, (travel - top) / travel));
+      if (linear === lastP) return;
+      lastP = linear;
+      const p = easeOutCubic(linear);
+      inner.style.transform = `translate3d(0,${(-40 * p).toFixed(2)}px,0) scale(${1 - 0.07 * p})`;
+      inner.style.opacity = String(1 - 0.25 * p);
       inner.style.clipPath = `inset(0 round ${24 * p}px)`;
     };
 

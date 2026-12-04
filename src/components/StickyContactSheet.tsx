@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import gsap from 'gsap';
+import { DUR, EASE, REVEAL_STAGGER } from '../utils/motion';
 import { WHATSAPP_DIRECT_URL } from '../utils/quoteLogic';
 
 interface StickyContactSheetProps {
@@ -122,13 +123,13 @@ export const StickyContactSheet: React.FC<StickyContactSheetProps> = ({
         scrimEl,
         {
           opacity: 1,
-          duration: 0.3,
-          ease: 'power2.out',
+          duration: DUR.base,
+          ease: EASE,
         },
         0
       );
 
-      // Call rises first (nearest to the button), then WhatsApp (0.06s stagger)
+      // Call rises first (nearest to the button), then WhatsApp (60ms stagger)
       tl.fromTo(
         [callItem, whatsappItem],
         {
@@ -140,9 +141,9 @@ export const StickyContactSheet: React.FC<StickyContactSheetProps> = ({
           y: 0,
           scale: 1,
           opacity: 1,
-          duration: 0.45,
-          stagger: 0.06,
-          ease: 'power3.out',
+          duration: DUR.slow,
+          stagger: REVEAL_STAGGER,
+          ease: EASE,
         },
         0
       );
@@ -198,8 +199,8 @@ export const StickyContactSheet: React.FC<StickyContactSheetProps> = ({
         scrimEl,
         {
           opacity: 0,
-          duration: 0.25,
-          ease: 'power1.inOut',
+          duration: DUR.base,
+          ease: EASE,
         },
         0
       );
@@ -211,9 +212,9 @@ export const StickyContactSheet: React.FC<StickyContactSheetProps> = ({
           y: 20,
           scale: 0.85,
           opacity: 0,
-          duration: 0.25,
+          duration: DUR.base,
           stagger: 0.04,
-          ease: 'power1.inOut',
+          ease: EASE,
         },
         0
       );

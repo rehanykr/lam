@@ -1,10 +1,6 @@
-import React, { useEffect, useRef } from 'react';
+import React from 'react';
 import { Warehouse, Grid3x3, Users, ClipboardCheck, type LucideIcon } from 'lucide-react';
-import gsap from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { HOW_WE_WORK_STEPS } from '../utils/quoteLogic';
-
-gsap.registerPlugin(ScrollTrigger);
 
 /** Line icons shown in place of the 01–04 step numbers */
 const STEP_ICONS: Record<string, LucideIcon> = {
@@ -16,61 +12,17 @@ const STEP_ICONS: Record<string, LucideIcon> = {
 
 /**
  * SECTION 4: HOW WE WORK
- * Numbered editorial list (01 to 04) with thin dividers and scroll-reveal (staggered 0.08s).
+ * Editorial list with icons and thin dividers; steps reveal once with a 60ms stagger (data-reveal-group).
  */
 export const HowWeWorkSection: React.FC = () => {
-  const sectionRef = useRef<HTMLElement>(null);
-
-  useEffect(() => {
-    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const sectionEl = sectionRef.current;
-    if (!sectionEl) return;
-
-    const items = sectionEl.querySelectorAll<HTMLElement>('.how-step-item');
-    if (prefersReducedMotion) {
-      gsap.set(items, { opacity: 1, y: 0 });
-      return;
-    }
-
-    const ctx = gsap.context(() => {
-      gsap.set(items, { opacity: 0, y: 14, force3D: true });
-      ScrollTrigger.create({
-        trigger: sectionEl,
-        start: 'top 85%',
-        once: true,
-        onEnter: () => {
-          gsap.to(items, {
-            opacity: 1,
-            duration: 0.68,
-            stagger: 0.05,
-            ease: 'power1.out',
-            overwrite: 'auto',
-          });
-          gsap.to(items, {
-            y: 0,
-            duration: 0.72,
-            stagger: 0.05,
-            ease: 'power2.out',
-            force3D: true,
-            overwrite: 'auto',
-            clearProps: 'transform,willChange',
-          });
-        },
-      });
-    }, sectionEl);
-
-    return () => ctx.revert();
-  }, []);
-
   return (
     <section
       id="how-we-work"
-      ref={sectionRef}
       aria-labelledby="how-we-work-heading"
       className="py-16 sm:py-24 bg-[#FFFFFF] border-b border-[#D9D2C5]"
     >
       <div className="max-w-[1200px] mx-auto px-[20px] sm:px-6 lg:px-8">
-        <div className="w-full flex flex-col items-start text-left pb-8 sm:pb-10 border-b border-[#D9D2C5]">
+        <div data-reveal className="w-full flex flex-col items-start text-left pb-8 sm:pb-10 border-b border-[#D9D2C5]">
           <span className="block text-[12px] uppercase tracking-[0.16em] font-semibold text-[#99193A] tabular-nums mb-3">
             How we work
           </span>
@@ -82,7 +34,7 @@ export const HowWeWorkSection: React.FC = () => {
           </h2>
         </div>
 
-        <ol className="divide-y divide-[#D9D2C5]">
+        <ol data-reveal-group className="divide-y divide-[#D9D2C5]">
           {HOW_WE_WORK_STEPS.map((step) => (
             <li
               key={step.number}

@@ -2,7 +2,7 @@ import React, { useState, useLayoutEffect, useRef, useCallback } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useRightwardSlideshow } from '../utils/useRightwardSlideshow';
-import { isReducedMotionPreferred } from '../utils/usePhotoEffects';
+import { animateHeightFrom, tabContentIn, tabContentOut, prefersReducedMotion } from '../utils/motion';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -363,7 +363,7 @@ const OurWorkTabSlideshow: React.FC<OurWorkTabSlideshowProps> = React.memo(
             className="our-work-slideshow-panel our-work-slideshow-panel--portrait photo-skeleton-host"
           >
             {/* Stacked slideshow images */}
-            <div className="absolute inset-0 z-[2] w-full h-full pointer-events-none">
+            <div data-reveal-media className="absolute inset-0 z-[2] w-full h-full pointer-events-none">
             {slides.map((slide, index) => {
               const isFirst = index === 0;
               return (
@@ -480,6 +480,9 @@ export const GallerySection: React.FC = () => {
 
   const sectionRef = useRef<HTMLElement>(null);
   const gridRef = useRef<HTMLDivElement>(null);
+  const isAnimatingRef = useRef<boolean>(false);
+  const switchDirectionRef = useRef<1 | -1 | null>(null);
+  const heightFromRef = useRef<number | null>(null);
   const tabHeightsRef = useRef<{ sloped: number; flat: number }>({
     sloped: 0,
     flat: 0,
@@ -545,74 +548,50 @@ export const GallerySection: React.FC = () => {
     };
   }, [displayedTab, measureGridHeight]);
 
-  // Initial ScrollTrigger reveal for header text synced at 'top 85%' inside gsap.context() (images stay visible immediately)
-  useLayoutEffect(() => {
-    const sectionEl = sectionRef.current;
-    const gridEl = gridRef.current;
-    if (!sectionEl || !gridEl) return;
-
-    const ctx = gsap.context(() => {
-      const reduced = isReducedMotionPreferred();
-      const headerItems = sectionEl.querySelectorAll<HTMLElement>('.gallery-header-reveal');
-
-      if (headerItems.length > 0) {
-        if (reduced) {
-          gsap.fromTo(
-            headerItems,
-            { opacity: 0 },
-            {
-              opacity: 1,
-              duration: 0.25,
-              ease: 'power1.out',
-              scrollTrigger: {
-                trigger: gridEl,
-                start: 'top 85%',
-                once: true,
-              },
-            }
-          );
-        } else {
-          gsap.set(headerItems, { opacity: 0, y: 14, force3D: true });
-          ScrollTrigger.create({
-            trigger: gridEl,
-            start: 'top 85%',
-            once: true,
-            onEnter: () => {
-              gsap.to(headerItems, {
-                opacity: 1,
-                duration: 0.68,
-                stagger: 0.05,
-                ease: 'power1.out',
-                overwrite: 'auto',
-              });
-              gsap.to(headerItems, {
-                y: 0,
-                duration: 0.72,
-                stagger: 0.05,
-                ease: 'power2.out',
-                force3D: true,
-                overwrite: 'auto',
-                clearProps: 'transform,willChange',
-              });
-            },
-          });
-        }
-      }
-
-      ScrollTrigger.refresh();
-    }, sectionEl);
-
-    return () => {
-      ctx.revert();
-    };
-  }, []);
-
-  // Switch Our Work tabs instantaneously with zero image fade/scale animation
+  // Switch Our Work tabs: old slideshow fades out sliding a few px opposite to travel,
+  // then the new one fades in from the travel side (see layout effect below)
   const handleRequestSwitch = useCallback((nextTab: GalleryTab): boolean => {
-    setActiveSlideshowTab(nextTab);
-    setDisplayedTab(nextTab);
+    if (isAnimatingRef.current) return false;
+
+    const gridEl = gridRef.current;
+    const currentEl = gridEl?.querySelector<HTMLElement>('[data-active-tab="true"]') ?? null;
+
+    if (prefersReducedMotion() || !gridEl || !currentEl) {
+      setActiveSlideshowTab(nextTab);
+      setDisplayedTab(nextTab);
+      return true;
+    }
+
+    isAnimatingRef.current = true;
+    const direction: 1 | -1 = nextTab === 'flat' ? 1 : -1;
+    switchDirectionRef.current = direction;
+    heightFromRef.current = gridEl.offsetHeight;
+
+    tabContentOut(currentEl, direction, () => {
+      setActiveSlideshowTab(nextTab);
+      setDisplayedTab(nextTab);
+    });
     return true;
   }, []);
+
+  useLayoutEffect(() => {
+    const direction = switchDirectionRef.current;
+    if (direction === null) return;
+    switchDirectionRef.current = null;
+
+    const gridEl = gridRef.current;
+    const incomingEl = gridEl?.querySelector<HTMLElement>('[data-active-tab="true"]') ?? null;
+    if (!gridEl || !incomingEl) {
+      isAnimatingRef.current = false;
+      return;
+    }
+
+    animateHeightFrom(gridEl, heightFromRef.current);
+    heightFromRef.current = null;
+    tabContentIn(incomingEl, direction, () => {
+      isAnimatingRef.current = false;
+    });
+  }, [displayedTab]);
 
   return (
     <section
@@ -624,7 +603,7 @@ export const GallerySection: React.FC = () => {
       <div className="max-w-[1200px] mx-auto px-[20px] sm:px-6 lg:px-8">
         {/* Static Editorial Header + Centred Never-Remounting Segmented Tab Bar */}
         <div className="flex flex-col items-center text-center gap-8 pb-10 border-b border-[#D9D2C5]">
-          <div className="gallery-header-reveal w-full flex flex-col items-start text-left">
+          <div data-reveal className="gallery-header-reveal w-full flex flex-col items-start text-left">
             <span className="block text-[12px] uppercase tracking-[0.16em] font-semibold text-[#99193A] tabular-nums mb-3">
               Our Work
             </span>

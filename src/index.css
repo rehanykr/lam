@@ -1,5 +1,11 @@
 @import "tailwindcss";
 
+/* Shared motion tokens (mirrored in src/utils/motion.ts).
+   Overriding Tailwind's ease-out makes every `ease-out` utility use the same curve. */
+@theme {
+  --ease-out: cubic-bezier(0.33, 1, 0.68, 1);
+}
+
 :root {
   --bg-base: #FFFFFF;
   --warm-stone: #D9D2C5;
@@ -15,6 +21,23 @@
   --radius-md: 24px;
   --radius-lg: 28px;
   --shadow-soft: 0 8px 32px rgba(43, 39, 36, 0.10);
+
+  /* Motion tokens: one easing curve, three durations */
+  --ease-out: cubic-bezier(0.33, 1, 0.68, 1);
+  --dur-fast: 150ms;
+  --dur-base: 250ms;
+  --dur-slow: 400ms;
+  --press-scale: 0.97;
+}
+
+/* Subtle press feedback on every button-like control (uses the independent
+   `scale` property so it composes with any existing transform). */
+:where(button, [role="button"], a.quote-cta-btn, .sticky-contact-option-link) {
+  transition: scale var(--dur-fast) var(--ease-out);
+}
+
+:where(button, [role="button"], a.quote-cta-btn, .sticky-contact-option-link):not(:disabled):active {
+  scale: var(--press-scale);
 }
 
 html {
@@ -99,7 +122,7 @@ textarea:focus-visible,
   text-decoration: none;
   opacity: 0;
   pointer-events: none;
-  transition: top 0.25s ease-out, opacity 0.25s ease-out;
+  transition: top var(--dur-base) var(--ease-out), opacity var(--dur-base) var(--ease-out);
 }
 
 .skip-link:focus-visible {
@@ -160,7 +183,7 @@ textarea:focus-visible,
   cursor: pointer;
   user-select: none;
   transform: scale(1);
-  transition: transform 0.15s ease-out;
+  transition: transform var(--dur-fast) var(--ease-out), background-color var(--dur-base) var(--ease-out);
 }
 
 .sticky-contact-main-btn:hover,
@@ -175,16 +198,16 @@ textarea:focus-visible,
 
 .sticky-contact-main-btn:active {
   background-color: #681027;
-  transform: scale(0.96);
+  transform: scale(var(--press-scale));
 }
 
-/* Main button label & icon crossfade + 90deg rotation (0.3s, transform and opacity only) */
+/* Main button label & icon crossfade + 90deg rotation (transform and opacity only) */
 .sticky-contact-label-state {
-  transition: opacity 0.3s ease-out;
+  transition: opacity var(--dur-base) var(--ease-out);
 }
 
 .sticky-contact-icon-state {
-  transition: transform 0.3s ease-out, opacity 0.3s ease-out;
+  transition: transform var(--dur-base) var(--ease-out), opacity var(--dur-base) var(--ease-out);
 }
 
 /* Popup option wrapper animated solely by GSAP timeline (no CSS transition on this wrapper) */
@@ -226,7 +249,7 @@ textarea:focus-visible,
   pointer-events: auto;
   cursor: pointer;
   transform: translateY(0) scale(1);
-  transition: transform 0.2s ease-out;
+  transition: transform var(--dur-fast) var(--ease-out), background-color var(--dur-base) var(--ease-out);
 }
 
 @media (hover: hover) {
@@ -244,8 +267,8 @@ textarea:focus-visible,
 
 .sticky-contact-option-link:active {
   background-color: #681027;
-  transform: translateY(0) scale(0.97);
-  transition: transform 0.15s ease-out;
+  transform: translateY(0) scale(var(--press-scale));
+  transition: transform var(--dur-fast) var(--ease-out);
 }
 
 /* Materials, Our Work & Locations Centred Segmented Controls & Sliding Pills */
@@ -312,9 +335,8 @@ textarea:focus-visible,
 .materials-segmented-pill.materials-segmented-pill--animated,
 .our-work-segmented-pill.our-work-segmented-pill--animated,
 .locations-segmented-pill.locations-segmented-pill--animated {
-  transition:
-    transform 0.4s cubic-bezier(0.22, 1, 0.36, 1),
-    width 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+  /* Shared sliding indicator: transform only (width is set instantly) */
+  transition: transform 300ms var(--ease-out);
 }
 
 .materials-tab-btn,
@@ -342,7 +364,7 @@ textarea:focus-visible,
   white-space: nowrap;
   cursor: pointer;
   box-sizing: border-box;
-  transition: color 0.3s ease-out;
+  transition: color var(--dur-base) var(--ease-out), scale var(--dur-fast) var(--ease-out);
 }
 
 .materials-tab-btn {
@@ -386,24 +408,22 @@ textarea:focus-visible,
 }
 
 /* "Get a Quote" CTA Button Press & Hover Animation:
- * - Press (:active): scales to 0.96 (0.15s) and returns smoothly to 1 on release
- * - Hover (desktop): lifts 2px (transform only, 0.2s)
+ * - Press (:active): scales to --press-scale and returns smoothly to 1 on release
+ * - Hover (desktop): lifts 2px (transform only)
  */
 .quote-cta-btn {
   transform: translateY(0) scale(1);
-  transition: transform 0.15s ease-out, background-color 0.3s ease-out;
+  transition: transform var(--dur-fast) var(--ease-out), background-color var(--dur-base) var(--ease-out);
 }
 
 @media (hover: hover) {
   .quote-cta-btn:hover {
     transform: translateY(-2px) scale(1);
-    transition: transform 0.2s ease-out, background-color 0.3s ease-out;
   }
 }
 
 .quote-cta-btn:active {
-  transform: translateY(0) scale(0.96);
-  transition: transform 0.15s ease-out, background-color 0.3s ease-out;
+  transform: translateY(0) scale(var(--press-scale));
 }
 
 /* Faint Quote Wizard Scrim: rgba(43, 39, 36, 0.18), opacity only, no blur */
@@ -438,9 +458,10 @@ textarea:focus-visible,
     0 8px 32px rgba(43, 39, 36, 0.10);
   color: var(--text-main);
   transition:
-    background-color 0.3s ease-out,
-    border-color 0.3s ease-out,
-    color 0.3s ease-out;
+    background-color var(--dur-base) var(--ease-out),
+    border-color var(--dur-base) var(--ease-out),
+    color var(--dur-base) var(--ease-out),
+    scale var(--dur-fast) var(--ease-out);
 }
 
 .glass-wizard-option:focus:not(:focus-visible) {
@@ -529,9 +550,9 @@ textarea:focus-visible,
   opacity: 1;
   pointer-events: auto;
   transition:
-    transform 580ms cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 400ms ease-out,
-    background-color 0.3s ease-out;
+    transform var(--dur-slow) var(--ease-out),
+    opacity var(--dur-slow) var(--ease-out),
+    background-color var(--dur-base) var(--ease-out);
 }
 
 .site-header {
@@ -543,9 +564,9 @@ textarea:focus-visible,
   opacity: 0;
   pointer-events: none;
   transition:
-    transform 680ms cubic-bezier(0.32, 0.72, 0, 1),
-    opacity 450ms ease-out,
-    background-color 0.3s ease-out;
+    transform var(--dur-slow) var(--ease-out),
+    opacity var(--dur-slow) var(--ease-out),
+    background-color var(--dur-base) var(--ease-out);
 }
 
 @media (min-width: 640px) {
@@ -580,7 +601,7 @@ textarea:focus-visible,
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.75),
     0 8px 32px rgba(43, 39, 36, 0.10);
-  transition: background-color 0.3s ease-out, border-color 0.3s ease-out, color 0.3s ease-out, box-shadow 0.3s ease-out;
+  transition: background-color var(--dur-base) var(--ease-out), border-color var(--dur-base) var(--ease-out), color var(--dur-base) var(--ease-out), box-shadow var(--dur-base) var(--ease-out), scale var(--dur-fast) var(--ease-out);
 }
 
 /* Solid fallbacks when prefers-reduced-transparency is enabled */
@@ -740,7 +761,7 @@ section[id],
 }
 
 /* Stacked slideshow images (used by Hero and all other slideshows):
- * - Stacked in one position and fade in with opacity only (500ms ease-out)
+ * - Stacked in one position and fade in with opacity only (--dur-slow)
  * - Inactive & outgoing slides use transition: none so cleanup resets opacity to 0 immediately
  *   and never lingers into subsequent transitions on 2-slide or rapidly tapped slideshows
  */
@@ -779,7 +800,7 @@ section[id],
   opacity: 1;
   visibility: visible;
   z-index: 2;
-  transition: opacity 500ms ease-out;
+  transition: opacity var(--dur-slow) var(--ease-out);
 }
 
 .hero-slide-img.slide--transitioning {
@@ -839,10 +860,10 @@ section[id],
   z-index: 5;
 }
 
-/* Per-slide caption fading with its slide (opacity only, 0.4s) */
+/* Per-slide caption fading with its slide (opacity only) */
 .hero-slide-caption {
   opacity: 0;
-  transition: opacity 0.4s ease-in-out;
+  transition: opacity var(--dur-slow) var(--ease-out);
 }
 
 .hero-slide-caption.hero-caption--active {
@@ -858,7 +879,9 @@ section[id],
   height: 3px;
   border-radius: 999px;
   background-color: rgba(255, 255, 255, 0.45);
-  transition: background-color 0.4s ease;
+  transition:
+    width var(--dur-slow) var(--ease-out),
+    background-color var(--dur-slow) var(--ease-out);
 }
 
 @media (min-width: 640px) {
@@ -869,6 +892,13 @@ section[id],
 
 .hero-indicator-line--active {
   background-color: #FFFFFF;
+  width: 20px;
+}
+
+@media (min-width: 640px) {
+  .hero-indicator-line--active {
+    width: 40px;
+  }
 }
 
 /* Service Photo Slot 4:3 Rightward Slideshow:
@@ -906,11 +936,14 @@ section[id],
   width: 20px;
   height: 2px;
   background-color: #D9D2C5;
-  transition: background-color 0.4s ease;
+  transition:
+    width var(--dur-slow) var(--ease-out),
+    background-color var(--dur-slow) var(--ease-out);
 }
 
 .service-indicator-line.service-indicator-line--active {
   background-color: #99193A;
+  width: 32px;
 }
 
 /* Our Work Slideshow Panel (Sloped Roofs & Flat Roofs tabs):
@@ -1104,14 +1137,17 @@ section[id],
     clip-path: inset(0 round 0px);
   }
   to {
-    transform: translate3d(0, 0, 0) scale(0.92);
-    opacity: 0.6;
+    /* Content drifts up 40px (slower than the scroll) while scaling down */
+    transform: translate3d(0, -40px, 0) scale(0.93);
+    opacity: 0.75;
     clip-path: inset(0 round 24px);
   }
 }
 
 .squeeze-scope[data-squeeze='css'] > .squeeze-pin > .squeeze-inner {
-  animation: squeeze linear both;
+  animation: squeeze both;
+  /* Scroll progress is mapped through the shared ease-out curve */
+  animation-timing-function: var(--ease-out);
   animation-timeline: --squeeze;
   /* 0 at the card's start position (viewport bottom, or page load if already
      visible), 1 when its top reaches the viewport top. Set from JS. */
@@ -1127,5 +1163,21 @@ section[id],
     transform: none !important;
     opacity: 1 !important;
     clip-path: none !important;
+  }
+}
+
+/* Global reduced-motion guard: no transitions, animations or press scaling */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  :where(button, [role="button"], a.quote-cta-btn, .sticky-contact-option-link):active {
+    scale: none !important;
   }
 }

@@ -82,7 +82,7 @@ export const Footer: React.FC<FooterProps> = ({
             <a
               href={`tel:${PHONE_E164}`}
               aria-label={`Call Lamdec Roofings on ${PHONE_DISPLAY}`}
-              className="min-h-[48px] px-6 py-3 rounded-[16px] bg-[#FFFFFF] text-[#99193A] hover:bg-[#EFECE6] shadow-[0_8px_32px_rgba(43,39,36,0.10)] font-display text-[20px] sm:text-[22px] flex items-center justify-center transition-colors duration-300 ease-out whitespace-nowrap pointer-events-auto select-text"
+              className="min-h-[48px] px-6 py-3 rounded-[16px] bg-[#FFFFFF] text-[#99193A] hover:bg-[#EFECE6] shadow-[0_8px_32px_rgba(43,39,36,0.10)] font-display text-[20px] sm:text-[22px] flex items-center justify-center transition-colors duration-250 ease-out whitespace-nowrap pointer-events-auto select-text"
             >
               <span>
                 Call <span className="select-text tabular-nums">{PHONE_DISPLAY}</span>
@@ -125,13 +125,13 @@ export const Footer: React.FC<FooterProps> = ({
                 <a
                   href={office.phoneHref}
                   aria-label={`Call ${office.officeName} on ${office.phoneDisplay}`}
-                  className="min-h-[48px] inline-flex items-center text-[14px] text-[#D9D2C5] hover:text-[#FFFFFF] underline underline-offset-4 transition-colors duration-300 ease-out tabular-nums pointer-events-auto select-text"
+                  className="min-h-[48px] inline-flex items-center text-[14px] text-[#D9D2C5] hover:text-[#FFFFFF] underline underline-offset-4 transition-colors duration-250 ease-out tabular-nums pointer-events-auto select-text"
                 >
                   Call {office.phoneDisplay}
                 </a>
                 <a
                   href={EMAIL_HREF}
-                  className="min-h-[48px] inline-flex items-center text-[14px] text-[#D9D2C5] hover:text-[#FFFFFF] underline underline-offset-4 transition-colors duration-300 ease-out pointer-events-auto"
+                  className="min-h-[48px] inline-flex items-center text-[14px] text-[#D9D2C5] hover:text-[#FFFFFF] underline underline-offset-4 transition-colors duration-250 ease-out pointer-events-auto"
                 >
                   {EMAIL_ADDRESS}
                 </a>
@@ -161,7 +161,7 @@ export const Footer: React.FC<FooterProps> = ({
                 e.preventDefault();
                 onNavigatePrivacy();
               }}
-              className="min-h-[48px] inline-flex items-center text-[14px] font-semibold text-[#FFFFFF] underline underline-offset-4 hover:text-[#D9D2C5] transition-colors duration-300 ease-out"
+              className="min-h-[48px] inline-flex items-center text-[14px] font-semibold text-[#FFFFFF] underline underline-offset-4 hover:text-[#D9D2C5] transition-colors duration-250 ease-out"
             >
               Privacy Policy
             </a>
@@ -175,7 +175,7 @@ export const Footer: React.FC<FooterProps> = ({
             aria-expanded={isOpen}
             aria-controls="footer-privacy-panel"
             onClick={handleToggle}
-            className="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-between sm:justify-start gap-2 font-body text-[12px] font-normal text-[#FFFFFF]/70 hover:text-[#FFFFFF] focus:text-[#FFFFFF] focus-visible:text-[#FFFFFF] focus-visible:!outline-2 focus-visible:!outline-offset-4 focus-visible:!outline-[#FFFFFF] bg-transparent border-0 p-0 cursor-pointer transition-colors duration-300 ease-out motion-reduce:transition-none"
+            className="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-between sm:justify-start gap-2 font-body text-[12px] font-normal text-[#FFFFFF]/70 hover:text-[#FFFFFF] focus:text-[#FFFFFF] focus-visible:text-[#FFFFFF] focus-visible:!outline-2 focus-visible:!outline-offset-4 focus-visible:!outline-[#FFFFFF] bg-transparent border-0 p-0 cursor-pointer transition-colors duration-250 ease-out motion-reduce:transition-none"
           >
             <span>Privacy Notice</span>
             <svg
@@ -185,7 +185,7 @@ export const Footer: React.FC<FooterProps> = ({
               fill="none"
               xmlns="http://www.w3.org/2000/svg"
               aria-hidden="true"
-              className={`shrink-0 transition-transform duration-300 ease-out motion-reduce:transition-none ${
+              className={`shrink-0 transition-transform duration-250 ease-out motion-reduce:transition-none ${
                 isOpen ? 'rotate-180' : 'rotate-0'
               }`}
             >

@@ -3,7 +3,9 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState, useEffect, useRef, useCallback, Suspense } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useRef, useCallback, Suspense } from 'react';
+import { animateProgress, prefersReducedMotion, stepEnter } from './utils/motion';
+import { useSectionReveal } from './utils/useSectionReveal';
 import Lenis from 'lenis';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
@@ -56,6 +58,9 @@ export default function App() {
   const [hasLoadedQuoteModal, setHasLoadedQuoteModal] = useState<boolean>(quoteWizardOpen);
 
   const [contactSheetOpen, setContactSheetOpen] = useState<boolean>(false);
+
+  // Once-only fade-up reveals for headings, card lists and images (data-reveal attributes)
+  useSectionReveal();
   const [privacyHighlighted, setPrivacyHighlighted] = useState<boolean>(false);
   const lenisRef = useRef<Lenis | null>(null);
   const quoteTriggerRef = useRef<HTMLElement | null>(null);
@@ -76,7 +81,8 @@ export default function App() {
   const [inlineError, setInlineError] = useState<string>('');
   const [inlineCurrentStepSelection, setInlineCurrentStepSelection] = useState<string | null>(null);
   const [inlineHoverReady, setInlineHoverReady] = useState<boolean>(false);
-  const [slidePhase, setSlidePhase] = useState<'idle' | 'enter-forward' | 'enter-back'>('idle');
+  const inlineStepDirectionRef = useRef<1 | -1>(1);
+  const prevInlineStepRef = useRef<number>(1);
   const inlineStepHeadingRef = useRef<HTMLHeadingElement>(null);
   const inlineStepBodyRef = useRef<HTMLDivElement>(null);
   const hasInteractedInlineRef = useRef<boolean>(false);
@@ -95,13 +101,7 @@ export default function App() {
       setInlineCurrentStepSelection(null);
       setInlineHoverReady(false);
       setInlineError('');
-      const prefersReducedMotion =
-        typeof window !== 'undefined' &&
-        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-      if (!prefersReducedMotion) {
-        setSlidePhase(direction === 'forward' ? 'enter-forward' : 'enter-back');
-      }
+      inlineStepDirectionRef.current = direction === 'forward' ? 1 : -1;
       setInlineStep(nextStep);
       if (inlineStepBodyRef.current) {
         inlineStepBodyRef.current.scrollTop = 0;
@@ -110,19 +110,22 @@ export default function App() {
     [blurActiveElement]
   );
 
-  useEffect(() => {
-    if (slidePhase === 'idle') return;
-    let raf2 = 0;
-    const raf1 = requestAnimationFrame(() => {
-      raf2 = requestAnimationFrame(() => {
-        setSlidePhase('idle');
-      });
-    });
-    return () => {
-      cancelAnimationFrame(raf1);
-      if (raf2) cancelAnimationFrame(raf2);
-    };
-  }, [slidePhase, inlineStep]);
+  // Quote steps slide forward on Continue and backward on Back; progress bar fill animates between steps
+  useLayoutEffect(() => {
+    const prev = prevInlineStepRef.current;
+    prevInlineStepRef.current = inlineStep;
+    if (prev === inlineStep || prefersReducedMotion()) return;
+    const sectionEl = document.getElementById('quote-section');
+    stepEnter(
+      sectionEl?.querySelector<HTMLElement>('[data-step-anim]') ?? null,
+      inlineStepDirectionRef.current
+    );
+    animateProgress(
+      sectionEl?.querySelector<HTMLElement>('[data-progress-fill]') ?? null,
+      prev / INLINE_TOTAL_STEPS,
+      inlineStep / INLINE_TOTAL_STEPS
+    );
+  }, [inlineStep]);
 
   useEffect(() => {
     if (inlineStepBodyRef.current) {
@@ -374,12 +377,6 @@ export default function App() {
   const inlineWhatsappUrl = buildWhatsAppQuoteUrl(inlineFormData);
   const inlineWhatsappPreviewText = formatQuoteWhatsAppMessage(inlineFormData);
 
-  const slideTransitionClass =
-    slidePhase === 'enter-forward'
-      ? 'opacity-0 translate-x-6'
-      : slidePhase === 'enter-back'
-      ? 'opacity-0 -translate-x-6'
-      : 'opacity-100 translate-x-0 transition-[transform,opacity] duration-300 ease-out motion-reduce:transition-none motion-reduce:transform-none';
 
   return (
     <div className="min-h-screen flex flex-col bg-[#FFFFFF] text-[#2B2724]">
@@ -412,11 +409,11 @@ export default function App() {
             {/* SECTION 3: MATERIALS */}
             <MaterialsSection />
 
-            {/* SECTION 4 -> 5: OUR WORK slides up over HOW WE WORK */}
-            <ScrollSqueeze covered={<HowWeWorkSection />}>
-              {/* SECTION 5: OUR WORK (GALLERY) */}
-              <GallerySection />
-            </ScrollSqueeze>
+            {/* SECTION 4: HOW WE WORK */}
+            <HowWeWorkSection />
+
+            {/* SECTION 5: OUR WORK (GALLERY) */}
+            <GallerySection />
 
             {/* SECTION 6: INLINE QUOTE WIZARD SECTION (05) */}
             <section
@@ -440,8 +437,8 @@ export default function App() {
             >
               <div className="max-w-[1200px] mx-auto px-[20px] sm:px-6 lg:px-8">
                 {inlineStep === 1 ? (
-                  <div className={`space-y-8 ${slideTransitionClass}`}>
-                    <div className="space-y-3">
+                  <div data-step-anim className="space-y-8">
+                    <div data-reveal className="space-y-3">
                       <span className="block text-[12px] uppercase tracking-[0.16em] font-semibold text-[#99193A] tabular-nums">
                         GET YOUR QUOTE IN 1 MINUTE
                       </span>
@@ -466,6 +463,7 @@ export default function App() {
                           handleInlineSelectProperty
                         )
                       }
+                      data-reveal-group
                       className="grid grid-cols-1 sm:grid-cols-3 gap-4"
                     >
                       {INLINE_PROPERTY_OPTIONS.map((option) => {
@@ -498,7 +496,8 @@ export default function App() {
                       aria-label="Quote wizard progress"
                     >
                       <div
-                        className="w-full h-full bg-[#99193A] origin-left transition-transform duration-300 ease-out motion-reduce:transition-none"
+                        data-progress-fill
+                        className="w-full h-full bg-[#99193A] origin-left"
                         style={{ transform: `scaleX(${1 / INLINE_TOTAL_STEPS})` }}
                       />
                     </div>
@@ -548,7 +547,8 @@ export default function App() {
                         aria-label="Quote wizard progress"
                       >
                         <div
-                          className="w-full h-full bg-[#99193A] origin-left transition-transform duration-300 ease-out motion-reduce:transition-none"
+                          data-progress-fill
+                          className="w-full h-full bg-[#99193A] origin-left"
                           style={{ transform: `scaleX(${inlineProgressPercentage / 100})` }}
                         />
                       </div>
@@ -558,7 +558,8 @@ export default function App() {
                     <div
                       ref={inlineStepBodyRef}
                       data-lenis-prevent
-                      className={`flex-1 min-h-0 overflow-y-auto overscroll-contain p-6 sm:p-8 ${slideTransitionClass}`}
+                      data-step-anim
+                      className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-6 sm:p-8"
                     >
                       <div className="min-h-full flex flex-col justify-center">
                       {inlineStep === 2 && (
@@ -714,7 +715,7 @@ export default function App() {
                                 }}
                                 placeholder="e.g. 1800"
                                 aria-invalid={Boolean(inlineError)}
-                                className="w-full min-h-[52px] px-4 py-3 rounded-[16px] border border-[#C8BFB0] bg-[#FFFFFF]/80 text-[16px] text-[#2B2724] placeholder:text-[#57504B]/60 transition-colors duration-300 ease-out"
+                                className="w-full min-h-[52px] px-4 py-3 rounded-[16px] border border-[#C8BFB0] bg-[#FFFFFF]/80 text-[16px] text-[#2B2724] placeholder:text-[#57504B]/60 transition-colors duration-250 ease-out"
                               />
                             </div>
 
@@ -756,7 +757,7 @@ export default function App() {
                           <div className="pt-2">
                             <button
                               type="submit"
-                              className="w-full min-h-[52px] inline-flex items-center justify-center px-6 py-3.5 bg-[#99193A] hover:bg-[#7D142F] text-[#FFFFFF] text-[15px] font-semibold leading-none rounded-[16px] shadow-[0_8px_32px_rgba(43,39,36,0.10)] transition-colors duration-300 ease-out cursor-pointer"
+                              className="w-full min-h-[52px] inline-flex items-center justify-center px-6 py-3.5 bg-[#99193A] hover:bg-[#7D142F] text-[#FFFFFF] text-[15px] font-semibold leading-none rounded-[16px] shadow-[0_8px_32px_rgba(43,39,36,0.10)] transition-colors duration-250 ease-out cursor-pointer"
                             >
                               Continue
                             </button>
@@ -802,7 +803,7 @@ export default function App() {
                               placeholder="e.g. 676505"
                               aria-invalid={Boolean(inlineError)}
                               aria-describedby={inlineError ? 'inline-pincode-error-msg' : undefined}
-                              className="w-full min-h-[52px] px-4 py-3 rounded-[16px] border border-[#C8BFB0] bg-[#FFFFFF]/80 text-[18px] tracking-[0.08em] tabular-nums text-[#2B2724] placeholder:text-[#57504B]/60 transition-colors duration-300 ease-out"
+                              className="w-full min-h-[52px] px-4 py-3 rounded-[16px] border border-[#C8BFB0] bg-[#FFFFFF]/80 text-[18px] tracking-[0.08em] tabular-nums text-[#2B2724] placeholder:text-[#57504B]/60 transition-colors duration-250 ease-out"
                             />
                             {inlineError && (
                               <p
@@ -818,7 +819,7 @@ export default function App() {
                           <div className="pt-2">
                             <button
                               type="submit"
-                              className="w-full min-h-[52px] inline-flex items-center justify-center px-6 py-3.5 bg-[#99193A] hover:bg-[#7D142F] text-[#FFFFFF] text-[15px] font-semibold leading-none rounded-[16px] shadow-[0_8px_32px_rgba(43,39,36,0.10)] transition-colors duration-300 ease-out cursor-pointer"
+                              className="w-full min-h-[52px] inline-flex items-center justify-center px-6 py-3.5 bg-[#99193A] hover:bg-[#7D142F] text-[#FFFFFF] text-[15px] font-semibold leading-none rounded-[16px] shadow-[0_8px_32px_rgba(43,39,36,0.10)] transition-colors duration-250 ease-out cursor-pointer"
                             >
                               Continue
                             </button>
@@ -863,7 +864,7 @@ export default function App() {
                               }}
                               placeholder="Enter your name"
                               aria-invalid={Boolean(inlineError)}
-                              className="w-full min-h-[52px] px-4 py-3 rounded-[16px] border border-[#C8BFB0] bg-[#FFFFFF]/80 text-[16px] text-[#2B2724] placeholder:text-[#57504B]/60 transition-colors duration-300 ease-out"
+                              className="w-full min-h-[52px] px-4 py-3 rounded-[16px] border border-[#C8BFB0] bg-[#FFFFFF]/80 text-[16px] text-[#2B2724] placeholder:text-[#57504B]/60 transition-colors duration-250 ease-out"
                             />
                             {inlineError && (
                               <p role="alert" className="text-[14px] font-medium text-[#99193A]">
@@ -875,7 +876,7 @@ export default function App() {
                           <div className="pt-2">
                             <button
                               type="submit"
-                              className="w-full min-h-[52px] inline-flex items-center justify-center px-6 py-3.5 bg-[#99193A] hover:bg-[#7D142F] text-[#FFFFFF] text-[15px] font-semibold leading-none rounded-[16px] shadow-[0_8px_32px_rgba(43,39,36,0.10)] transition-colors duration-300 ease-out cursor-pointer"
+                              className="w-full min-h-[52px] inline-flex items-center justify-center px-6 py-3.5 bg-[#99193A] hover:bg-[#7D142F] text-[#FFFFFF] text-[15px] font-semibold leading-none rounded-[16px] shadow-[0_8px_32px_rgba(43,39,36,0.10)] transition-colors duration-250 ease-out cursor-pointer"
                             >
                               Review Quote Request
                             </button>
@@ -959,7 +960,7 @@ export default function App() {
                               href={inlineWhatsappUrl}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="w-full min-h-[52px] px-6 py-3.5 bg-[#99193A] hover:bg-[#7D142F] text-[#FFFFFF] text-[16px] font-semibold leading-none rounded-[16px] shadow-[0_8px_32px_rgba(43,39,36,0.10)] transition-colors duration-300 ease-out flex items-center justify-center text-center"
+                              className="w-full min-h-[52px] px-6 py-3.5 bg-[#99193A] hover:bg-[#7D142F] text-[#FFFFFF] text-[16px] font-semibold leading-none rounded-[16px] shadow-[0_8px_32px_rgba(43,39,36,0.10)] transition-colors duration-250 ease-out flex items-center justify-center text-center"
                             >
                               Send on WhatsApp
                             </a>

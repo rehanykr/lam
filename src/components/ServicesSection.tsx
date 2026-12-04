@@ -1,11 +1,6 @@
-import React, { useLayoutEffect, useRef, useCallback } from 'react';
+import React, { useRef, useCallback } from 'react';
 import { Home, Layers, Droplets, ThermometerSun, type LucideIcon } from 'lucide-react';
-import gsap from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useRightwardSlideshow } from '../utils/useRightwardSlideshow';
-import { isReducedMotionPreferred } from '../utils/usePhotoEffects';
-
-gsap.registerPlugin(ScrollTrigger);
 
 export const SERVICE_SLIDE_SIZES =
   '(min-width: 1200px) 544px, (min-width: 1024px) calc(50vw - 56px), (min-width: 640px) calc(100vw - 48px), calc(100vw - 40px)';
@@ -321,7 +316,7 @@ const ServicePhotoSlideshow: React.FC<ServicePhotoSlideshowProps> = React.memo(
             slotClassName ? ` ${slotClassName}` : ''
           }`}
         >
-          <div className="absolute inset-0 z-[2] w-full h-full pointer-events-none">
+          <div data-reveal-media className="absolute inset-0 z-[2] w-full h-full pointer-events-none">
           {slides.map((slide, index) => {
             const isFirst = index === 0;
             return (
@@ -458,92 +453,19 @@ const ServicePhotoSlideshow: React.FC<ServicePhotoSlideshowProps> = React.memo(
  *   03 Rainwater Gutters, 04 Heat-Insulating Ceiling Panels).
  * - Powered by the shared useRightwardSlideshow hook with staggered starts (600ms, 1200ms, 1800ms, 2400ms)
  *   and 3s intervals.
- * - Each row reveals as ONE GSAP timeline with at most 3 targets (divider, text block, photo slot).
+ * - Each row's text block and photo reveal once via the shared data-reveal attributes.
  */
 export const ServicesSection: React.FC = () => {
-  const sectionRef = useRef<HTMLElement>(null);
-  const rowRefs = useRef<(HTMLDivElement | null)[]>([]);
-
-  // Scroll Reveal Animation: animate divider and text block synced at ScrollTrigger start 'top 85%' (photos stay visible immediately)
-  useLayoutEffect(() => {
-    const sectionEl = sectionRef.current;
-    if (!sectionEl) return;
-
-    const rows = rowRefs.current.filter((r): r is HTMLDivElement => r !== null);
-
-    const ctx = gsap.context(() => {
-      const reduced = isReducedMotionPreferred();
-
-      rows.forEach((row) => {
-        const divider = row.querySelector<HTMLElement>('.service-row-divider');
-        const textBlock = row.querySelector<HTMLElement>('.service-text-block');
-        const targets = [divider, textBlock].filter(
-          (el): el is HTMLElement => el !== null
-        );
-
-        if (targets.length > 0) {
-          if (reduced) {
-            gsap.fromTo(
-              targets,
-              { opacity: 0 },
-              {
-                opacity: 1,
-                duration: 0.25,
-                ease: 'power1.out',
-                scrollTrigger: {
-                  trigger: row,
-                  start: 'top 85%',
-                  once: true,
-                },
-              }
-            );
-          } else {
-            gsap.set(targets, { opacity: 0, y: 14, force3D: true });
-            ScrollTrigger.create({
-              trigger: row,
-              start: 'top 85%',
-              once: true,
-              onEnter: () => {
-                gsap.to(targets, {
-                  opacity: 1,
-                  duration: 0.68,
-                  stagger: 0.05,
-                  ease: 'power1.out',
-                  overwrite: 'auto',
-                });
-                gsap.to(targets, {
-                  y: 0,
-                  duration: 0.72,
-                  stagger: 0.05,
-                  ease: 'power2.out',
-                  force3D: true,
-                  overwrite: 'auto',
-                  clearProps: 'transform,willChange',
-                });
-              },
-            });
-          }
-        }
-      });
-
-      ScrollTrigger.refresh();
-    }, sectionEl);
-
-    return () => {
-      ctx.revert();
-    };
-  }, []);
 
   return (
     <section
       id="services"
-      ref={sectionRef}
       aria-labelledby="services-heading"
       className="relative z-[5] -mt-8 rounded-t-[32px] pt-16 pb-10 sm:pt-24 sm:pb-16 bg-[#FFFFFF] border-b border-[#D9D2C5] overflow-hidden"
     >
       <div className="max-w-[1200px] mx-auto px-[20px] sm:px-6 lg:px-8">
         {/* Section Header */}
-        <div className="w-full flex flex-col items-start text-left pb-12 sm:pb-16">
+        <div data-reveal className="w-full flex flex-col items-start text-left pb-12 sm:pb-16">
           <span className="block font-body text-[12px] uppercase tracking-[0.14em] font-semibold text-[#99193A] mb-3">
             SERVICES
           </span>
@@ -563,9 +485,6 @@ export const ServicesSection: React.FC = () => {
             return (
               <div
                 key={service.number}
-                ref={(el) => {
-                  rowRefs.current[index] = el;
-                }}
                 data-testid={`service-row-${service.number}`}
                 className="service-row relative py-[32px] lg:py-[48px] grid grid-cols-1 lg:grid-cols-12 gap-y-8 lg:gap-x-12 lg:items-center"
               >
@@ -577,6 +496,7 @@ export const ServicesSection: React.FC = () => {
 
                 {/* Target 2: Text Block (DOM first so mobile is always: number, title, sub-label, copy -> photo below) */}
                 <div
+                  data-reveal
                   className={`service-text-block lg:col-span-6 flex flex-col items-start text-left ${
                     isPhotoLeftDesktop ? 'lg:order-2 lg:pl-4' : 'lg:order-1 lg:pr-4'
                   }`}

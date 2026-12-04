@@ -108,7 +108,7 @@ export function setPhotoRevealInitialState(targetEl: HTMLElement): void {
   } else {
     gsap.set(targetEl, {
       opacity: 0,
-      y: 14,
+      y: 12,
       scale: 1.015,
       force3D: true,
     });

@@ -12,6 +12,7 @@ import {
 import { PhotoPlaceholder } from './PhotoPlaceholder';
 import { useRightwardSlideshow } from '../utils/useRightwardSlideshow';
 import { isReducedMotionPreferred } from '../utils/usePhotoEffects';
+import { animateHeightFrom, tabContentIn, tabContentOut } from '../utils/motion';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -233,7 +234,7 @@ const StoneCoatedPatternSlideshow: React.FC<StoneCoatedPatternSlideshowProps> = 
             containImage ? ' material-pattern-slideshow-slot--contain' : ''
           }`}
         >
-          <div className="absolute inset-0 z-[2] w-full h-full pointer-events-none">
+          <div data-reveal-media className="absolute inset-0 z-[2] w-full h-full pointer-events-none">
           {slides.map((slide, index) => {
             const isFirst = index === 0;
             const slideImgClass = `hero-slide-img object-center${
@@ -549,7 +550,8 @@ export const MaterialsSection: React.FC = () => {
   );
   const isAnimatingRef = useRef<boolean>(false);
   const pendingDirectionRef = useRef<1 | -1 | null>(null);
-  const scrollCtxRef = useRef<gsap.Context | null>(null);
+  const panelsWrapRef = useRef<HTMLDivElement>(null);
+  const heightFromRef = useRef<number | null>(null);
 
   const getPanelRefs = useCallback((tab: MaterialTab) => {
     return tab === 'shingles'
@@ -656,120 +658,16 @@ export const MaterialsSection: React.FC = () => {
     gsap.killTweensOf(panelEl);
     gsap.killTweensOf(currentItems);
 
-    // Fade out old content (0.14s) using opacity and transform only; switch active state after fade-out ends
-    gsap.to(panelEl, {
-      opacity: 0,
-      x: -direction * 12,
-      duration: 0.14,
-      ease: 'power2.out',
-      onComplete: () => {
-        setDisplayedTab(nextTab);
-      },
+    // Old content fades out sliding a few px opposite to travel; swap once it has gone
+    heightFromRef.current = panelsWrapRef.current?.offsetHeight ?? null;
+    tabContentOut(panelEl, direction, () => {
+      setDisplayedTab(nextTab);
     });
 
     return true;
   }, []);
 
-  // Initial scroll reveal for text blocks synced at ScrollTrigger start 'top 85%' inside gsap.context() (images stay visible immediately)
-  useLayoutEffect(() => {
-    const sectionEl = sectionRef.current;
-    const shinglesPanelEl = shinglesPanelRef.current;
-    if (!sectionEl || !shinglesPanelEl) return;
-
-    const ctx = gsap.context(() => {
-      const reduced = isReducedMotionPreferred();
-      const brandArticles = shinglesPanelEl.querySelectorAll<HTMLElement>('.material-brand-article');
-
-      brandArticles.forEach((article) => {
-        const textCol = article.querySelector<HTMLElement>('.material-brand-text');
-
-        if (textCol) {
-          if (reduced) {
-            gsap.fromTo(
-              textCol,
-              { opacity: 0 },
-              {
-                opacity: 1,
-                duration: 0.25,
-                ease: 'power1.out',
-                scrollTrigger: {
-                  trigger: article,
-                  start: 'top 85%',
-                  once: true,
-                },
-              }
-            );
-          } else {
-            gsap.set(textCol, { opacity: 0, y: 14, force3D: true });
-            ScrollTrigger.create({
-              trigger: article,
-              start: 'top 85%',
-              once: true,
-              onEnter: () => {
-                gsap.to(textCol, {
-                  opacity: 1,
-                  duration: 0.68,
-                  ease: 'power1.out',
-                  overwrite: 'auto',
-                });
-                gsap.to(textCol, {
-                  y: 0,
-                  duration: 0.72,
-                  ease: 'power2.out',
-                  force3D: true,
-                  overwrite: 'auto',
-                  clearProps: 'transform,willChange',
-                });
-              },
-            });
-          }
-        }
-      });
-
-      const overlays = shinglesPanelEl.querySelectorAll<HTMLElement>('.material-highlight-overlay');
-      if (overlays.length > 0) {
-        if (reduced) {
-          gsap.set(overlays, { opacity: 1, clearProps: 'transform' });
-        } else {
-          overlays.forEach((overlay) => {
-            gsap.set(overlay, { opacity: 0, y: 14, force3D: true });
-            ScrollTrigger.create({
-              trigger: overlay,
-              start: 'top 85%',
-              once: true,
-              onEnter: () => {
-                gsap.to(overlay, {
-                  opacity: 1,
-                  duration: 0.68,
-                  ease: 'power1.out',
-                  overwrite: 'auto',
-                });
-                gsap.to(overlay, {
-                  y: 0,
-                  duration: 0.72,
-                  ease: 'power2.out',
-                  force3D: true,
-                  overwrite: 'auto',
-                  clearProps: 'transform,willChange',
-                });
-              },
-            });
-          });
-        }
-      }
-
-      ScrollTrigger.refresh();
-    }, sectionEl);
-
-    scrollCtxRef.current = ctx;
-
-    return () => {
-      scrollCtxRef.current = null;
-      ctx.revert();
-    };
-  }, []);
-
-  // Tab switch reveals: animate text blocks while images show instantaneously at opacity: 1
+  // Tab switch: directional fade/slide of the new panel plus smooth container height
   useLayoutEffect(() => {
     const { panel: activePanelEl } = getPanelRefs(displayedTab);
     const inactiveTab: MaterialTab =
@@ -784,10 +682,6 @@ export const MaterialsSection: React.FC = () => {
     if (direction === null) {
       return;
     }
-
-    // Retire initial text ScrollTriggers once user starts switching tabs (kill without reverting revealed styles)
-    scrollCtxRef.current?.kill();
-    scrollCtxRef.current = null;
 
     const ctx = gsap.context(() => {
       if (inactivePanelEl) {
@@ -805,45 +699,21 @@ export const MaterialsSection: React.FC = () => {
       gsap.killTweensOf(activePanelEl);
       gsap.killTweensOf(staggerItems);
 
-      if (!reduced) {
-        gsap.fromTo(
-          activePanelEl,
-          { opacity: 1, x: direction * 16, force3D: true },
-          {
-            opacity: 1,
-            x: 0,
-            duration: 0.28,
-            ease: 'power2.out',
-            force3D: true,
-            clearProps: 'transform',
-            onComplete: () => {
-              isAnimatingRef.current = false;
-            },
-          }
-        );
+      if (staggerItems.length > 0) {
+        gsap.set(staggerItems, { clearProps: 'transform,opacity,willChange' });
+      }
 
-        if (staggerItems.length > 0) {
-          gsap.fromTo(
-            staggerItems,
-            { opacity: 0, y: 10, force3D: true },
-            {
-              opacity: 1,
-              y: 0,
-              duration: 0.45,
-              stagger: 0.05,
-              ease: 'power2.out',
-              force3D: true,
-              clearProps: 'transform,willChange',
-            }
-          );
-        }
+      if (!reduced) {
+        // Container height follows the new tab smoothly; new content fades in from the travel side
+        animateHeightFrom(panelsWrapRef.current, heightFromRef.current);
+        tabContentIn(activePanelEl, direction, () => {
+          isAnimatingRef.current = false;
+        });
       } else {
         gsap.set(activePanelEl, { clearProps: 'transform,opacity' });
-        if (staggerItems.length > 0) {
-          gsap.set(staggerItems, { clearProps: 'transform,opacity,willChange' });
-        }
         isAnimatingRef.current = false;
       }
+      heightFromRef.current = null;
 
       ScrollTrigger.refresh();
     }, activePanelEl);
@@ -866,7 +736,7 @@ export const MaterialsSection: React.FC = () => {
       <div className="max-w-[1200px] mx-auto px-[20px] sm:px-6 lg:px-8">
         {/* Static Editorial Header + Never-Remounting Segmented Tab Bar */}
         <div className="flex flex-col items-center text-center gap-8 pb-10 border-b border-[#D9D2C5]">
-          <div className="w-full flex flex-col items-start text-left">
+          <div data-reveal className="w-full flex flex-col items-start text-left">
             <span className="block text-[12px] uppercase tracking-[0.16em] font-semibold text-[#99193A] tabular-nums mb-3">
               Materials
             </span>
@@ -882,7 +752,7 @@ export const MaterialsSection: React.FC = () => {
         </div>
 
         {/* Content Panels below the tab bar (both kept mounted; inactive hidden with visibility/opacity) */}
-        <div className="relative">
+        <div ref={panelsWrapRef} className="relative">
           <div
             id="panel-shingles"
             ref={shinglesPanelRef}
@@ -926,6 +796,7 @@ export const MaterialsSection: React.FC = () => {
                       }`}
                     >
                     <div
+                      data-reveal
                       className={`material-brand-text material-stagger-item lg:col-span-4 space-y-3 ${
                         isPhotoLeftDesktop ? 'lg:order-2' : 'lg:order-1'
                       }`}
@@ -966,7 +837,7 @@ export const MaterialsSection: React.FC = () => {
                         preloadSubPriority={index}
                       >
                         {brand.highlights.length > 0 && (
-                          <div className="material-highlight-overlay bg-[#FFFFFF]/90 backdrop-blur-[8px] border border-[#FFFFFF]/60 shadow-[0_8px_32px_rgba(43,39,36,0.10)] rounded-[16px] p-5 sm:p-6 max-w-xl">
+                          <div data-reveal className="material-highlight-overlay bg-[#FFFFFF]/90 backdrop-blur-[8px] border border-[#FFFFFF]/60 shadow-[0_8px_32px_rgba(43,39,36,0.10)] rounded-[16px] p-5 sm:p-6 max-w-xl">
                             <p className="text-[11px] uppercase tracking-[0.14em] font-semibold text-[#57504B] mb-2">
                               Key Highlights
                             </p>
