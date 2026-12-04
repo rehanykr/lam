@@ -1,5 +1,6 @@
 import React, { useState, useLayoutEffect, useRef, useCallback } from 'react';
 import { gsap, useGSAP, prefersReducedMotion } from '../animation/gsap';
+import { useLiquidGlass } from '../animation/liquidGlass';
 import { movePill, tabPanelIn, tabContentOut } from '../animation/tabs';
 import {
   SHINGLES_BRANDS,
@@ -350,6 +351,13 @@ const MaterialsTabBar: React.FC<MaterialsTabBarProps> = React.memo(
     const shinglesTabRef = useRef<HTMLButtonElement>(null);
     const stoneTabRef = useRef<HTMLButtonElement>(null);
     const pillRef = useRef<HTMLSpanElement>(null);
+    const trackRef = useRef<HTMLDivElement>(null);
+    // Liquid Glass on the track and the sliding maroon pill (refraction on Chromium,
+    // frosted blur elsewhere)
+    useLiquidGlass([
+      [trackRef, { id: 'lg-materials-track', scale: -18 }],
+      [pillRef, { id: 'lg-materials-pill', scale: -26 }],
+    ]);
 
     // Flip-animated sliding pill (context-safe so it is cleaned up with the component)
     const { contextSafe } = useGSAP();
@@ -467,7 +475,7 @@ const MaterialsTabBar: React.FC<MaterialsTabBarProps> = React.memo(
         className="materials-segmented-control mx-auto"
       >
         {/* Static background layer with backdrop-filter: never animated, transitioned, or opacity-changed */}
-        <div aria-hidden="true" className="materials-segmented-bg" />
+        <div ref={trackRef} aria-hidden="true" className="materials-segmented-bg" />
 
         {/* Single always-mounted sliding white pill */}
         <span

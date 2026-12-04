@@ -1,5 +1,6 @@
 import React, { useState, useLayoutEffect, useRef, useCallback } from 'react';
 import { useGSAP } from '../animation/gsap';
+import { useLiquidGlass } from '../animation/liquidGlass';
 import { movePill } from '../animation/tabs';
 import { useRightwardSlideshow } from '../utils/useRightwardSlideshow';
 
@@ -23,6 +24,13 @@ const GalleryTabBar: React.FC<GalleryTabBarProps> = React.memo(
     const slopedTabRef = useRef<HTMLButtonElement>(null);
     const flatTabRef = useRef<HTMLButtonElement>(null);
     const pillRef = useRef<HTMLSpanElement>(null);
+    const trackRef = useRef<HTMLSpanElement>(null);
+    // Liquid Glass on the track and the sliding maroon pill (refraction on Chromium,
+    // frosted blur elsewhere)
+    useLiquidGlass([
+      [trackRef, { id: 'lg-our-work-track', scale: -18 }],
+      [pillRef, { id: 'lg-our-work-pill', scale: -26 }],
+    ]);
 
     // Flip-animated sliding pill (context-safe so it is cleaned up with the component)
     const { contextSafe } = useGSAP();
@@ -139,7 +147,7 @@ const GalleryTabBar: React.FC<GalleryTabBarProps> = React.memo(
         className="our-work-segmented-control mx-auto"
       >
         {/* Static background layer with backdrop-filter: never animated, transitioned, or opacity-changed */}
-        <span aria-hidden="true" className="our-work-segmented-bg" />
+        <span ref={trackRef} aria-hidden="true" className="our-work-segmented-bg" />
 
         {/* Single always-mounted sliding white pill */}
         <span

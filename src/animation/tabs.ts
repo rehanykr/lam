@@ -1,4 +1,4 @@
-import { gsap, Flip, ScrollTrigger, d, TAB } from './gsap';
+import { gsap, Flip, ScrollTrigger, d, TAB, prefersReducedMotion } from './gsap';
 
 /**
  * Shared sliding maroon pill for the segmented tab bars, animated with Flip:
@@ -16,6 +16,15 @@ export function movePill(
   pill.style.left = `${button.offsetLeft}px`;
   if (state) {
     Flip.from(state, { duration: d(TAB.pill), ease: TAB.pillEase });
+    // Liquid Glass: the pill stretches along its travel like a drop of glass,
+    // then settles with a soft spring
+    if (!prefersReducedMotion()) {
+      gsap.killTweensOf(pill, 'scaleX,scaleY');
+      gsap
+        .timeline()
+        .to(pill, { scaleX: 1.08, scaleY: 0.92, duration: TAB.pill * 0.3, ease: 'power2.out' })
+        .to(pill, { scaleX: 1, scaleY: 1, duration: TAB.pill * 1.4, ease: 'elastic.out(1, 0.55)' });
+    }
   }
 }
 

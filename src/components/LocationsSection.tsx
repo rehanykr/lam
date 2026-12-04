@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useLayoutEffect, useRef, useCallback } from 'react';
 import { gsap, ScrollTrigger, useGSAP, prefersReducedMotion, d, DUR } from '../animation/gsap';
+import { useLiquidGlass } from '../animation/liquidGlass';
 import { movePill, tabContentOut } from '../animation/tabs';
 import {
   OFFICES_DATA,
@@ -36,6 +37,13 @@ const LocationsTabBar: React.FC<LocationsTabBarProps> = React.memo(
     const malappuramTabRef = useRef<HTMLButtonElement>(null);
     const nadapuramTabRef = useRef<HTMLButtonElement>(null);
     const pillRef = useRef<HTMLSpanElement>(null);
+    const trackRef = useRef<HTMLSpanElement>(null);
+    // Liquid Glass on the track and the sliding maroon pill (refraction on Chromium,
+    // frosted blur elsewhere)
+    useLiquidGlass([
+      [trackRef, { id: 'lg-locations-track', scale: -18 }],
+      [pillRef, { id: 'lg-locations-pill', scale: -26 }],
+    ]);
 
     // Flip-animated sliding pill (context-safe so it is cleaned up with the component)
     const { contextSafe } = useGSAP();
@@ -154,7 +162,7 @@ const LocationsTabBar: React.FC<LocationsTabBarProps> = React.memo(
         className="locations-segmented-control mx-auto"
       >
         {/* Static background layer with backdrop-filter: never animated, transitioned, or opacity-changed */}
-        <span aria-hidden="true" className="locations-segmented-bg" />
+        <span ref={trackRef} aria-hidden="true" className="locations-segmented-bg" />
 
         {/* Single always-mounted sliding white pill */}
         <span

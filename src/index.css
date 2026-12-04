@@ -181,7 +181,6 @@ textarea:focus-visible,
 }
 
 .sticky-contact-main-btn:focus-visible {
-  background-color: #7D142F;
   outline: 2px solid #FFFFFF;
   outline-offset: 3px;
 }
@@ -238,7 +237,6 @@ textarea:focus-visible,
 }
 
 .sticky-contact-option-link:focus-visible {
-  background-color: #7D142F;
   outline: 2px solid #FFFFFF;
   outline-offset: 2px;
 }
@@ -526,18 +524,6 @@ textarea:focus-visible,
   }
 }
 
-@supports ((-webkit-backdrop-filter: blur(10px)) or (backdrop-filter: blur(10px))) {
-  .header-bar-bg {
-    background-image: linear-gradient(0deg, rgba(217, 210, 197, 0.10), rgba(217, 210, 197, 0.10));
-    background-color: rgba(255, 255, 255, 0.58);
-    -webkit-backdrop-filter: blur(10px);
-    backdrop-filter: blur(10px);
-  }
-
-  .header-liquid-glass--scrolled .header-bar-bg {
-    background-color: rgba(255, 255, 255, 0.72);
-  }
-}
 
 .header-glass-round-btn {
   background-color: rgba(255, 255, 255, 0.55);
@@ -1002,6 +988,114 @@ section[id],
   border-top-left-radius: 24px;
   border-top-right-radius: 24px;
   box-shadow: 0 -18px 40px -14px rgba(32, 10, 18, 0.35);
+}
+
+/* ------------------------------------------------------------------
+ * LIQUID GLASS (see .claude/skills/liquid-glass, src/animation/liquidGlass.ts)
+ * Only on: the header bar, the Contact / Call / WhatsApp buttons and the tab
+ * toggles (track + sliding pill).
+ * - Everywhere with backdrop-filter: a clean frosted blur (Safari, Firefox).
+ * - Chromium also gets edge refraction: JS sets --lg-url to an SVG
+ *   displacement filter sized to each element.
+ * - Tints are strong enough for WCAG AA over any backdrop, photos included:
+ *   white glass 0.70 -> dark text >= 7:1 (logo >= 3.9:1) even over black;
+ *   maroon glass 0.90 -> white text >= 6.8:1 even over white.
+ * - prefers-reduced-transparency: solid colours, no blur, no refraction.
+ * ------------------------------------------------------------------ */
+@supports ((-webkit-backdrop-filter: blur(10px)) or (backdrop-filter: blur(10px))) {
+  .header-bar-bg,
+  .materials-segmented-bg,
+  .our-work-segmented-bg,
+  .locations-segmented-bg {
+    background-image: linear-gradient(0deg, rgba(217, 210, 197, 0.10), rgba(217, 210, 197, 0.10));
+    background-color: rgba(255, 255, 255, 0.70);
+    -webkit-backdrop-filter: blur(12px) var(--lg-url,) brightness(1.05) saturate(1.3);
+    backdrop-filter: blur(12px) var(--lg-url,) brightness(1.05) saturate(1.3);
+  }
+
+  .header-liquid-glass--scrolled .header-bar-bg {
+    background-color: rgba(255, 255, 255, 0.78);
+  }
+
+  /* Specular rim: bright top edge, faint bottom edge */
+  .header-bar-bg {
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.8),
+      inset 0 -1px 0 rgba(255, 255, 255, 0.25),
+      0 8px 32px rgba(43, 39, 36, 0.10);
+  }
+
+  .materials-segmented-bg,
+  .our-work-segmented-bg,
+  .locations-segmented-bg {
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.8),
+      inset 0 -1px 0 rgba(255, 255, 255, 0.25),
+      0 8px 32px rgba(43, 39, 36, 0.10);
+  }
+
+  .materials-segmented-pill,
+  .our-work-segmented-pill,
+  .locations-segmented-pill,
+  .sticky-contact-main-btn,
+  .sticky-contact-option-link {
+    background-color: rgba(153, 25, 58, 0.9);
+    -webkit-backdrop-filter: blur(12px) var(--lg-url,) saturate(1.4);
+    backdrop-filter: blur(12px) var(--lg-url,) saturate(1.4);
+  }
+
+  .materials-segmented-pill,
+  .our-work-segmented-pill,
+  .locations-segmented-pill {
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.35),
+      inset 0 -1px 0 rgba(255, 255, 255, 0.10),
+      0 4px 16px rgba(43, 39, 36, 0.10);
+  }
+
+  .sticky-contact-main-btn,
+  .sticky-contact-option-link {
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.35),
+      inset 0 -1px 0 rgba(255, 255, 255, 0.10),
+      0 10px 28px rgba(24, 20, 18, 0.28),
+      0 2px 8px rgba(24, 20, 18, 0.16);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .sticky-contact-main-btn:hover,
+    .sticky-contact-option-link:hover {
+      background-color: rgba(125, 20, 47, 0.92);
+    }
+
+    .sticky-contact-main-btn:active,
+    .sticky-contact-option-link:active {
+      background-color: rgba(104, 16, 39, 0.94);
+    }
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .header-bar-bg,
+  .header-liquid-glass--scrolled .header-bar-bg,
+  .materials-segmented-bg,
+  .our-work-segmented-bg,
+  .locations-segmented-bg {
+    background-image: none;
+    background-color: #FFFFFF;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  .materials-segmented-pill,
+  .our-work-segmented-pill,
+  .locations-segmented-pill,
+  .sticky-contact-main-btn,
+  .sticky-contact-option-link {
+    background-color: #99193A;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
 }
 
 /* Reduced motion: GSAP skips or shortens every animation via gsap.matchMedia();

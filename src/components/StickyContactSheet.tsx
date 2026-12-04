@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { gsap, ScrollTrigger, useGSAP, DUR, EASE, STAGGER, prefersReducedMotion } from '../animation/gsap';
 import { WHATSAPP_DIRECT_URL } from '../utils/quoteLogic';
+import { useLiquidGlass } from '../animation/liquidGlass';
 
 interface StickyContactSheetProps {
   isOpen: boolean;
@@ -29,7 +30,14 @@ export const StickyContactSheet: React.FC<StickyContactSheetProps> = ({
   const callItemRef = useRef<HTMLDivElement>(null);
   const whatsappItemRef = useRef<HTMLDivElement>(null);
   const callLinkRef = useRef<HTMLAnchorElement>(null);
+  const whatsappLinkRef = useRef<HTMLAnchorElement>(null);
   const mainButtonRef = useRef<HTMLButtonElement>(null);
+  // Liquid Glass (maroon-tinted) on the main button and both options
+  useLiquidGlass([
+    [mainButtonRef, { id: 'lg-contact-main', scale: -24 }],
+    [callLinkRef, { id: 'lg-contact-call', scale: -24 }],
+    [whatsappLinkRef, { id: 'lg-contact-whatsapp', scale: -24 }],
+  ]);
   const contactLabelRef = useRef<HTMLSpanElement>(null);
   const closeLabelRef = useRef<HTMLSpanElement>(null);
   const phoneIconRef = useRef<SVGSVGElement>(null);
@@ -262,6 +270,7 @@ export const StickyContactSheet: React.FC<StickyContactSheetProps> = ({
         {/* Option 2 (above Call): Real WhatsApp anchor */}
         <div ref={whatsappItemRef} className="sticky-contact-option-item">
           <a
+            ref={whatsappLinkRef}
             href={WHATSAPP_DIRECT_URL}
             target="_blank"
             rel="noopener noreferrer"

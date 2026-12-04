@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { gsap, ScrollTrigger, useGSAP, DUR, EASE, STAGGER, MQ, d, prefersReducedMotion } from '../animation/gsap';
 import { LogoSlot } from './LogoSlot';
+import { useLiquidGlass } from '../animation/liquidGlass';
 
 interface HeaderProps {
   onNavigate: (sectionId: string) => void;
@@ -28,6 +29,8 @@ export const Header: React.FC<HeaderProps> = ({
   const headerRootRef = useRef<HTMLElement>(null);
   const headerBarRef = useRef<HTMLDivElement>(null);
   const headerBgRef = useRef<HTMLSpanElement>(null);
+  // Liquid Glass on the bar's background layer (refraction on Chromium, frosted blur elsewhere)
+  useLiquidGlass([[headerBgRef, { id: 'lg-header', scale: -30 }]]);
   const menuDialogRef = useRef<HTMLDivElement>(null);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const menuLabelRef = useRef<HTMLSpanElement>(null);
