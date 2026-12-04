@@ -530,7 +530,7 @@ export const ServicesSection: React.FC = () => {
       id="services"
       ref={sectionRef}
       aria-labelledby="services-heading"
-      className="relative z-[5] -mt-[112px] sm:-mt-[120px] rounded-t-[32px] pt-16 pb-10 sm:pt-24 sm:pb-16 bg-[#FFFFFF] border-b border-[#D9D2C5] overflow-hidden"
+      className="relative z-[5] -mt-8 rounded-t-[32px] pt-16 pb-10 sm:pt-24 sm:pb-16 bg-[#FFFFFF] border-b border-[#D9D2C5] overflow-hidden"
     >
       <div className="max-w-[1200px] mx-auto px-[20px] sm:px-6 lg:px-8">
         {/* Section Header */}

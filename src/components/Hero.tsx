@@ -489,7 +489,7 @@ const HeroComponent: React.FC<HeroProps> = ({ onOpenQuote, onOpenContactSheet })
           </div>
 
           {/* Bottom bar: caption on left, dots on right so neither overlaps watermarks or the other */}
-          <div className="absolute bottom-[42px] left-3 right-3 sm:bottom-[60px] sm:left-6 sm:right-6 z-10 flex items-end justify-between gap-2 sm:gap-6 pointer-events-none">
+          <div className="absolute bottom-2.5 left-3 right-3 sm:bottom-5 sm:left-6 sm:right-6 z-10 flex items-end justify-between gap-2 sm:gap-6 pointer-events-none">
             <div className="grid flex-1 min-w-0">
               {HERO_CAPTIONS.map((captionText, index) => {
                 const isInitialActive = index === 0;
