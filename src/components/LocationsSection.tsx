@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useLayoutEffect, useRef, useCallback } from 'react';
-import gsap from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { gsap, useGSAP, prefersReducedMotion, d, DUR } from '../animation/gsap';
+import { movePill, tabContentIn, tabContentOut } from '../animation/tabs';
 import {
   OFFICES_DATA,
   EMAIL_ADDRESS,
@@ -15,9 +15,6 @@ import {
 import {
   completeSkeletonHandoff,
 } from '../utils/usePhotoEffects';
-import { animateHeightFrom, tabContentIn, tabContentOut } from '../utils/motion';
-
-gsap.registerPlugin(ScrollTrigger);
 
 type LocationTab = 'malappuram' | 'nadapuram';
 
@@ -40,28 +37,16 @@ const LocationsTabBar: React.FC<LocationsTabBarProps> = React.memo(
     const nadapuramTabRef = useRef<HTMLButtonElement>(null);
     const pillRef = useRef<HTMLSpanElement>(null);
 
-    const updatePillPosition = useCallback((tab: LocationTab, animate: boolean) => {
-      const targetBtn =
-        tab === 'malappuram' ? malappuramTabRef.current : nadapuramTabRef.current;
-      const pillEl = pillRef.current;
-      if (!targetBtn || !pillEl) return;
-
-      const x = targetBtn.offsetLeft;
-      const width = targetBtn.offsetWidth;
-
-      if (!animate) {
-        pillEl.classList.remove('locations-segmented-pill--animated');
-        pillEl.style.width = `${width}px`;
-        pillEl.style.transform = `translateX(${x}px) translateZ(0)`;
-        // Force synchronous reflow so initial position commits before enabling transition
-        void pillEl.offsetWidth;
-        pillEl.classList.add('locations-segmented-pill--animated');
-      } else {
-        pillEl.classList.add('locations-segmented-pill--animated');
-        pillEl.style.width = `${width}px`;
-        pillEl.style.transform = `translateX(${x}px) translateZ(0)`;
-      }
-    }, []);
+    // Flip-animated sliding pill (context-safe so it is cleaned up with the component)
+    const { contextSafe } = useGSAP();
+    const updatePillPosition = useCallback(
+      contextSafe((tab: LocationTab, animate: boolean) => {
+        const targetBtn =
+          tab === 'malappuram' ? malappuramTabRef.current : nadapuramTabRef.current;
+        movePill(pillRef.current, targetBtn, animate);
+      }),
+      []
+    );
 
     // Measure on mount (before paint), on window resize, and after fonts load
     useLayoutEffect(() => {
@@ -352,7 +337,9 @@ export const LocationsSection: React.FC = () => {
   }, [displayedTab, measurePanelHeight]);
 
   // Handle tab switch request from LocationsTabBar
-  const handleRequestSwitch = useCallback((nextTab: LocationTab): boolean => {
+  const { contextSafe: sectionSafe } = useGSAP({ scope: sectionRef });
+
+  const handleRequestSwitch = useCallback(sectionSafe((nextTab: LocationTab): boolean => {
     // Ignore clicks mid-animation
     if (isAnimatingRef.current) {
       return false;
@@ -401,16 +388,13 @@ export const LocationsSection: React.FC = () => {
     });
 
     return true;
-  }, []);
+  }), []);
 
-  // On tab switch: new office details fade in from the travel side; panel height follows smoothly
-  useLayoutEffect(() => {
+  // On tab switch: one timeline fades/slides the new office details in from the travel side
+  // and eases the panel height
+  useGSAP(() => {
     const detailsEl = detailsColRef.current;
     if (!detailsEl) return;
-
-    const prefersReducedMotion =
-      typeof window !== 'undefined' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     if (!hasSwitchedRef.current) {
       return;
@@ -428,9 +412,8 @@ export const LocationsSection: React.FC = () => {
       gsap.set(newItems, { clearProps: 'transform,opacity' });
     }
 
-    if (!prefersReducedMotion) {
-      animateHeightFrom(panelRef.current, heightFromRef.current);
-      tabContentIn(detailsEl, switchDirectionRef.current, () => {
+    if (!prefersReducedMotion()) {
+      tabContentIn(detailsEl, switchDirectionRef.current, panelRef.current, heightFromRef.current, () => {
         isAnimatingRef.current = false;
       });
     } else {
@@ -438,9 +421,25 @@ export const LocationsSection: React.FC = () => {
       isAnimatingRef.current = false;
     }
     heightFromRef.current = null;
+  }, { dependencies: [displayedTab], scope: sectionRef });
 
-    ScrollTrigger.refresh();
-  }, [displayedTab]);
+  // Map crossfade between offices (autoAlpha: opacity + visibility)
+  const mapsInitialisedRef = useRef(false);
+  useGSAP(() => {
+    const first = !mapsInitialisedRef.current;
+    mapsInitialisedRef.current = true;
+    OFFICES_DATA.forEach((office) => {
+      const officeId = office.id as LocationTab;
+      const iframeEl = iframeRefs.current[officeId];
+      if (!iframeEl) return;
+      const show = activeMapTab === officeId && Boolean(loadedMaps[officeId]);
+      gsap.to(iframeEl, {
+        autoAlpha: show ? 1 : 0,
+        duration: first ? 0 : d(DUR.slow),
+        overwrite: 'auto',
+      });
+    });
+  }, { dependencies: [activeMapTab, loadedMaps], scope: sectionRef });
 
   // Permanently stop map skeleton shimmer animation once active iframe finishes loading
   useEffect(() => {
@@ -600,15 +599,9 @@ export const LocationsSection: React.FC = () => {
                       tabIndex={isActiveMap ? 0 : -1}
                       onLoad={markMapLoaded}
                       onError={markMapLoaded}
-                      className={`absolute inset-0 w-full h-full border-0 block motion-reduce:transition-none ${
-                        isActiveMap
-                          ? '[transition:opacity_var(--dur-slow)_var(--ease-out),visibility_0s_linear_0s] visible pointer-events-auto'
-                          : '[transition:opacity_var(--dur-slow)_var(--ease-out),visibility_0s_linear_var(--dur-slow)] invisible pointer-events-none'
-                      } ${
-                        isActiveMap && isMapLoaded
-                          ? 'opacity-100 z-[2]'
-                          : 'opacity-0 z-[1]'
-                      }`}
+                      className={`absolute inset-0 w-full h-full border-0 block ${
+                        isActiveMap ? 'pointer-events-auto' : 'pointer-events-none'
+                      } ${isActiveMap && isMapLoaded ? 'z-[2]' : 'z-[1]'}`}
                     />
                   );
                 })}

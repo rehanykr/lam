@@ -1,6 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import gsap from 'gsap';
-import { DUR, EASE, REVEAL_STAGGER } from '../utils/motion';
+import { gsap, ScrollTrigger, useGSAP, DUR, EASE, STAGGER, d, prefersReducedMotion } from '../animation/gsap';
 import { WHATSAPP_DIRECT_URL } from '../utils/quoteLogic';
 
 interface StickyContactSheetProps {
@@ -13,7 +12,10 @@ interface StickyContactSheetProps {
  * Persistent Call / WhatsApp floating liquid-glass button and two-option popup.
  * - Position: bottom 16px, right 16px (plus safe-area inset on mobile), fixed above page content.
  * - Main button has a static glass child (.sticky-contact-main-glass) that never fades or remounts.
- * - Options stay mounted at all times and animate via a single GSAP timeline (opacity & transform only).
+ * - Options stay mounted at all times and animate via a single GSAP timeline (opacity & transform only),
+ *   played forward to open and reversed to close.
+ * - The whole button stays out of view over the hero, slides up once the hero is covered, and
+ *   tucks away while the page is scrolled down fast.
  * - Call is a native <a href="tel:+917306156061"> with no click handler or preventDefault.
  */
 export const StickyContactSheet: React.FC<StickyContactSheetProps> = ({
@@ -28,8 +30,13 @@ export const StickyContactSheet: React.FC<StickyContactSheetProps> = ({
   const whatsappItemRef = useRef<HTMLDivElement>(null);
   const callLinkRef = useRef<HTMLAnchorElement>(null);
   const mainButtonRef = useRef<HTMLButtonElement>(null);
+  const contactLabelRef = useRef<HTMLSpanElement>(null);
+  const closeLabelRef = useRef<HTMLSpanElement>(null);
+  const phoneIconRef = useRef<SVGSVGElement>(null);
+  const closeIconRef = useRef<SVGSVGElement>(null);
   const timelineRef = useRef<gsap.core.Timeline | null>(null);
-  const hasOpenedOnceRef = useRef<boolean>(false);
+  const isOpenRef = useRef<boolean>(isOpen);
+  isOpenRef.current = isOpen;
 
   // Escape key & outside tap handler while open
   useEffect(() => {
@@ -63,169 +70,131 @@ export const StickyContactSheet: React.FC<StickyContactSheetProps> = ({
     };
   }, [isOpen, onClose]);
 
-  // Single GSAP timeline for open and close (staggered unfold from bottom-right)
-  useEffect(() => {
-    const scrimEl = scrimRef.current;
-    const popupEl = popupRef.current;
-    const callItem = callItemRef.current;
-    const whatsappItem = whatsappItemRef.current;
-    if (!scrimEl || !popupEl || !callItem || !whatsappItem) return;
+  const setPopupInteractive = (on: boolean) => {
+    const value = on
+      ? { visibility: 'visible', pointerEvents: 'auto' }
+      : { visibility: 'hidden', pointerEvents: 'none' };
+    gsap.set([scrimRef.current, popupRef.current], value);
+  };
 
-    timelineRef.current?.kill();
+  // One paused timeline: Call rises first (nearest the button), then WhatsApp,
+  // while the label crossfades and the icon turns 90 degrees
+  useGSAP(
+    () => {
+      const scrimEl = scrimRef.current;
+      const items = [callItemRef.current, whatsappItemRef.current];
+      if (!scrimEl || !items[0] || !items[1]) return;
 
-    const prefersReducedMotion =
-      typeof window !== 'undefined' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-    if (isOpen) {
-      hasOpenedOnceRef.current = true;
-
-      if (prefersReducedMotion) {
-        gsap.set(scrimEl, {
-          opacity: 1,
-          visibility: 'visible',
-          pointerEvents: 'auto',
-        });
-        gsap.set(popupEl, {
-          visibility: 'visible',
-          pointerEvents: 'auto',
-        });
-        gsap.set([callItem, whatsappItem], {
-          opacity: 1,
-          y: 0,
-          scale: 1,
-          willChange: 'auto',
-        });
-        callLinkRef.current?.focus();
-        return;
-      }
-
-      gsap.set(scrimEl, {
-        visibility: 'visible',
-        pointerEvents: 'auto',
-      });
-      gsap.set(popupEl, {
-        visibility: 'visible',
-        pointerEvents: 'auto',
-      });
-      gsap.set([callItem, whatsappItem], {
-        willChange: 'transform, opacity',
-      });
-
-      const tl = gsap.timeline({
-        onComplete: () => {
-          gsap.set([callItem, whatsappItem], { willChange: 'auto' });
-          callLinkRef.current?.focus();
-        },
-      });
-
-      tl.to(
-        scrimEl,
-        {
-          opacity: 1,
-          duration: DUR.base,
-          ease: EASE,
-        },
-        0
-      );
-
-      // Call rises first (nearest to the button), then WhatsApp (60ms stagger)
-      tl.fromTo(
-        [callItem, whatsappItem],
-        {
-          y: 20,
-          scale: 0.85,
-          opacity: 0,
-        },
-        {
-          y: 0,
-          scale: 1,
-          opacity: 1,
-          duration: DUR.slow,
-          stagger: REVEAL_STAGGER,
-          ease: EASE,
-        },
-        0
-      );
-
-      timelineRef.current = tl;
-    } else {
-      const shouldReturnFocus = hasOpenedOnceRef.current;
-
-      if (prefersReducedMotion || !hasOpenedOnceRef.current) {
-        gsap.set(scrimEl, {
-          opacity: 0,
-          visibility: 'hidden',
-          pointerEvents: 'none',
-        });
-        gsap.set(popupEl, {
-          visibility: 'hidden',
-          pointerEvents: 'none',
-        });
-        gsap.set([callItem, whatsappItem], {
-          y: 20,
-          scale: 0.85,
-          opacity: 0,
-          willChange: 'auto',
-        });
-        if (shouldReturnFocus) {
-          mainButtonRef.current?.focus();
-        }
-        return;
-      }
-
-      gsap.set([whatsappItem, callItem], {
-        willChange: 'transform, opacity',
-      });
-
-      const tl = gsap.timeline({
-        onComplete: () => {
-          gsap.set(scrimEl, {
-            visibility: 'hidden',
-            pointerEvents: 'none',
-          });
-          gsap.set(popupEl, {
-            visibility: 'hidden',
-            pointerEvents: 'none',
-          });
-          gsap.set([callItem, whatsappItem], { willChange: 'auto' });
-          if (shouldReturnFocus) {
+      timelineRef.current = gsap
+        .timeline({
+          paused: true,
+          defaults: { ease: EASE },
+          onComplete: () => callLinkRef.current?.focus(),
+          onReverseComplete: () => {
+            setPopupInteractive(false);
             mainButtonRef.current?.focus();
-          }
+          },
+        })
+        .fromTo(scrimEl, { opacity: 0 }, { opacity: 1, duration: DUR.base }, 0)
+        .fromTo(
+          items,
+          { y: 20, scale: 0.85, opacity: 0 },
+          { y: 0, scale: 1, opacity: 1, duration: DUR.slow, stagger: STAGGER },
+          0
+        )
+        .to(contactLabelRef.current, { opacity: 0, duration: DUR.base }, 0)
+        .to(closeLabelRef.current, { opacity: 1, duration: DUR.base }, 0)
+        .to(phoneIconRef.current, { opacity: 0, rotation: 90, duration: DUR.base }, 0)
+        .fromTo(
+          closeIconRef.current,
+          { opacity: 0, rotation: -90 },
+          { opacity: 1, rotation: 0, duration: DUR.base },
+          0
+        );
+    },
+    { scope: containerRef }
+  );
+
+  // Play forward on open, reverse on close
+  useGSAP(
+    () => {
+      const tl = timelineRef.current;
+      if (!tl) return;
+      if (isOpen) {
+        setPopupInteractive(true);
+        if (prefersReducedMotion()) {
+          tl.progress(1).pause();
+          callLinkRef.current?.focus();
+        } else {
+          tl.timeScale(1).play();
+        }
+      } else if (tl.progress() > 0) {
+        if (prefersReducedMotion()) {
+          tl.progress(0).pause();
+          setPopupInteractive(false);
+          mainButtonRef.current?.focus();
+        } else {
+          tl.timeScale(1.5).reverse();
+        }
+      }
+    },
+    { dependencies: [isOpen], scope: containerRef }
+  );
+
+  // Show after the hero; hide while scrolling down fast; back when slowing or scrolling up
+  useGSAP(
+    () => {
+      const el = containerRef.current;
+      const services = document.getElementById('services');
+      if (!el || !services) return;
+
+      let shown = false;
+      let pastHero = false;
+      const setShown = (next: boolean) => {
+        if (isOpenRef.current) next = true;
+        if (next === shown) return;
+        shown = next;
+        gsap.to(el, {
+          yPercent: next ? 0 : 160,
+          autoAlpha: next ? 1 : 0,
+          duration: d(next ? DUR.slow : DUR.base),
+          ease: EASE,
+          overwrite: 'auto',
+          // A transform on this wrapper would trap the fixed scrim inside it
+          onComplete: () => {
+            if (next) gsap.set(el, { clearProps: 'transform' });
+          },
+        });
+      };
+
+      gsap.set(el, { yPercent: 160, autoAlpha: 0 });
+
+      const FAST = 1400; // px per second
+      const st = ScrollTrigger.create({
+        trigger: services,
+        start: 'top 40%',
+        end: 'max',
+        onToggle: (self) => {
+          pastHero = self.isActive;
+          setShown(pastHero);
+        },
+        onUpdate: (self) => {
+          if (!pastHero) return;
+          const v = self.getVelocity();
+          if (v > FAST) setShown(false);
+          else if (v < FAST / 3) setShown(true);
         },
       });
 
-      tl.to(
-        scrimEl,
-        {
-          opacity: 0,
-          duration: DUR.base,
-          ease: EASE,
-        },
-        0
-      );
+      const onScrollEnd = () => setShown(pastHero);
+      ScrollTrigger.addEventListener('scrollEnd', onScrollEnd);
+      pastHero = st.isActive;
+      if (pastHero) setShown(true);
 
-      // Reverse: WhatsApp first, then Call (0.04s stagger)
-      tl.to(
-        [whatsappItem, callItem],
-        {
-          y: 20,
-          scale: 0.85,
-          opacity: 0,
-          duration: DUR.base,
-          stagger: 0.04,
-          ease: EASE,
-        },
-        0
-      );
-
-      timelineRef.current = tl;
-    }
-
-    return () => {
-      timelineRef.current?.kill();
-    };
-  }, [isOpen]);
+      return () => ScrollTrigger.removeEventListener('scrollEnd', onScrollEnd);
+    },
+    { scope: containerRef }
+  );
 
   // Passive bubble listener on the popup container so choosing an option closes the popup
   // without putting any onClick or preventDefault on the native <a> elements.
@@ -307,15 +276,16 @@ export const StickyContactSheet: React.FC<StickyContactSheetProps> = ({
         <span className="relative z-10 inline-flex items-center justify-center gap-[8px] pointer-events-none">
           <span className="relative inline-flex items-center justify-center w-[58px] h-[18px]">
             <span
+              ref={contactLabelRef}
               aria-hidden={isOpen}
-              style={{ opacity: isOpen ? 0 : 1 }}
               className="sticky-contact-label-state absolute inset-0 inline-flex items-center justify-center whitespace-nowrap"
             >
               Contact
             </span>
             <span
+              ref={closeLabelRef}
               aria-hidden={!isOpen}
-              style={{ opacity: isOpen ? 1 : 0 }}
+              style={{ opacity: 0 }}
               className="sticky-contact-label-state absolute inset-0 inline-flex items-center justify-center whitespace-nowrap"
             >
               Close
@@ -330,11 +300,8 @@ export const StickyContactSheet: React.FC<StickyContactSheetProps> = ({
               viewBox="0 0 16 16"
               fill="none"
               xmlns="http://www.w3.org/2000/svg"
+              ref={phoneIconRef}
               aria-hidden="true"
-              style={{
-                opacity: isOpen ? 0 : 1,
-                transform: isOpen ? 'rotate(90deg)' : 'rotate(0deg)',
-              }}
               className="sticky-contact-icon-state absolute inset-0 m-auto"
             >
               <path
@@ -353,11 +320,9 @@ export const StickyContactSheet: React.FC<StickyContactSheetProps> = ({
               viewBox="0 0 14 14"
               fill="none"
               xmlns="http://www.w3.org/2000/svg"
+              ref={closeIconRef}
               aria-hidden="true"
-              style={{
-                opacity: isOpen ? 1 : 0,
-                transform: isOpen ? 'rotate(0deg)' : 'rotate(-90deg)',
-              }}
+              style={{ opacity: 0, transform: 'rotate(-90deg)' }}
               className="sticky-contact-icon-state absolute inset-0 m-auto"
             >
               <path

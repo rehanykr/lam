@@ -1,16 +1,13 @@
 import React, { useLayoutEffect, useRef, useCallback } from 'react';
-import gsap from 'gsap';
-import { DUR, EASE } from '../utils/motion';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { gsap, useGSAP, DUR, EASE, prefersReducedMotion } from '../animation/gsap';
+import { syncShimmer } from '../animation/shimmer';
 import { useRightwardSlideshow } from '../utils/useRightwardSlideshow';
 import {
-  isReducedMotionPreferred,
   whenFrameMediaLoaded,
   setPhotoRevealInitialState,
   completeSkeletonHandoff,
 } from '../utils/usePhotoEffects';
 
-gsap.registerPlugin(ScrollTrigger);
 
 export interface HeroCaptionConfig {
   location: string;
@@ -153,80 +150,38 @@ const HeroComponent: React.FC<HeroProps> = ({ onOpenQuote, onOpenContactSheet })
     onSlideActivated: handleSlideActivated,
   });
 
-  // Hero text shows immediately (above the fold); reveal slideshow panel as soon as slide 0 is loaded
-  useLayoutEffect(() => {
-    const heroEl = heroSectionRef.current;
-    const panelEl = panelRef.current;
-    if (!heroEl || !panelEl) return;
-
-    let unsubLoad: (() => void) | null = null;
-    let runPanelEntrance: (() => void) | null = null;
-
-    const ctx = gsap.context(() => {
-      // Hero text is above the fold: it shows immediately, nothing waits to appear
-      const reduced = isReducedMotionPreferred();
+  // Hero text shows immediately (above the fold); the slideshow panel fades and
+  // settles in as soon as slide 0 is loaded, with a shimmer until then
+  useGSAP(
+    (_ctx, contextSafe) => {
+      const panelEl = panelRef.current;
+      if (!panelEl || !contextSafe) return;
 
       setPhotoRevealInitialState(panelEl);
+      syncShimmer(panelEl);
 
-      runPanelEntrance = () => {
-        if (reduced) {
-          gsap.set(panelEl, { willChange: 'opacity' });
-          gsap.to(panelEl, {
-            opacity: 1,
-            duration: DUR.base,
-            ease: EASE,
-            overwrite: 'auto',
-            onStart: () => completeSkeletonHandoff(panelEl),
-            onComplete: () => {
-              gsap.set(panelEl, { clearProps: 'willChange' });
-            },
-          });
+      const runPanelEntrance = contextSafe(() => {
+        completeSkeletonHandoff(panelEl);
+        if (prefersReducedMotion()) {
+          gsap.to(panelEl, { opacity: 1, duration: DUR.base, ease: EASE, overwrite: 'auto' });
           return;
         }
-
-        gsap.set(panelEl, { willChange: 'transform, opacity' });
-        const panelTl = gsap.timeline();
-        panelTl.to(
-          panelEl,
-          {
-            opacity: 1,
-            duration: DUR.slow,
-            ease: EASE,
-            overwrite: 'auto',
-            onStart: () => completeSkeletonHandoff(panelEl),
-          },
-          0
-        );
-        panelTl.to(
-          panelEl,
-          {
-            y: 0,
-            scale: 1,
-            duration: DUR.slow,
-            ease: EASE,
-            force3D: true,
-            overwrite: 'auto',
-            onComplete: () => {
-              gsap.set(panelEl, { clearProps: 'willChange,transform' });
-            },
-          },
-          0
-        );
-      };
-    }, heroEl);
-
-    if (runPanelEntrance) {
-      const triggerEntrance = runPanelEntrance;
-      unsubLoad = whenFrameMediaLoaded(panelEl, () => {
-        ctx.add(triggerEntrance);
+        gsap.to(panelEl, {
+          opacity: 1,
+          y: 0,
+          scale: 1,
+          duration: DUR.slow,
+          ease: EASE,
+          force3D: true,
+          overwrite: 'auto',
+          clearProps: 'transform',
+        });
       });
-    }
 
-    return () => {
-      unsubLoad?.();
-      ctx.revert();
-    };
-  }, [panelRef]);
+      return whenFrameMediaLoaded(panelEl, runPanelEntrance);
+    },
+    { scope: heroSectionRef, dependencies: [panelRef] }
+  );
 
   // Anchor the single hero gradient top edge to the 2nd line ("installed by...") or paragraph midpoint on wider screens
   useLayoutEffect(() => {

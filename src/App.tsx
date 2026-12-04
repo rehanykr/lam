@@ -3,15 +3,13 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState, useEffect, useLayoutEffect, useRef, useCallback, Suspense } from 'react';
-import { animateProgress, prefersReducedMotion, stepEnter } from './utils/motion';
-import { useSectionReveal } from './utils/useSectionReveal';
-import Lenis from 'lenis';
-import gsap from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import React, { useState, useEffect, useRef, useCallback, Suspense } from 'react';
+import { gsap, ScrollTrigger, useGSAP, prefersReducedMotion, d, DUR, EASE, STEP_SHIFT } from './animation/gsap';
+import { useReveals } from './animation/useReveals';
+import { useInteractionFeedback } from './animation/useInteractionFeedback';
 import { Header } from './components/Header';
 import { Hero } from './components/Hero';
-import { ScrollSqueeze } from './components/ScrollSqueeze';
+import { HeroSqueeze } from './components/HeroSqueeze';
 import { ServicesSection } from './components/ServicesSection';
 import { MaterialsSection } from './components/MaterialsSection';
 import { HowWeWorkSection } from './components/HowWeWorkSection';
@@ -38,7 +36,6 @@ import {
 } from './utils/quoteLogic';
 import { initPostLoadImagePreloader, unlockSectionForPreload } from './utils/imagePreloader';
 
-gsap.registerPlugin(ScrollTrigger);
 gsap.config({ force3D: true });
 ScrollTrigger.config({ ignoreMobileResize: true });
 
@@ -59,10 +56,11 @@ export default function App() {
 
   const [contactSheetOpen, setContactSheetOpen] = useState<boolean>(false);
 
-  // Once-only fade-up reveals for headings, card lists and images (data-reveal attributes)
-  useSectionReveal();
+  // Site-wide GSAP: once-only batched reveals and button press/hover feedback
+  useReveals();
+  useInteractionFeedback();
+  const quoteSectionRef = useRef<HTMLElement>(null);
   const [privacyHighlighted, setPrivacyHighlighted] = useState<boolean>(false);
-  const lenisRef = useRef<Lenis | null>(null);
   const quoteTriggerRef = useRef<HTMLElement | null>(null);
   const isQuoteAnimatingRef = useRef<boolean>(false);
   const mobileMenuOpenRef = useRef<boolean>(false);
@@ -110,22 +108,43 @@ export default function App() {
     [blurActiveElement]
   );
 
-  // Quote steps slide forward on Continue and backward on Back; progress bar fill animates between steps
-  useLayoutEffect(() => {
-    const prev = prevInlineStepRef.current;
-    prevInlineStepRef.current = inlineStep;
-    if (prev === inlineStep || prefersReducedMotion()) return;
-    const sectionEl = document.getElementById('quote-section');
-    stepEnter(
-      sectionEl?.querySelector<HTMLElement>('[data-step-anim]') ?? null,
-      inlineStepDirectionRef.current
-    );
-    animateProgress(
-      sectionEl?.querySelector<HTMLElement>('[data-progress-fill]') ?? null,
-      prev / INLINE_TOTAL_STEPS,
-      inlineStep / INLINE_TOTAL_STEPS
-    );
-  }, [inlineStep]);
+  // One timeline per step change: the step slides in from the right on Continue and
+  // from the left on Back, while the progress bar fill grows or shrinks to match.
+  useGSAP(
+    () => {
+      const prev = prevInlineStepRef.current;
+      prevInlineStepRef.current = inlineStep;
+      const root = quoteSectionRef.current;
+      if (prev === inlineStep || !root) return;
+
+      const stepEl = root.querySelector<HTMLElement>('[data-step-anim]');
+      const fillEl = root.querySelector<HTMLElement>('[data-progress-fill]');
+      const direction = inlineStepDirectionRef.current;
+
+      const tl = gsap.timeline({ defaults: { ease: EASE } });
+      if (stepEl) {
+        tl.fromTo(
+          stepEl,
+          { x: direction * STEP_SHIFT, opacity: 0 },
+          { x: 0, opacity: 1, duration: d(DUR.base), clearProps: 'transform,opacity' },
+          0
+        );
+      }
+      if (fillEl) {
+        tl.fromTo(
+          fillEl,
+          { scaleX: prev / INLINE_TOTAL_STEPS },
+          {
+            scaleX: inlineStep / INLINE_TOTAL_STEPS,
+            duration: d(DUR.slow),
+            transformOrigin: '0% 50%',
+          },
+          0
+        );
+      }
+    },
+    { dependencies: [inlineStep], scope: quoteSectionRef }
+  );
 
   useEffect(() => {
     if (inlineStepBodyRef.current) {
@@ -162,11 +181,9 @@ export default function App() {
     };
   }, []);
 
+  // Native scrolling: refresh ScrollTrigger positions once web fonts have loaded
   useEffect(() => {
-    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     let isDisposed = false;
-
-    // Refresh ScrollTrigger after web fonts finish loading
     if (document.fonts && document.fonts.ready) {
       document.fonts.ready.then(() => {
         if (!isDisposed) {
@@ -174,36 +191,8 @@ export default function App() {
         }
       });
     }
-
-    // Disable Lenis entirely when prefers-reduced-motion is set
-    if (prefersReducedMotion) {
-      return () => {
-        isDisposed = true;
-      };
-    }
-
-    const lenis = new Lenis({
-      lerp: 0.1,
-      smoothWheel: true,
-      syncTouch: false,
-    });
-
-    lenisRef.current = lenis;
-
-    lenis.on('scroll', ScrollTrigger.update);
-
-    const updateLenis = (time: number) => {
-      lenis.raf(time * 1000);
-    };
-
-    gsap.ticker.add(updateLenis);
-    gsap.ticker.lagSmoothing(0);
-
     return () => {
       isDisposed = true;
-      gsap.ticker.remove(updateLenis);
-      lenis.destroy();
-      lenisRef.current = null;
     };
   }, []);
 
@@ -213,15 +202,11 @@ export default function App() {
 
     unlockSectionForPreload(targetEl);
 
-    if (lenisRef.current) {
-      lenisRef.current.scrollTo(targetEl, { offset: -72 });
-    } else {
-      const top = targetEl.getBoundingClientRect().top + window.scrollY - 72;
-      window.scrollTo({ top, behavior: 'smooth' });
-    }
+    const top = targetEl.getBoundingClientRect().top + window.scrollY - 72;
+    window.scrollTo({ top, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
   }, []);
 
-  const syncScrollAndLenisLock = useCallback(() => {
+  const syncScrollLock = useCallback(() => {
     const isInlineMobileFullscreen =
       typeof window !== 'undefined' && window.innerWidth < 640 && inlineStep >= 2;
     const shouldLock =
@@ -229,21 +214,16 @@ export default function App() {
     if (typeof document !== 'undefined') {
       document.body.style.overflow = shouldLock ? 'hidden' : '';
     }
-    if (shouldLock) {
-      lenisRef.current?.stop();
-    } else {
-      lenisRef.current?.start();
-    }
   }, [inlineStep]);
 
   useEffect(() => {
     quoteWizardOpenRef.current = quoteWizardOpen;
-    syncScrollAndLenisLock();
-  }, [quoteWizardOpen, inlineStep, syncScrollAndLenisLock]);
+    syncScrollLock();
+  }, [quoteWizardOpen, inlineStep, syncScrollLock]);
 
   useEffect(() => {
     if (inlineStep < 2) return;
-    const handleResize = () => syncScrollAndLenisLock();
+    const handleResize = () => syncScrollLock();
     const handleEscape = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && window.innerWidth < 640 && !quoteWizardOpenRef.current) {
         e.preventDefault();
@@ -256,14 +236,14 @@ export default function App() {
       window.removeEventListener('resize', handleResize);
       document.removeEventListener('keydown', handleEscape);
     };
-  }, [inlineStep, syncScrollAndLenisLock, goToInlineStep]);
+  }, [inlineStep, syncScrollLock, goToInlineStep]);
 
   const handleMenuOpenChange = useCallback(
     (isOpen: boolean) => {
       mobileMenuOpenRef.current = isOpen;
-      syncScrollAndLenisLock();
+      syncScrollLock();
     },
-    [syncScrollAndLenisLock]
+    [syncScrollLock]
   );
 
   const handleOpenQuote = useCallback((e?: React.MouseEvent<HTMLElement>) => {
@@ -381,7 +361,18 @@ export default function App() {
   return (
     <div className="min-h-screen flex flex-col bg-[#FFFFFF] text-[#2B2724]">
       {/* Accessible Skip Link */}
-      <a href="#main-content" className="skip-link">
+      <a
+        href="#main-content"
+        className="skip-link"
+        onFocus={(e) =>
+          gsap.from(e.currentTarget, {
+            y: -8,
+            opacity: 0,
+            duration: d(DUR.base),
+            clearProps: 'transform,opacity',
+          })
+        }
+      >
         Skip to main content
       </a>
 
@@ -394,8 +385,8 @@ export default function App() {
 
       <main id="main-content" className="flex-grow">
         {/* SECTION 1: HERO */}
-        <ScrollSqueeze
-          covered={
+        <HeroSqueeze
+          hero={
             <Hero
               onOpenQuote={handleOpenQuote}
               onOpenContactSheet={() => setContactSheetOpen(true)}
@@ -404,7 +395,7 @@ export default function App() {
         >
             {/* SECTION 2: SERVICES */}
             <ServicesSection />
-        </ScrollSqueeze>
+        </HeroSqueeze>
 
             {/* SECTION 3: MATERIALS */}
             <MaterialsSection />
@@ -417,6 +408,7 @@ export default function App() {
 
             {/* SECTION 6: INLINE QUOTE WIZARD SECTION (05) */}
             <section
+              ref={quoteSectionRef}
               id="quote-section"
               aria-labelledby="quote-section-heading"
               onPointerDownCapture={(e) => {
@@ -505,7 +497,6 @@ export default function App() {
                 ) : (
                   /* Steps 2 to 7: continues in place on desktop, full-screen sheet on mobile */
                   <div
-                    data-lenis-prevent
                     role="region"
                     aria-labelledby="quote-section-heading"
                     className="glass-wizard-panel max-sm:fixed max-sm:inset-0 max-sm:h-[100dvh] max-sm:z-[70] max-sm:rounded-none sm:max-w-[680px] sm:mx-auto sm:rounded-[24px] flex flex-col overflow-hidden"
@@ -557,8 +548,7 @@ export default function App() {
                     {/* Step Body (Steps 2 to 7) with smooth slide transition */}
                     <div
                       ref={inlineStepBodyRef}
-                      data-lenis-prevent
-                      data-step-anim
+                        data-step-anim
                       className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-6 sm:p-8"
                     >
                       <div className="min-h-full flex flex-col justify-center">

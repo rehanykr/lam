@@ -1,6 +1,5 @@
-import React, { useState, useEffect, useLayoutEffect, useRef, useCallback } from 'react';
-import gsap from 'gsap';
-import { DUR, EASE, REVEAL_STAGGER, prefersReducedMotion, stepEnter } from '../utils/motion';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { gsap, useGSAP, DUR, EASE, STAGGER, STEP_SHIFT, d, prefersReducedMotion } from '../animation/gsap';
 import {
   QuoteFormData,
   PropertyType,
@@ -54,6 +53,7 @@ export const QuoteWizardModal: React.FC<QuoteWizardModalProps> = ({
   const stepBodyRef = useRef<HTMLDivElement>(null);
   const stepInnerRef = useRef<HTMLDivElement>(null);
   const prevStepRef = useRef<number>(1);
+  const progressFillRef = useRef<HTMLDivElement>(null);
   const stepHeadingRef = useRef<HTMLHeadingElement>(null);
   const isAnimatingRef = useRef<boolean>(false);
   const isClosingRef = useRef<boolean>(false);
@@ -73,18 +73,17 @@ export const QuoteWizardModal: React.FC<QuoteWizardModalProps> = ({
     fallbackMenuBtn?.focus({ preventScroll: true });
   }, [triggerRef]);
 
-  const requestClose = useCallback(
-    (afterClose?: () => void) => {
-      if (isAnimatingRef.current || isClosingRef.current) return;
+  // Open/close timelines live in this component's GSAP context
+  const { contextSafe } = useGSAP({ scope: dialogRef });
 
-      const prefersReducedMotion =
-        typeof window !== 'undefined' &&
-        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const requestClose = useCallback(
+    contextSafe((afterClose?: () => void) => {
+      if (isAnimatingRef.current || isClosingRef.current) return;
 
       const scrimEl = scrimRef.current;
       const dialogEl = dialogRef.current;
 
-      if (prefersReducedMotion || !scrimEl || !dialogEl) {
+      const finish = () => {
         isAnimatingRef.current = false;
         isClosingRef.current = false;
         onAnimationStateChange?.(false);
@@ -95,6 +94,10 @@ export const QuoteWizardModal: React.FC<QuoteWizardModalProps> = ({
         } else {
           restoreTriggerFocus();
         }
+      };
+
+      if (prefersReducedMotion() || !scrimEl || !dialogEl) {
+        finish();
         return;
       }
 
@@ -103,37 +106,12 @@ export const QuoteWizardModal: React.FC<QuoteWizardModalProps> = ({
       onAnimationStateChange?.(true);
 
       const isMobile = window.innerWidth < 640;
-      const step1Items = dialogEl.querySelectorAll<HTMLElement>('.wizard-step1-item');
-
-      gsap.killTweensOf(scrimEl);
-      gsap.killTweensOf(dialogEl);
-      gsap.killTweensOf(step1Items);
-
-      gsap.to(scrimEl, {
-        opacity: 0,
-        duration: DUR.base,
-        ease: EASE,
-      });
-
-      gsap.to(dialogEl, {
-        opacity: 0,
-        y: isMobile ? 48 : 24,
-        duration: DUR.base,
-        ease: EASE,
-        onComplete: () => {
-          isAnimatingRef.current = false;
-          isClosingRef.current = false;
-          onAnimationStateChange?.(false);
-          setIsRendered(false);
-          onClose();
-          if (afterClose) {
-            afterClose();
-          } else {
-            restoreTriggerFocus();
-          }
-        },
-      });
-    },
+      gsap.killTweensOf([scrimEl, dialogEl]);
+      gsap
+        .timeline({ defaults: { ease: EASE, duration: DUR.base }, onComplete: finish })
+        .to(scrimEl, { opacity: 0 }, 0)
+        .to(dialogEl, { opacity: 0, y: isMobile ? 48 : 24 }, 0);
+    }),
     [onAnimationStateChange, onClose, restoreTriggerFocus]
   );
 
@@ -147,82 +125,51 @@ export const QuoteWizardModal: React.FC<QuoteWizardModalProps> = ({
     }
   }, [isOpen]);
 
-  // Entrance animation on open
-  useLayoutEffect(() => {
-    if (!isOpen || !isRendered) return;
+  // Entrance: one timeline for scrim, panel and the first step's options
+  useGSAP(
+    () => {
+      if (!isOpen || !isRendered) return;
+      const scrimEl = scrimRef.current;
+      const dialogEl = dialogRef.current;
+      if (!scrimEl || !dialogEl) return;
 
-    const scrimEl = scrimRef.current;
-    const dialogEl = dialogRef.current;
-    if (!scrimEl || !dialogEl) return;
+      const step1Items = dialogEl.querySelectorAll<HTMLElement>('.wizard-step1-item');
 
-    const prefersReducedMotion =
-      typeof window !== 'undefined' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-    const step1Items = dialogEl.querySelectorAll<HTMLElement>('.wizard-step1-item');
-
-    gsap.killTweensOf(scrimEl);
-    gsap.killTweensOf(dialogEl);
-    gsap.killTweensOf(step1Items);
-
-    if (prefersReducedMotion) {
-      isAnimatingRef.current = false;
-      onAnimationStateChange?.(false);
-      gsap.set(scrimEl, { opacity: 1 });
-      gsap.set(dialogEl, { opacity: 1, y: 0 });
-      if (step1Items.length > 0) {
-        gsap.set(step1Items, { opacity: 1, y: 0 });
+      if (prefersReducedMotion()) {
+        isAnimatingRef.current = false;
+        onAnimationStateChange?.(false);
+        gsap.set([scrimEl, dialogEl], { opacity: 1, y: 0 });
+        return;
       }
-      return;
-    }
 
-    isAnimatingRef.current = true;
-    onAnimationStateChange?.(true);
+      isAnimatingRef.current = true;
+      onAnimationStateChange?.(true);
 
-    const isMobile = window.innerWidth < 640;
-    const initialY = isMobile ? 48 : 24;
-
-    gsap.set(scrimEl, { opacity: 0 });
-    gsap.set(dialogEl, { opacity: 0, y: initialY });
-    if (step1Items.length > 0) {
-      gsap.set(step1Items, { opacity: 0, y: 16 });
-    }
-
-    gsap.to(scrimEl, {
-      opacity: 1,
-      duration: DUR.slow,
-      ease: EASE,
-    });
-
-    gsap.to(dialogEl, {
-      opacity: 1,
-      y: 0,
-      duration: DUR.slow,
-      ease: EASE,
-      onComplete: () => {
-        if (step1Items.length === 0) {
-          isAnimatingRef.current = false;
-          onAnimationStateChange?.(false);
-        }
-      },
-    });
-
-    if (step1Items.length > 0) {
-      gsap.to(step1Items, {
-        opacity: 1,
-        y: 0,
-        duration: DUR.slow,
-        stagger: REVEAL_STAGGER,
-        delay: 0.06,
-        ease: EASE,
-        clearProps: 'transform,opacity',
+      const isMobile = window.innerWidth < 640;
+      const tl = gsap.timeline({
+        defaults: { ease: EASE, duration: DUR.slow },
         onComplete: () => {
           isAnimatingRef.current = false;
           onAnimationStateChange?.(false);
         },
       });
-    }
-  }, [isOpen, isRendered, onAnimationStateChange]);
+      tl.fromTo(scrimEl, { opacity: 0 }, { opacity: 1 }, 0).fromTo(
+        dialogEl,
+        { opacity: 0, y: isMobile ? 48 : 24 },
+        { opacity: 1, y: 0 },
+        0
+      );
+      if (step1Items.length > 0) {
+        tl.fromTo(
+          step1Items,
+          { opacity: 0, y: 16 },
+          { opacity: 1, y: 0, stagger: STAGGER, clearProps: 'transform,opacity' },
+          0.06
+        );
+      }
+    },
+    { dependencies: [isOpen, isRendered] }
+  );
 
   useEffect(() => {
     if (!isOpen || !isRendered) return;
@@ -278,13 +225,38 @@ export const QuoteWizardModal: React.FC<QuoteWizardModalProps> = ({
     }
   }, [step, isOpen]);
 
-  // Steps slide in from the right on Continue and from the left on Back
-  useLayoutEffect(() => {
-    const prev = prevStepRef.current;
-    prevStepRef.current = step;
-    if (prev === step || prefersReducedMotion()) return;
-    stepEnter(stepInnerRef.current, step > prev ? 1 : -1);
-  }, [step]);
+  // Step change: one timeline slides the new step in (from the right on
+  // Continue, from the left on Back) while the progress bar fills to match
+  useGSAP(
+    () => {
+      const fill = progressFillRef.current;
+      const prev = prevStepRef.current;
+      prevStepRef.current = step;
+      if (!fill) return;
+      const to = step / TOTAL_STEPS;
+      if (prev === step) {
+        gsap.set(fill, { scaleX: to, transformOrigin: '0% 50%' });
+        return;
+      }
+      const dir = step > prev ? 1 : -1;
+      const tl = gsap.timeline({ defaults: { ease: EASE } });
+      if (stepInnerRef.current) {
+        tl.fromTo(
+          stepInnerRef.current,
+          { opacity: 0, x: dir * STEP_SHIFT },
+          { opacity: 1, x: 0, duration: d(DUR.base), clearProps: 'transform,opacity' },
+          0
+        );
+      }
+      tl.fromTo(
+        fill,
+        { scaleX: prev / TOTAL_STEPS, transformOrigin: '0% 50%' },
+        { scaleX: to, duration: d(DUR.slow) },
+        0
+      );
+    },
+    { dependencies: [step, isRendered] }
+  );
 
   useEffect(() => {
     if (!isOpen || !isRendered) return;
@@ -358,7 +330,6 @@ export const QuoteWizardModal: React.FC<QuoteWizardModalProps> = ({
 
   return (
     <div
-      data-lenis-prevent
       className="fixed inset-0 z-[70] flex items-stretch sm:items-center justify-center sm:p-6 overflow-hidden"
       onClick={(e) => {
         if (e.target === e.currentTarget) requestClose();
@@ -374,7 +345,6 @@ export const QuoteWizardModal: React.FC<QuoteWizardModalProps> = ({
 
       <div
         ref={dialogRef}
-        data-lenis-prevent
         role="dialog"
         aria-modal="true"
         aria-labelledby="quote-wizard-title"
@@ -433,8 +403,10 @@ export const QuoteWizardModal: React.FC<QuoteWizardModalProps> = ({
             aria-label="Quote wizard progress"
           >
             <div
-              className="w-full h-full bg-[#99193A] origin-left transition-transform duration-400 ease-out motion-reduce:transition-none"
-              style={{ transform: `scaleX(${progressPercentage / 100})` }}
+              ref={progressFillRef}
+              data-progress-fill
+              className="w-full h-full bg-[#99193A] origin-left"
+              style={{ transform: 'scaleX(0)' }}
             />
           </div>
         </div>
@@ -442,7 +414,6 @@ export const QuoteWizardModal: React.FC<QuoteWizardModalProps> = ({
         {/* Step Body — One Question Per Screen */}
         <div
           ref={stepBodyRef}
-          data-lenis-prevent
           className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-6 sm:p-8"
         >
           <div ref={stepInnerRef} className="min-h-full flex flex-col justify-center">

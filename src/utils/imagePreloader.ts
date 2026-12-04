@@ -1,3 +1,5 @@
+import { stopShimmer, syncShimmer } from '../animation/shimmer';
+
 export type PostLoadPreloadGroup =
   | 'services'
   | 'materials'
@@ -130,6 +132,7 @@ function ensureSkeletonObserver(): IntersectionObserver | null {
             host.dataset.photoSkeletonIdle === 'true'
           ) {
             delete host.dataset.photoInView;
+            stopShimmer(host);
             skeletonObserver?.unobserve(host);
             continue;
           }
@@ -138,6 +141,7 @@ function ensureSkeletonObserver(): IntersectionObserver | null {
           } else {
             delete host.dataset.photoInView;
           }
+          syncShimmer(host);
         }
       },
       { rootMargin: '250px 0px', threshold: 0 }
@@ -160,6 +164,7 @@ function observeSkeletonHostForElement(el: HTMLElement): void {
   const observer = ensureSkeletonObserver();
   if (!observer) {
     host.dataset.photoInView = 'true';
+    syncShimmer(host);
     return;
   }
   observer.observe(host);

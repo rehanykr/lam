@@ -1,7 +1,5 @@
-import gsap from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
-
-gsap.registerPlugin(ScrollTrigger);
+import { gsap, REVEAL_Y } from '../animation/gsap';
+import { stopShimmer } from '../animation/shimmer';
 
 export function isReducedMotionPreferred(): boolean {
   return (
@@ -85,6 +83,7 @@ export function completeSkeletonHandoff(targetEl: HTMLElement | null): void {
 
   hostEl.dataset.photoRevealed = 'true';
   hostEl.dataset.photoLoaded = 'true';
+  stopShimmer(hostEl);
 
   if (hostEl.dataset.photoSkeletonIdle === 'true') return;
 
@@ -108,7 +107,7 @@ export function setPhotoRevealInitialState(targetEl: HTMLElement): void {
   } else {
     gsap.set(targetEl, {
       opacity: 0,
-      y: 12,
+      y: REVEAL_Y,
       scale: 1.015,
       force3D: true,
     });

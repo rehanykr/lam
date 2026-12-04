@@ -1,10 +1,7 @@
 @import "tailwindcss";
 
-/* Shared motion tokens (mirrored in src/utils/motion.ts).
-   Overriding Tailwind's ease-out makes every `ease-out` utility use the same curve. */
-@theme {
-  --ease-out: cubic-bezier(0.33, 1, 0.68, 1);
-}
+/* All motion (transforms and opacity) is GSAP: see src/animation/gsap.ts.
+   CSS keeps only colour transitions (hover/active colours, header background). */
 
 :root {
   --bg-base: #FFFFFF;
@@ -22,22 +19,9 @@
   --radius-lg: 28px;
   --shadow-soft: 0 8px 32px rgba(43, 39, 36, 0.10);
 
-  /* Motion tokens: one easing curve, three durations */
+  /* Colour-transition timing (motion lives in src/animation/gsap.ts) */
   --ease-out: cubic-bezier(0.33, 1, 0.68, 1);
-  --dur-fast: 150ms;
   --dur-base: 250ms;
-  --dur-slow: 400ms;
-  --press-scale: 0.97;
-}
-
-/* Subtle press feedback on every button-like control (uses the independent
-   `scale` property so it composes with any existing transform). */
-:where(button, [role="button"], a.quote-cta-btn, .sticky-contact-option-link) {
-  transition: scale var(--dur-fast) var(--ease-out);
-}
-
-:where(button, [role="button"], a.quote-cta-btn, .sticky-contact-option-link):not(:disabled):active {
-  scale: var(--press-scale);
 }
 
 html {
@@ -122,7 +106,6 @@ textarea:focus-visible,
   text-decoration: none;
   opacity: 0;
   pointer-events: none;
-  transition: top var(--dur-base) var(--ease-out), opacity var(--dur-base) var(--ease-out);
 }
 
 .skip-link:focus-visible {
@@ -182,8 +165,7 @@ textarea:focus-visible,
   box-sizing: border-box;
   cursor: pointer;
   user-select: none;
-  transform: scale(1);
-  transition: transform var(--dur-fast) var(--ease-out), background-color var(--dur-base) var(--ease-out);
+  transition: background-color var(--dur-base) var(--ease-out);
 }
 
 .sticky-contact-main-btn:hover,
@@ -198,16 +180,6 @@ textarea:focus-visible,
 
 .sticky-contact-main-btn:active {
   background-color: #681027;
-  transform: scale(var(--press-scale));
-}
-
-/* Main button label & icon crossfade + 90deg rotation (transform and opacity only) */
-.sticky-contact-label-state {
-  transition: opacity var(--dur-base) var(--ease-out);
-}
-
-.sticky-contact-icon-state {
-  transition: transform var(--dur-base) var(--ease-out), opacity var(--dur-base) var(--ease-out);
 }
 
 /* Popup option wrapper animated solely by GSAP timeline (no CSS transition on this wrapper) */
@@ -248,14 +220,12 @@ textarea:focus-visible,
   box-sizing: border-box;
   pointer-events: auto;
   cursor: pointer;
-  transform: translateY(0) scale(1);
-  transition: transform var(--dur-fast) var(--ease-out), background-color var(--dur-base) var(--ease-out);
+  transition: background-color var(--dur-base) var(--ease-out);
 }
 
 @media (hover: hover) {
   .sticky-contact-option-link:hover {
     background-color: #7D142F;
-    transform: translateY(-2px) scale(1);
   }
 }
 
@@ -267,8 +237,6 @@ textarea:focus-visible,
 
 .sticky-contact-option-link:active {
   background-color: #681027;
-  transform: translateY(0) scale(var(--press-scale));
-  transition: transform var(--dur-fast) var(--ease-out);
 }
 
 /* Materials, Our Work & Locations Centred Segmented Controls & Sliding Pills */
@@ -322,21 +290,12 @@ textarea:focus-visible,
   position: absolute;
   top: 2px;
   bottom: 2px;
-  left: 0;
+  left: 2px;
   z-index: 1;
   pointer-events: none;
   background-color: #99193A;
   border-radius: 999px;
   box-shadow: 0 4px 16px rgba(43, 39, 36, 0.10);
-  transform: translateX(2px);
-  transition: none;
-}
-
-.materials-segmented-pill.materials-segmented-pill--animated,
-.our-work-segmented-pill.our-work-segmented-pill--animated,
-.locations-segmented-pill.locations-segmented-pill--animated {
-  /* Shared sliding indicator: transform only (width is set instantly) */
-  transition: transform 300ms var(--ease-out);
 }
 
 .materials-tab-btn,
@@ -364,7 +323,7 @@ textarea:focus-visible,
   white-space: nowrap;
   cursor: pointer;
   box-sizing: border-box;
-  transition: color var(--dur-base) var(--ease-out), scale var(--dur-fast) var(--ease-out);
+  transition: color var(--dur-base) var(--ease-out);
 }
 
 .materials-tab-btn {
@@ -407,23 +366,10 @@ textarea:focus-visible,
   color: #2B2724;
 }
 
-/* "Get a Quote" CTA Button Press & Hover Animation:
- * - Press (:active): scales to --press-scale and returns smoothly to 1 on release
- * - Hover (desktop): lifts 2px (transform only)
- */
+/* "Get a Quote" CTA: colour only here; press (0.97) and hover lift (2px) are
+   GSAP (src/animation/useInteractionFeedback.ts) */
 .quote-cta-btn {
-  transform: translateY(0) scale(1);
-  transition: transform var(--dur-fast) var(--ease-out), background-color var(--dur-base) var(--ease-out);
-}
-
-@media (hover: hover) {
-  .quote-cta-btn:hover {
-    transform: translateY(-2px) scale(1);
-  }
-}
-
-.quote-cta-btn:active {
-  transform: translateY(0) scale(var(--press-scale));
+  transition: background-color var(--dur-base) var(--ease-out);
 }
 
 /* Faint Quote Wizard Scrim: rgba(43, 39, 36, 0.18), opacity only, no blur */
@@ -460,8 +406,7 @@ textarea:focus-visible,
   transition:
     background-color var(--dur-base) var(--ease-out),
     border-color var(--dur-base) var(--ease-out),
-    color var(--dur-base) var(--ease-out),
-    scale var(--dur-fast) var(--ease-out);
+    color var(--dur-base) var(--ease-out);
 }
 
 .glass-wizard-option:focus:not(:focus-visible) {
@@ -546,27 +491,13 @@ textarea:focus-visible,
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.7),
     0 8px 32px rgba(43, 39, 36, 0.10);
-  transform: translate3d(0, 0, 0) scale(1);
-  opacity: 1;
   pointer-events: auto;
-  transition:
-    transform var(--dur-slow) var(--ease-out),
-    opacity var(--dur-slow) var(--ease-out),
-    background-color var(--dur-base) var(--ease-out);
+  /* Hide/show on scroll is a GSAP tween (Header.tsx); only the colour transitions here */
+  transition: background-color var(--dur-base) var(--ease-out);
 }
 
 .site-header {
   padding-top: env(safe-area-inset-top, 0px);
-}
-
-.site-header[data-header-hidden="true"]:not(:focus-within):not(:has(.glass-mobile-sheet[aria-hidden="false"])) .header-liquid-glass {
-  transform: translate3d(0, calc(-100% - 16px - env(safe-area-inset-top, 0px)), 0) scale(0.985);
-  opacity: 0;
-  pointer-events: none;
-  transition:
-    transform var(--dur-slow) var(--ease-out),
-    opacity var(--dur-slow) var(--ease-out),
-    background-color var(--dur-base) var(--ease-out);
 }
 
 @media (min-width: 640px) {
@@ -601,7 +532,7 @@ textarea:focus-visible,
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.75),
     0 8px 32px rgba(43, 39, 36, 0.10);
-  transition: background-color var(--dur-base) var(--ease-out), border-color var(--dur-base) var(--ease-out), color var(--dur-base) var(--ease-out), box-shadow var(--dur-base) var(--ease-out), scale var(--dur-fast) var(--ease-out);
+  transition: background-color var(--dur-base) var(--ease-out), border-color var(--dur-base) var(--ease-out), color var(--dur-base) var(--ease-out), box-shadow var(--dur-base) var(--ease-out);
 }
 
 /* Solid fallbacks when prefers-reduced-transparency is enabled */
@@ -673,44 +604,8 @@ textarea:focus-visible,
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .site-header .header-liquid-glass,
-  .site-header[data-header-hidden="true"]:not(:focus-within):not(:has(.glass-mobile-sheet[aria-hidden="false"])) .header-liquid-glass {
-    transform: none;
-    transition: opacity 200ms ease-out;
-  }
-
-  .materials-segmented-pill,
-  .materials-tab-btn,
-  .our-work-segmented-pill,
-  .our-work-tab-btn,
-  .locations-segmented-pill,
-  .locations-tab-btn,
-  .glass-wizard-panel,
-  .glass-wizard-option,
-  .quote-cta-btn,
-  .quote-wizard-scrim,
-  .sticky-contact-main-btn,
-  .sticky-contact-label-state,
-  .sticky-contact-icon-state,
-  .sticky-contact-option-link,
-  .glass-mobile-sheet,
-  .header-glass-round-btn,
-  .hero-slide-img,
-  .hero-slide-caption,
-  .hero-indicator-line,
-  .service-indicator-line {
-    transition: none !important;
-  }
-
   .photo-skeleton-host::before {
-    animation: none !important;
-    transition: none !important;
-  }
-
-  .quote-cta-btn,
-  .quote-cta-btn:hover,
-  .quote-cta-btn:active {
-    transform: none !important;
+    display: none;
   }
 }
 
@@ -761,9 +656,8 @@ section[id],
 }
 
 /* Stacked slideshow images (used by Hero and all other slideshows):
- * - Stacked in one position and fade in with opacity only (--dur-slow)
- * - Inactive & outgoing slides use transition: none so cleanup resets opacity to 0 immediately
- *   and never lingers into subsequent transitions on 2-slide or rapidly tapped slideshows
+ * - Stacked in one position; the crossfade, swipe and dots are GSAP
+ *   (src/utils/useRightwardSlideshow.ts)
  */
 .hero-slide-img {
   position: absolute;
@@ -777,7 +671,6 @@ section[id],
   opacity: 0;
   visibility: hidden;
   z-index: 0;
-  transition: none;
   -webkit-user-select: none;
   user-select: none;
   -webkit-touch-callout: none;
@@ -793,14 +686,12 @@ section[id],
   opacity: 1;
   visibility: visible;
   z-index: 1;
-  transition: none;
 }
 
 .hero-slide-img.hero-slide--active {
   opacity: 1;
   visibility: visible;
   z-index: 2;
-  transition: opacity var(--dur-slow) var(--ease-out);
 }
 
 .hero-slide-img.slide--transitioning {
@@ -860,10 +751,9 @@ section[id],
   z-index: 5;
 }
 
-/* Per-slide caption fading with its slide (opacity only) */
+/* Per-slide caption fading with its slide (GSAP, opacity only) */
 .hero-slide-caption {
   opacity: 0;
-  transition: opacity var(--dur-slow) var(--ease-out);
 }
 
 .hero-slide-caption.hero-caption--active {
@@ -879,9 +769,6 @@ section[id],
   height: 3px;
   border-radius: 999px;
   background-color: rgba(255, 255, 255, 0.45);
-  transition:
-    width var(--dur-slow) var(--ease-out),
-    background-color var(--dur-slow) var(--ease-out);
 }
 
 @media (min-width: 640px) {
@@ -936,9 +823,6 @@ section[id],
   width: 20px;
   height: 2px;
   background-color: #D9D2C5;
-  transition:
-    width var(--dur-slow) var(--ease-out),
-    background-color var(--dur-slow) var(--ease-out);
 }
 
 .service-indicator-line.service-indicator-line--active {
@@ -1035,15 +919,8 @@ section[id],
   box-sizing: border-box;
 }
 
-/* Shimmer Skeleton Fallback (shown only while slow-network images load; hidden immediately on load) */
-@keyframes photo-shimmer-sweep {
-  0% {
-    transform: translate3d(-100%, 0, 0);
-  }
-  100% {
-    transform: translate3d(100%, 0, 0);
-  }
-}
+/* Shimmer Skeleton Fallback (shown only while slow-network images load; hidden immediately on load).
+   The sweep is a GSAP tween on --shimmer-x (src/animation/shimmer.ts). */
 
 .photo-skeleton-host::before {
   content: '';
@@ -1058,14 +935,9 @@ section[id],
     rgba(255, 255, 255, 0.36) 50%,
     rgba(255, 255, 255, 0) 100%
   );
-  transform: translate3d(-100%, 0, 0);
-  animation: none;
+  transform: translate3d(var(--shimmer-x, -100%), 0, 0);
   opacity: 1;
   visibility: visible;
-}
-
-.photo-skeleton-host[data-photo-in-view="true"]::before {
-  animation: photo-shimmer-sweep 1.5s ease-in-out infinite;
 }
 
 .photo-skeleton-host.material-pattern-slideshow-slot--contain::before {
@@ -1081,7 +953,6 @@ section[id],
 .photo-skeleton-host[data-photo-loaded="true"]::before,
 .photo-skeleton-host[data-photo-skeleton-idle="true"]::before {
   display: none;
-  animation: none;
 }
 
 .photo-placeholder-img--muted {
@@ -1094,90 +965,39 @@ section[id],
 
 
 /* ------------------------------------------------------------------
- * SCROLL SQUEEZE: next section slides up as a card over a pinned,
- * shrinking section (see src/components/ScrollSqueeze.tsx)
+ * HERO SQUEEZE (see src/components/HeroSqueeze.tsx)
+ * Layout/stacking only; the motion is a GSAP ScrollTrigger (pin + scrub).
  * ------------------------------------------------------------------ */
 .squeeze-scope {
   position: relative;
-  timeline-scope: --squeeze;
 }
 
-.squeeze-scope:not([data-squeeze='off']) > .squeeze-pin {
-  position: sticky;
-  top: var(--squeeze-top, 0px);
+.squeeze-scope[data-squeeze='on'] .squeeze-pin {
   z-index: 0;
-  /* Backdrop revealed around the section as it scales down */
+  /* Backdrop revealed around the hero as it scales down */
   background-color: #2B2724;
 }
 
-.squeeze-inner {
-  /* Keep the visible part of the section centred while it scales */
-  transform-origin: 50% max(50%, calc(100% - 50svh));
-}
-
-.squeeze-scope:not([data-squeeze='off']) > .squeeze-pin > .squeeze-inner {
+.squeeze-scope[data-squeeze='on'] .squeeze-inner {
   will-change: transform, opacity;
-  backface-visibility: hidden;
 }
 
-/* The section that follows becomes a card sliding over it */
-.squeeze-scope:not([data-squeeze='off']) > .squeeze-pin + * {
+/* The section that follows the hero becomes a card sliding over it */
+.squeeze-scope[data-squeeze='on'] > :last-child {
   position: relative;
   z-index: 5;
-  view-timeline-name: --squeeze;
   border-top-left-radius: 24px;
   border-top-right-radius: 24px;
   box-shadow: 0 -18px 40px -14px rgba(32, 10, 18, 0.35);
 }
 
-@keyframes squeeze {
-  from {
-    transform: translate3d(0, 0, 0) scale(1);
-    opacity: 1;
-    clip-path: inset(0 round 0px);
-  }
-  to {
-    /* Content drifts up 40px (slower than the scroll) while scaling down */
-    transform: translate3d(0, -40px, 0) scale(0.93);
-    opacity: 0.75;
-    clip-path: inset(0 round 24px);
-  }
-}
-
-.squeeze-scope[data-squeeze='css'] > .squeeze-pin > .squeeze-inner {
-  animation: squeeze both;
-  /* Scroll progress is mapped through the shared ease-out curve */
-  animation-timing-function: var(--ease-out);
-  animation-timeline: --squeeze;
-  /* 0 at the card's start position (viewport bottom, or page load if already
-     visible), 1 when its top reaches the viewport top. Set from JS. */
-  animation-range: cover var(--squeeze-start, 0px) cover var(--squeeze-end, 100vh);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .squeeze-scope > .squeeze-pin {
-    position: static !important;
-  }
-  .squeeze-scope > .squeeze-pin > .squeeze-inner {
-    animation: none !important;
-    transform: none !important;
-    opacity: 1 !important;
-    clip-path: none !important;
-  }
-}
-
-/* Global reduced-motion guard: no transitions, animations or press scaling */
+/* Reduced motion: GSAP skips or shortens every animation via gsap.matchMedia();
+   CSS only drops the colour fades and smooth anchor scrolling */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
-  }
-
-  :where(button, [role="button"], a.quote-cta-btn, .sticky-contact-option-link):active {
-    scale: none !important;
   }
 }

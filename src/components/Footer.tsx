@@ -1,4 +1,5 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef } from 'react';
+import { gsap, ScrollTrigger, useGSAP, DUR, EASE, d } from '../animation/gsap';
 import {
   OFFICES_DATA,
   PHONE_DISPLAY,
@@ -38,8 +39,9 @@ export const Footer: React.FC<FooterProps> = ({
 }) => {
   const [internalOpen, setInternalOpen] = useState(false);
   const isOpen = controlledPrivacyOpen !== undefined ? controlledPrivacyOpen : internalOpen;
-  const listRef = useRef<HTMLUListElement>(null);
-  const [panelHeight, setPanelHeight] = useState<number>(0);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const chevronRef = useRef<SVGSVGElement>(null);
+  const firstRunRef = useRef(true);
 
   const handleToggle = () => {
     if (onTogglePrivacy) {
@@ -49,22 +51,28 @@ export const Footer: React.FC<FooterProps> = ({
     }
   };
 
-  useEffect(() => {
-    const el = listRef.current;
-    if (!el) return;
-
-    const updateHeight = () => {
-      setPanelHeight(el.scrollHeight);
-    };
-
-    updateHeight();
-
-    if (typeof ResizeObserver !== 'undefined') {
-      const observer = new ResizeObserver(updateHeight);
-      observer.observe(el);
-      return () => observer.disconnect();
-    }
-  }, [isOpen]);
+  // Privacy disclosure: one timeline opens or closes the panel and turns the chevron
+  useGSAP(
+    () => {
+      const panel = panelRef.current;
+      const chevron = chevronRef.current;
+      if (!panel || !chevron) return;
+      const duration = firstRunRef.current ? 0 : d(DUR.slow);
+      firstRunRef.current = false;
+      const tl = gsap.timeline({
+        defaults: { ease: EASE, duration, overwrite: 'auto' },
+        onComplete: () => ScrollTrigger.refresh(),
+      });
+      tl.to(chevron, { rotation: isOpen ? 180 : 0 }, 0);
+      if (isOpen) {
+        tl.set(panel, { visibility: 'visible' }, 0)
+          .to(panel, { height: 'auto', opacity: 1 }, 0);
+      } else {
+        tl.to(panel, { height: 0, opacity: 0 }, 0).set(panel, { visibility: 'hidden' });
+      }
+    },
+    { dependencies: [isOpen] }
+  );
 
   return (
     <footer className="bg-[#99193A] text-[#FFFFFF] pt-16 sm:pt-20 pb-24 sm:pb-20 overflow-hidden">
@@ -184,10 +192,9 @@ export const Footer: React.FC<FooterProps> = ({
               viewBox="0 0 12 12"
               fill="none"
               xmlns="http://www.w3.org/2000/svg"
+              ref={chevronRef}
               aria-hidden="true"
-              className={`shrink-0 transition-transform duration-250 ease-out motion-reduce:transition-none ${
-                isOpen ? 'rotate-180' : 'rotate-0'
-              }`}
+              className="shrink-0"
             >
               <path
                 d="M2.5 4.5L6 8L9.5 4.5"
@@ -204,19 +211,11 @@ export const Footer: React.FC<FooterProps> = ({
             role="region"
             aria-label="Privacy Notice"
             aria-hidden={!isOpen}
-            style={{
-              height: isOpen ? `${panelHeight + 16}px` : '0px',
-              opacity: isOpen ? 1 : 0,
-              visibility: isOpen ? 'visible' : 'hidden',
-            }}
-            className={`overflow-hidden motion-reduce:transition-none ${
-              isOpen
-                ? '[transition:height_300ms_ease-out,opacity_300ms_ease-out,visibility_0s_linear_0s]'
-                : '[transition:height_300ms_ease-out,opacity_300ms_ease-out,visibility_0s_linear_300ms]'
-            }`}
+            ref={panelRef}
+            style={{ height: 0, opacity: 0, visibility: 'hidden' }}
+            className="overflow-hidden"
           >
             <ul
-              ref={listRef}
               className="glass-footer-privacy mt-1.5 mb-1.5 px-4 py-1.5 rounded-[16px] font-body text-[12px] font-normal text-[#FFFFFF]/90 divide-y divide-[#FFFFFF]/20"
             >
               {PRIVACY_ITEMS.map((item) => (

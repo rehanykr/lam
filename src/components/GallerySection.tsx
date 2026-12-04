@@ -1,10 +1,7 @@
 import React, { useState, useLayoutEffect, useRef, useCallback } from 'react';
-import gsap from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { useGSAP, prefersReducedMotion } from '../animation/gsap';
+import { movePill, tabContentIn, tabContentOut } from '../animation/tabs';
 import { useRightwardSlideshow } from '../utils/useRightwardSlideshow';
-import { animateHeightFrom, tabContentIn, tabContentOut, prefersReducedMotion } from '../utils/motion';
-
-gsap.registerPlugin(ScrollTrigger);
 
 type GalleryTab = 'sloped' | 'flat';
 
@@ -27,27 +24,15 @@ const GalleryTabBar: React.FC<GalleryTabBarProps> = React.memo(
     const flatTabRef = useRef<HTMLButtonElement>(null);
     const pillRef = useRef<HTMLSpanElement>(null);
 
-    const updatePillPosition = useCallback((tab: GalleryTab, animate: boolean) => {
-      const targetBtn = tab === 'sloped' ? slopedTabRef.current : flatTabRef.current;
-      const pillEl = pillRef.current;
-      if (!targetBtn || !pillEl) return;
-
-      const x = targetBtn.offsetLeft;
-      const width = targetBtn.offsetWidth;
-
-      if (!animate) {
-        pillEl.classList.remove('our-work-segmented-pill--animated');
-        pillEl.style.width = `${width}px`;
-        pillEl.style.transform = `translateX(${x}px) translateZ(0)`;
-        // Force synchronous reflow so initial position commits before enabling transition
-        void pillEl.offsetWidth;
-        pillEl.classList.add('our-work-segmented-pill--animated');
-      } else {
-        pillEl.classList.add('our-work-segmented-pill--animated');
-        pillEl.style.width = `${width}px`;
-        pillEl.style.transform = `translateX(${x}px) translateZ(0)`;
-      }
-    }, []);
+    // Flip-animated sliding pill (context-safe so it is cleaned up with the component)
+    const { contextSafe } = useGSAP();
+    const updatePillPosition = useCallback(
+      contextSafe((tab: GalleryTab, animate: boolean) => {
+        const targetBtn = tab === 'sloped' ? slopedTabRef.current : flatTabRef.current;
+        movePill(pillRef.current, targetBtn, animate);
+      }),
+      []
+    );
 
     // Measure on mount (before paint), on window resize, and after fonts load
     useLayoutEffect(() => {
@@ -550,7 +535,9 @@ export const GallerySection: React.FC = () => {
 
   // Switch Our Work tabs: old slideshow fades out sliding a few px opposite to travel,
   // then the new one fades in from the travel side (see layout effect below)
-  const handleRequestSwitch = useCallback((nextTab: GalleryTab): boolean => {
+  const { contextSafe: sectionSafe } = useGSAP({ scope: sectionRef });
+
+  const handleRequestSwitch = useCallback(sectionSafe((nextTab: GalleryTab): boolean => {
     if (isAnimatingRef.current) return false;
 
     const gridEl = gridRef.current;
@@ -572,9 +559,10 @@ export const GallerySection: React.FC = () => {
       setDisplayedTab(nextTab);
     });
     return true;
-  }, []);
+  }), []);
 
-  useLayoutEffect(() => {
+  // Incoming tab: one timeline fades/slides it in from the travel side and eases the height
+  useGSAP(() => {
     const direction = switchDirectionRef.current;
     if (direction === null) return;
     switchDirectionRef.current = null;
@@ -586,12 +574,11 @@ export const GallerySection: React.FC = () => {
       return;
     }
 
-    animateHeightFrom(gridEl, heightFromRef.current);
-    heightFromRef.current = null;
-    tabContentIn(incomingEl, direction, () => {
+    tabContentIn(incomingEl, direction, gridEl, heightFromRef.current, () => {
       isAnimatingRef.current = false;
     });
-  }, [displayedTab]);
+    heightFromRef.current = null;
+  }, { dependencies: [displayedTab], scope: sectionRef });
 
   return (
     <section

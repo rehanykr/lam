@@ -1,6 +1,6 @@
-import React, { useState, useEffect, useLayoutEffect, useRef, useCallback } from 'react';
-import gsap from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import React, { useState, useLayoutEffect, useRef, useCallback } from 'react';
+import { gsap, useGSAP, prefersReducedMotion } from '../animation/gsap';
+import { movePill, tabContentIn, tabContentOut } from '../animation/tabs';
 import {
   SHINGLES_BRANDS,
   SHINGLES_BENEFITS,
@@ -11,10 +11,6 @@ import {
 } from '../utils/quoteLogic';
 import { PhotoPlaceholder } from './PhotoPlaceholder';
 import { useRightwardSlideshow } from '../utils/useRightwardSlideshow';
-import { isReducedMotionPreferred } from '../utils/usePhotoEffects';
-import { animateHeightFrom, tabContentIn, tabContentOut } from '../utils/motion';
-
-gsap.registerPlugin(ScrollTrigger);
 
 type MaterialTab = 'shingles' | 'stone-coated';
 
@@ -355,27 +351,15 @@ const MaterialsTabBar: React.FC<MaterialsTabBarProps> = React.memo(
     const stoneTabRef = useRef<HTMLButtonElement>(null);
     const pillRef = useRef<HTMLSpanElement>(null);
 
-    const updatePillPosition = useCallback((tab: MaterialTab, animate: boolean) => {
-      const targetBtn = tab === 'shingles' ? shinglesTabRef.current : stoneTabRef.current;
-      const pillEl = pillRef.current;
-      if (!targetBtn || !pillEl) return;
-
-      const x = targetBtn.offsetLeft;
-      const width = targetBtn.offsetWidth;
-
-      if (!animate) {
-        pillEl.classList.remove('materials-segmented-pill--animated');
-        pillEl.style.width = `${width}px`;
-        pillEl.style.transform = `translateX(${x}px) translateZ(0)`;
-        // Force synchronous reflow so initial position commits before enabling transition
-        void pillEl.offsetWidth;
-        pillEl.classList.add('materials-segmented-pill--animated');
-      } else {
-        pillEl.classList.add('materials-segmented-pill--animated');
-        pillEl.style.width = `${width}px`;
-        pillEl.style.transform = `translateX(${x}px) translateZ(0)`;
-      }
-    }, []);
+    // Flip-animated sliding pill (context-safe so it is cleaned up with the component)
+    const { contextSafe } = useGSAP();
+    const updatePillPosition = useCallback(
+      contextSafe((tab: MaterialTab, animate: boolean) => {
+        const targetBtn = tab === 'shingles' ? shinglesTabRef.current : stoneTabRef.current;
+        movePill(pillRef.current, targetBtn, animate);
+      }),
+      []
+    );
 
     // Measure on mount (before paint), on window resize, and after fonts load
     useLayoutEffect(() => {
@@ -623,8 +607,10 @@ export const MaterialsSection: React.FC = () => {
     };
   }, [displayedTab, measurePanelHeight]);
 
+  const { contextSafe: sectionSafe } = useGSAP({ scope: sectionRef });
+
   // Handle tab switch request from MaterialsTabBar
-  const handleRequestSwitch = useCallback((nextTab: MaterialTab): boolean => {
+  const handleRequestSwitch = useCallback(sectionSafe((nextTab: MaterialTab): boolean => {
     // Ignore clicks while a switch is currently animating
     if (isAnimatingRef.current) {
       return false;
@@ -633,11 +619,7 @@ export const MaterialsSection: React.FC = () => {
     const currentTab = displayedTabRef.current;
     const panelEl =
       currentTab === 'shingles' ? shinglesPanelRef.current : stonePanelRef.current;
-    const prefersReducedMotion =
-      typeof window !== 'undefined' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-    if (prefersReducedMotion || !panelEl) {
+    if (prefersReducedMotion() || !panelEl) {
       if (panelEl) {
         gsap.killTweensOf(panelEl);
         const items = panelEl.querySelectorAll<HTMLElement>('.material-stagger-item');
@@ -665,17 +647,17 @@ export const MaterialsSection: React.FC = () => {
     });
 
     return true;
-  }, []);
+  }), []);
 
-  // Tab switch: directional fade/slide of the new panel plus smooth container height
-  useLayoutEffect(() => {
+  // Tab switch: one timeline fades/slides the new panel in from the travel side and eases the height
+  useGSAP(() => {
     const { panel: activePanelEl } = getPanelRefs(displayedTab);
     const inactiveTab: MaterialTab =
       displayedTab === 'shingles' ? 'stone-coated' : 'shingles';
     const { panel: inactivePanelEl } = getPanelRefs(inactiveTab);
     if (!activePanelEl) return;
 
-    const reduced = isReducedMotionPreferred();
+    const reduced = prefersReducedMotion();
     const direction = pendingDirectionRef.current;
     pendingDirectionRef.current = null;
 
@@ -683,45 +665,33 @@ export const MaterialsSection: React.FC = () => {
       return;
     }
 
-    const ctx = gsap.context(() => {
-      if (inactivePanelEl) {
-        const inactiveTargets = inactivePanelEl.querySelectorAll<HTMLElement>('.material-stagger-item');
-        gsap.killTweensOf(inactivePanelEl);
-        gsap.killTweensOf(inactiveTargets);
-        gsap.set(inactivePanelEl, { opacity: 0, x: 0 });
-        if (inactiveTargets.length > 0) {
-          gsap.set(inactiveTargets, { clearProps: 'transform,opacity,willChange' });
-        }
+    if (inactivePanelEl) {
+      const inactiveTargets = inactivePanelEl.querySelectorAll<HTMLElement>('.material-stagger-item');
+      gsap.killTweensOf(inactivePanelEl);
+      gsap.killTweensOf(inactiveTargets);
+      gsap.set(inactivePanelEl, { opacity: 0, x: 0 });
+      if (inactiveTargets.length > 0) {
+        gsap.set(inactiveTargets, { clearProps: 'transform,opacity,willChange' });
       }
+    }
 
-      const staggerItems = activePanelEl.querySelectorAll<HTMLElement>('.material-stagger-item');
+    const staggerItems = activePanelEl.querySelectorAll<HTMLElement>('.material-stagger-item');
+    gsap.killTweensOf(activePanelEl);
+    gsap.killTweensOf(staggerItems);
+    if (staggerItems.length > 0) {
+      gsap.set(staggerItems, { clearProps: 'transform,opacity,willChange' });
+    }
 
-      gsap.killTweensOf(activePanelEl);
-      gsap.killTweensOf(staggerItems);
-
-      if (staggerItems.length > 0) {
-        gsap.set(staggerItems, { clearProps: 'transform,opacity,willChange' });
-      }
-
-      if (!reduced) {
-        // Container height follows the new tab smoothly; new content fades in from the travel side
-        animateHeightFrom(panelsWrapRef.current, heightFromRef.current);
-        tabContentIn(activePanelEl, direction, () => {
-          isAnimatingRef.current = false;
-        });
-      } else {
-        gsap.set(activePanelEl, { clearProps: 'transform,opacity' });
+    if (!reduced) {
+      tabContentIn(activePanelEl, direction, panelsWrapRef.current, heightFromRef.current, () => {
         isAnimatingRef.current = false;
-      }
-      heightFromRef.current = null;
-
-      ScrollTrigger.refresh();
-    }, activePanelEl);
-
-    return () => {
-      ctx.revert();
-    };
-  }, [displayedTab, getPanelRefs]);
+      });
+    } else {
+      gsap.set(activePanelEl, { clearProps: 'transform,opacity' });
+      isAnimatingRef.current = false;
+    }
+    heightFromRef.current = null;
+  }, { dependencies: [displayedTab, getPanelRefs], scope: sectionRef });
 
   const isShinglesActive = displayedTab === 'shingles';
   const isStoneActive = displayedTab === 'stone-coated';

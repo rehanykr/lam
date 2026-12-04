@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import gsap from 'gsap';
-import { DUR, EASE, REVEAL_STAGGER } from '../utils/motion';
+import { gsap, useGSAP, DUR, EASE, STAGGER, d, prefersReducedMotion } from '../animation/gsap';
 import { LogoSlot } from './LogoSlot';
 
 interface HeaderProps {
@@ -30,18 +29,51 @@ export const Header: React.FC<HeaderProps> = ({
   const headerBarRef = useRef<HTMLDivElement>(null);
   const menuDialogRef = useRef<HTMLDivElement>(null);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
-  const isAnimatingRef = useRef<boolean>(false);
+  const menuLabelRef = useRef<HTMLSpanElement>(null);
+  const closeLabelRef = useRef<HTMLSpanElement>(null);
+  const menuIconRef = useRef<SVGSVGElement>(null);
+  const menuTlRef = useRef<gsap.core.Timeline | null>(null);
+  const pendingCloseRef = useRef<{ returnFocus: boolean; afterClose?: () => void }>({
+    returnFocus: true,
+  });
+  const onMenuOpenChangeRef = useRef(onMenuOpenChange);
+  onMenuOpenChangeRef.current = onMenuOpenChange;
   const lastScrollYRef = useRef<number>(0);
   const accumulatedDeltaRef = useRef<number>(0);
   const isHiddenRef = useRef<boolean>(false);
   const mobileMenuOpenRef = useRef<boolean>(false);
   const servicesTopRef = useRef<number>(Number.POSITIVE_INFINITY);
 
-  const setHeaderHidden = useCallback((nextHidden: boolean) => {
-    if (isHiddenRef.current === nextHidden) return;
-    isHiddenRef.current = nextHidden;
-    headerRootRef.current?.setAttribute('data-header-hidden', nextHidden ? 'true' : 'false');
-  }, []);
+  const { contextSafe } = useGSAP({ scope: headerRootRef });
+
+  // Header bar slides up out of view (and back) with a GSAP tween
+  const setHeaderHidden = useCallback(
+    contextSafe((nextHidden: boolean) => {
+      if (isHiddenRef.current === nextHidden) return;
+      isHiddenRef.current = nextHidden;
+      const bar = headerBarRef.current;
+      if (!bar) return;
+      headerRootRef.current?.setAttribute('data-header-hidden', nextHidden ? 'true' : 'false');
+      const reduced = prefersReducedMotion();
+      gsap.to(bar, {
+        y: nextHidden && !reduced ? -(bar.offsetHeight + bar.getBoundingClientRect().top + 16) : 0,
+        scale: nextHidden && !reduced ? 0.985 : 1,
+        opacity: nextHidden ? 0 : 1,
+        pointerEvents: nextHidden ? 'none' : 'auto',
+        duration: reduced ? 0.2 : DUR.slow,
+        ease: EASE,
+        overwrite: 'auto',
+      });
+    }),
+    []
+  );
+
+  // Hovering a desktop nav link draws its underline from the left
+  const setUnderline = contextSafe((link: HTMLElement, on: boolean) => {
+    const line = link.querySelector<HTMLElement>('[data-nav-underline]');
+    if (!line) return;
+    gsap.to(line, { scaleX: on ? 1 : 0, duration: d(DUR.fast), ease: EASE, overwrite: 'auto' });
+  });
 
   useEffect(() => {
     let wasScrolled: boolean | null = null;
@@ -152,12 +184,63 @@ export const Header: React.FC<HeaderProps> = ({
     };
   }, [setHeaderHidden]);
 
-  const openMobileMenu = useCallback(() => {
-    if (isAnimatingRef.current || mobileMenuOpen) return;
+  const finishMenuClose = useCallback(() => {
+    const { returnFocus, afterClose } = pendingCloseRef.current;
+    mobileMenuOpenRef.current = false;
+    lastScrollYRef.current = Math.max(0, window.scrollY);
+    accumulatedDeltaRef.current = 0;
+    setSheetVisible(false);
+    onMenuOpenChangeRef.current?.(false);
+    if (returnFocus) {
+      menuButtonRef.current?.focus();
+    }
+    afterClose?.();
+  }, []);
 
-    const prefersReducedMotion =
-      typeof window !== 'undefined' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const focusFirstMenuItem = useCallback(() => {
+    menuDialogRef.current
+      ?.querySelector<HTMLElement>('a[href], button:not([disabled])')
+      ?.focus();
+  }, []);
+
+  // One menu timeline: played forward to open, reversed to close
+  const getMenuTimeline = contextSafe((): gsap.core.Timeline | null => {
+    if (menuTlRef.current) return menuTlRef.current;
+    const sheetEl = menuDialogRef.current;
+    if (!sheetEl) return null;
+    const links = sheetEl.querySelectorAll<HTMLElement>('.mobile-menu-link');
+    const dividers = sheetEl.querySelectorAll<HTMLElement>('.mobile-menu-divider');
+    const footerBlock = sheetEl.querySelector<HTMLElement>('.mobile-menu-footer');
+
+    const tl = gsap.timeline({
+      paused: true,
+      defaults: { ease: EASE },
+      onComplete: focusFirstMenuItem,
+      onReverseComplete: finishMenuClose,
+    });
+    // Sheet fades in with a slight scale from the top-right (where the Menu button is)
+    tl.fromTo(
+      sheetEl,
+      { opacity: 0, scale: 0.96, transformOrigin: '100% 0%' },
+      { opacity: 1, scale: 1, duration: DUR.base },
+      0
+    );
+    // Menu / Close label crossfade and icon quarter turn
+    if (menuLabelRef.current) tl.to(menuLabelRef.current, { opacity: 0, duration: DUR.fast }, 0);
+    if (closeLabelRef.current) tl.to(closeLabelRef.current, { opacity: 1, duration: DUR.fast }, 0);
+    if (menuIconRef.current) tl.fromTo(menuIconRef.current, { rotation: 0 }, { rotation: 90, duration: DUR.base }, 0);
+    // Links rise 12px with a 60ms stagger; dividers draw left to right alongside
+    tl.fromTo(links, { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: DUR.slow, stagger: STAGGER }, 0.1);
+    tl.fromTo(dividers, { scaleX: 0 }, { scaleX: 1, duration: DUR.slow, stagger: STAGGER }, 0.1);
+    if (footerBlock) {
+      tl.fromTo(footerBlock, { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: DUR.base }, 0.25);
+    }
+    menuTlRef.current = tl;
+    return tl;
+  });
+
+  const openMobileMenu = useCallback(() => {
+    if (mobileMenuOpen) return;
 
     mobileMenuOpenRef.current = true;
     accumulatedDeltaRef.current = 0;
@@ -166,166 +249,40 @@ export const Header: React.FC<HeaderProps> = ({
     setSheetVisible(true);
     onMenuOpenChange?.(true);
 
+    // Wait one frame so the sheet is displayed before the timeline measures it
     requestAnimationFrame(() => {
-      const sheetEl = menuDialogRef.current;
-      if (!sheetEl) return;
-
-      const links = sheetEl.querySelectorAll<HTMLElement>('.mobile-menu-link');
-      const dividers = sheetEl.querySelectorAll<HTMLElement>('.mobile-menu-divider');
-      const footerBlock = sheetEl.querySelector<HTMLElement>('.mobile-menu-footer');
-
-      gsap.killTweensOf(sheetEl);
-      gsap.killTweensOf(links);
-      gsap.killTweensOf(dividers);
-      if (footerBlock) gsap.killTweensOf(footerBlock);
-
-      if (prefersReducedMotion) {
-        gsap.set(sheetEl, { opacity: 1, y: 0, scale: 1 });
-        gsap.set(links, { opacity: 1, y: 0 });
-        gsap.set(dividers, { scaleX: 1 });
-        if (footerBlock) gsap.set(footerBlock, { opacity: 1, y: 0 });
-        const firstLink = sheetEl.querySelector<HTMLElement>('a[href], button:not([disabled])');
-        firstLink?.focus();
+      const tl = getMenuTimeline();
+      if (!tl) return;
+      if (prefersReducedMotion()) {
+        tl.progress(1).pause();
+        focusFirstMenuItem();
         return;
       }
-
-      isAnimatingRef.current = true;
-
-      // Sheet fades in with a slight scale from the top-right (where the Menu button is)
-      gsap.fromTo(
-        sheetEl,
-        { opacity: 0, scale: 0.96, transformOrigin: '100% 0%' },
-        {
-          opacity: 1,
-          scale: 1,
-          duration: DUR.base,
-          ease: EASE,
-          clearProps: 'transform',
-        }
-      );
-
-      // Links rise 12px and fade in with a 60ms stagger, starting just after the sheet
-      gsap.fromTo(
-        links,
-        { opacity: 0, y: 12 },
-        {
-          opacity: 1,
-          y: 0,
-          duration: DUR.slow,
-          stagger: REVEAL_STAGGER,
-          delay: 0.1,
-          ease: EASE,
-        }
-      );
-
-      // Thin 1px stone divider under each link draws from left to right (scaleX 0 to 1, 0.4s)
-      gsap.fromTo(
-        dividers,
-        { scaleX: 0 },
-        {
-          scaleX: 1,
-          duration: DUR.slow,
-          stagger: REVEAL_STAGGER,
-          delay: 0.1,
-          ease: EASE,
-          onComplete: () => {
-            isAnimatingRef.current = false;
-            const firstLink = sheetEl.querySelector<HTMLElement>('a[href], button:not([disabled])');
-            firstLink?.focus();
-          },
-        }
-      );
-
-      if (footerBlock) {
-        gsap.fromTo(
-          footerBlock,
-          { opacity: 0, y: 12 },
-          {
-            opacity: 1,
-            y: 0,
-            duration: DUR.base,
-            delay: 0.25,
-            ease: EASE,
-          }
-        );
-      }
+      tl.timeScale(1).play();
     });
   }, [mobileMenuOpen, onMenuOpenChange]);
 
   const closeMobileMenu = useCallback(
     (options?: { returnFocus?: boolean; afterClose?: () => void }) => {
       if (!mobileMenuOpen) return;
-      const returnFocus = options?.returnFocus ?? true;
-      const afterClose = options?.afterClose;
-
-      const prefersReducedMotion =
-        typeof window !== 'undefined' &&
-        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      pendingCloseRef.current = {
+        returnFocus: options?.returnFocus ?? true,
+        afterClose: options?.afterClose,
+      };
 
       setMobileMenuOpen(false);
-      const sheetEl = menuDialogRef.current;
+      const tl = menuTlRef.current;
 
-      if (prefersReducedMotion || !sheetEl) {
-        isAnimatingRef.current = false;
-        mobileMenuOpenRef.current = false;
-        lastScrollYRef.current = Math.max(0, window.scrollY);
-        accumulatedDeltaRef.current = 0;
-        setSheetVisible(false);
-        onMenuOpenChange?.(false);
-        if (returnFocus) {
-          menuButtonRef.current?.focus();
-        }
-        afterClose?.();
+      if (!tl || prefersReducedMotion()) {
+        tl?.progress(0).pause();
+        finishMenuClose();
         return;
       }
 
-      isAnimatingRef.current = true;
-      const links = sheetEl.querySelectorAll<HTMLElement>('.mobile-menu-link');
-      const dividers = sheetEl.querySelectorAll<HTMLElement>('.mobile-menu-divider');
-      const footerBlock = sheetEl.querySelector<HTMLElement>('.mobile-menu-footer');
-
-      gsap.killTweensOf(sheetEl);
-      gsap.killTweensOf(links);
-      gsap.killTweensOf(dividers);
-      if (footerBlock) gsap.killTweensOf(footerBlock);
-
-      // 1. Links fade out together
-      gsap.to(links, {
-        opacity: 0,
-        duration: DUR.fast,
-        ease: EASE,
-      });
-      if (footerBlock) {
-        gsap.to(footerBlock, {
-          opacity: 0,
-          duration: DUR.fast,
-          ease: EASE,
-        });
-      }
-
-      // 2. Sheet fades and scales back toward the top-right
-      gsap.to(sheetEl, {
-        opacity: 0,
-        scale: 0.96,
-        transformOrigin: '100% 0%',
-        duration: DUR.base,
-        delay: 0.1,
-        ease: EASE,
-        onComplete: () => {
-          isAnimatingRef.current = false;
-          mobileMenuOpenRef.current = false;
-          lastScrollYRef.current = Math.max(0, window.scrollY);
-          accumulatedDeltaRef.current = 0;
-          setSheetVisible(false);
-          onMenuOpenChange?.(false);
-          if (returnFocus) {
-            menuButtonRef.current?.focus();
-          }
-          afterClose?.();
-        },
-      });
+      // Closing plays the same timeline backwards, twice as fast
+      tl.timeScale(2).reverse();
     },
-    [mobileMenuOpen, onMenuOpenChange]
+    [mobileMenuOpen, finishMenuClose]
   );
 
   const handleToggleMobileMenu = useCallback(() => {
@@ -418,9 +375,17 @@ export const Header: React.FC<HeaderProps> = ({
               key={item.href}
               href={item.href}
               onClick={(e) => handleDesktopNavClick(e, item.href)}
-              className="h-[40px] inline-flex items-center justify-center leading-none m-0 p-0 text-[14px] font-medium text-[#99193A] hover:text-[#7D142F] transition-colors duration-150 whitespace-nowrap shrink-0 relative after:content-[''] after:absolute after:left-0 after:bottom-[8px] after:w-0 after:h-[1.5px] after:bg-[#99193A] hover:after:w-full after:transition-[width] after:duration-150"
+              onMouseEnter={(e) => setUnderline(e.currentTarget, true)}
+              onMouseLeave={(e) => setUnderline(e.currentTarget, false)}
+              className="h-[40px] inline-flex items-center justify-center leading-none m-0 p-0 text-[14px] font-medium text-[#99193A] hover:text-[#7D142F] transition-colors duration-150 whitespace-nowrap shrink-0 relative"
             >
               {item.label}
+              <span
+                aria-hidden="true"
+                data-nav-underline
+                className="absolute left-0 bottom-[8px] w-full h-[1.5px] bg-[#99193A] origin-left pointer-events-none"
+                style={{ transform: 'scaleX(0)' }}
+              />
             </a>
           ))}
         </nav>
@@ -447,18 +412,17 @@ export const Header: React.FC<HeaderProps> = ({
             {/* Crossfading Menu / Close label with fixed width so button never shifts */}
             <span className="relative inline-flex items-center justify-center w-[42px] h-[18px] leading-none">
               <span
+                ref={menuLabelRef}
                 aria-hidden={mobileMenuOpen}
-                className={`absolute inset-0 inline-flex items-center justify-center transition-opacity duration-150 ease-out motion-reduce:transition-none ${
-                  mobileMenuOpen ? 'opacity-0' : 'opacity-100'
-                }`}
+                className="absolute inset-0 inline-flex items-center justify-center"
               >
                 Menu
               </span>
               <span
+                ref={closeLabelRef}
                 aria-hidden={!mobileMenuOpen}
-                className={`absolute inset-0 inline-flex items-center justify-center transition-opacity duration-150 ease-out motion-reduce:transition-none ${
-                  mobileMenuOpen ? 'opacity-100' : 'opacity-0'
-                }`}
+                className="absolute inset-0 inline-flex items-center justify-center"
+                style={{ opacity: 0 }}
               >
                 Close
               </span>
@@ -471,10 +435,9 @@ export const Header: React.FC<HeaderProps> = ({
               viewBox="0 0 14 14"
               fill="none"
               xmlns="http://www.w3.org/2000/svg"
+              ref={menuIconRef}
               aria-hidden="true"
-              className={`shrink-0 transition-transform duration-250 ease-out motion-reduce:transition-none ${
-                mobileMenuOpen ? 'rotate-90' : 'rotate-0'
-              }`}
+              className="shrink-0"
             >
               {mobileMenuOpen ? (
                 <path
@@ -500,7 +463,6 @@ export const Header: React.FC<HeaderProps> = ({
       <div
         id="mobile-fullscreen-menu"
         ref={menuDialogRef}
-        data-lenis-prevent
         role="dialog"
         aria-modal="true"
         aria-label="Site navigation menu"
