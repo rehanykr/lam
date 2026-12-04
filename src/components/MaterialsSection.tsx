@@ -1,7 +1,7 @@
 import React, { useState, useLayoutEffect, useRef, useCallback } from 'react';
-import { gsap, useGSAP, prefersReducedMotion } from '../animation/gsap';
+import { gsap, ScrollTrigger, useGSAP, prefersReducedMotion } from '../animation/gsap';
 import { useLiquidGlass } from '../animation/liquidGlass';
-import { movePill, tabPanelIn, tabContentOut, animateHeight, refreshWhenIdle } from '../animation/tabs';
+import { movePill } from '../animation/tabs';
 import {
   SHINGLES_BRANDS,
   SHINGLES_BENEFITS,
@@ -538,8 +538,6 @@ export const MaterialsSection: React.FC = () => {
   );
   const isAnimatingRef = useRef<boolean>(false);
   const pendingDirectionRef = useRef<1 | -1 | null>(null);
-  const panelsWrapRef = useRef<HTMLDivElement>(null);
-  const heightFromRef = useRef<number | null>(null);
 
   const getPanelRefs = useCallback((tab: MaterialTab) => {
     return tab === 'shingles'
@@ -644,17 +642,21 @@ export const MaterialsSection: React.FC = () => {
     gsap.killTweensOf(panelEl);
     gsap.killTweensOf(currentItems);
 
-    // Old content leaves (0.15s power2.in) sliding a few px opposite to travel; swap once it has gone
-    heightFromRef.current = panelsWrapRef.current?.offsetHeight ?? null;
-    tabContentOut(panelEl, direction, () => {
-      setDisplayedTab(nextTab);
+    // Fade out old content (0.14s) using opacity and transform only; switch active state after fade-out ends
+    gsap.to(panelEl, {
+      opacity: 0,
+      x: -direction * 12,
+      duration: 0.14,
+      ease: 'power2.out',
+      onComplete: () => {
+        setDisplayedTab(nextTab);
+      },
     });
 
     return true;
   }), []);
 
-  // Tab switch: the photo shows straight away while the panel glides in from the travel side
-  // and its text lines fade up one after another
+  // Tab switch reveals (original): animate text blocks while images show instantaneously at opacity: 1
   useGSAP(() => {
     const { panel: activePanelEl } = getPanelRefs(displayedTab);
     const inactiveTab: MaterialTab =
@@ -681,25 +683,51 @@ export const MaterialsSection: React.FC = () => {
     }
 
     const staggerItems = activePanelEl.querySelectorAll<HTMLElement>('.material-stagger-item');
+
     gsap.killTweensOf(activePanelEl);
     gsap.killTweensOf(staggerItems);
-    if (staggerItems.length > 0) {
-      gsap.set(staggerItems, { clearProps: 'transform,opacity,willChange' });
-    }
 
     if (!reduced) {
-      // Height settles with the new content (no jump below), then scroll positions
-      // are recalculated once the page is idle
-      animateHeight(panelsWrapRef.current, heightFromRef.current);
-      heightFromRef.current = null;
-      tabPanelIn(activePanelEl, direction, staggerItems, () => {
-        isAnimatingRef.current = false;
-        refreshWhenIdle();
-      });
+      gsap.fromTo(
+        activePanelEl,
+        { opacity: 1, x: direction * 16, force3D: true },
+        {
+          opacity: 1,
+          x: 0,
+          duration: 0.28,
+          ease: 'power2.out',
+          force3D: true,
+          clearProps: 'transform',
+          onComplete: () => {
+            isAnimatingRef.current = false;
+          },
+        }
+      );
+
+      if (staggerItems.length > 0) {
+        gsap.fromTo(
+          staggerItems,
+          { opacity: 0, y: 10, force3D: true },
+          {
+            opacity: 1,
+            y: 0,
+            duration: 0.45,
+            stagger: 0.05,
+            ease: 'power2.out',
+            force3D: true,
+            clearProps: 'transform,willChange',
+          }
+        );
+      }
     } else {
       gsap.set(activePanelEl, { clearProps: 'transform,opacity' });
+      if (staggerItems.length > 0) {
+        gsap.set(staggerItems, { clearProps: 'transform,opacity,willChange' });
+      }
       isAnimatingRef.current = false;
     }
+
+    ScrollTrigger.refresh();
   }, { dependencies: [displayedTab, getPanelRefs], scope: sectionRef });
 
   const isShinglesActive = displayedTab === 'shingles';
@@ -731,7 +759,7 @@ export const MaterialsSection: React.FC = () => {
         </div>
 
         {/* Content Panels below the tab bar (both kept mounted; inactive hidden with visibility/opacity) */}
-        <div ref={panelsWrapRef} className="relative">
+        <div className="relative">
           <div
             id="panel-shingles"
             ref={shinglesPanelRef}

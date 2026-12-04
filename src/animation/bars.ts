@@ -16,7 +16,9 @@ import { gsap, ScrollTrigger, prefersReducedMotion, DUR, EASE, EASE_IN } from '.
  *   edge; crossing that point going down hides both straight away.
  * - Above that point: always visible.
  * - Below it: hide after 28px of scrolling down, show after 14px up.
- * - Visible at the very bottom of the page.
+ * - Hidden while a quote-form button or a footer link sits where either bar
+ *   would cover it (checked against each bar's resting position).
+ * - Visible at the very bottom of the page (unless the rule above applies).
  * - Held visible while the menu or the Contact options are open, or the menu
  *   has keyboard focus (each bar passes its own hold check).
  */
@@ -80,6 +82,33 @@ export function showBars() {
   setBarsHidden(false);
 }
 
+/** Things a bar must never cover: the inline quote form's buttons and the footer links */
+const YIELD_AREAS = '#quote-section, footer';
+const YIELD_TARGETS = 'button, a';
+
+/** True when a yield target overlaps the band either bar occupies at rest */
+function coversYieldTarget(): boolean {
+  if (bars.size === 0) return false;
+  const vh = window.innerHeight;
+  const bands: Array<[number, number]> = [];
+  for (const b of bars) {
+    const r = b.el.getBoundingClientRect();
+    const y = Number(gsap.getProperty(b.el, 'y')) || 0;
+    bands.push([r.top - y - 8, r.bottom - y + 8]);
+  }
+  const hits = (top: number, bottom: number) =>
+    bands.some(([a, z]) => bottom > a && top < z);
+  for (const area of document.querySelectorAll<HTMLElement>(YIELD_AREAS)) {
+    const ar = area.getBoundingClientRect();
+    if (ar.bottom <= 0 || ar.top >= vh || !hits(ar.top, ar.bottom)) continue;
+    for (const t of area.querySelectorAll<HTMLElement>(YIELD_TARGETS)) {
+      const tr = t.getBoundingClientRect();
+      if (tr.height > 0 && hits(tr.top, tr.bottom)) return true;
+    }
+  }
+  return false;
+}
+
 function onScroll() {
   const y = Math.max(0, window.scrollY);
   const delta = y - lastY;
@@ -95,6 +124,11 @@ function onScroll() {
   const isPast = y >= hidePointY;
   const justCrossed = isPast && !wasPast;
   wasPast = isPast;
+
+  if (coversYieldTarget()) {
+    acc = 0;
+    return setBarsHidden(true);
+  }
 
   if (!isPast) {
     acc = 0;

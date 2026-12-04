@@ -147,7 +147,7 @@ textarea:focus-visible,
   position: fixed;
   inset: 0;
   z-index: 44;
-  background-color: rgba(43, 39, 36, 0.12);
+  background-color: rgba(43, 39, 36, 0.20);
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
@@ -161,13 +161,13 @@ textarea:focus-visible,
   height: 52px;
   min-height: 52px;
   padding: 0 20px;
-  /* Brand maroon, same as its Call / WhatsApp options */
+  /* Same glass recipe as the floating menu bar (border, rim, shadow), maroon tint */
   border-radius: 999px;
-  border: 2px solid #FFFFFF;
+  border: 1px solid rgba(255, 255, 255, 0.55);
   background-color: var(--brand-maroon);
   box-shadow:
-    0 10px 28px rgba(24, 20, 18, 0.28),
-    0 2px 8px rgba(24, 20, 18, 0.16);
+    inset 0 1px 0 rgba(255, 255, 255, 0.7),
+    0 8px 32px rgba(43, 39, 36, 0.10);
   color: #FFFFFF;
   font-family: var(--font-body);
   font-size: 15px;
@@ -207,7 +207,7 @@ textarea:focus-visible,
   max-width: 160px;
   transform-origin: bottom right;
   opacity: 0;
-  transform: translateY(20px) scale(0.85);
+  transform: translateY(8px) scale(0.9);
 }
 
 /* Popup option anchor pill: solid flat --brand-maroon style, 2px white border, neutral shadow, 160x52 size */
@@ -219,12 +219,13 @@ textarea:focus-visible,
   min-height: 52px;
   height: 52px;
   padding: 0 20px;
+  /* Same glass recipe as the floating menu bar (border, rim, shadow), maroon tint */
   border-radius: 999px;
-  border: 2px solid #FFFFFF;
+  border: 1px solid rgba(255, 255, 255, 0.55);
   background-color: var(--brand-maroon);
   box-shadow:
-    0 10px 28px rgba(24, 20, 18, 0.28),
-    0 2px 8px rgba(24, 20, 18, 0.16);
+    inset 0 1px 0 rgba(255, 255, 255, 0.7),
+    0 8px 32px rgba(43, 39, 36, 0.10);
   color: #FFFFFF;
   font-family: var(--font-body);
   font-size: 15px;
@@ -315,8 +316,16 @@ textarea:focus-visible,
   background-color: var(--brand-maroon);
   border-radius: 999px;
   box-shadow: 0 4px 16px rgba(43, 39, 36, 0.10);
-  /* Position: GSAP transform x (src/animation/tabs.ts movePill) */
   transform: translateX(2px);
+  transition: none;
+}
+
+.materials-segmented-pill.materials-segmented-pill--animated,
+.our-work-segmented-pill.our-work-segmented-pill--animated,
+.locations-segmented-pill.locations-segmented-pill--animated {
+  transition:
+    transform 0.4s cubic-bezier(0.22, 1, 0.36, 1),
+    width 0.4s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .materials-tab-btn,
@@ -1066,6 +1075,13 @@ section[id],
     backdrop-filter: blur(12px) var(--lg-url,) saturate(1.4);
   }
 
+  /* Contact bar: the menu bar's blur, brightness and saturation */
+  .sticky-contact-main-btn,
+  .sticky-contact-option-link {
+    -webkit-backdrop-filter: blur(12px) var(--lg-url,) brightness(1.05) saturate(1.3);
+    backdrop-filter: blur(12px) var(--lg-url,) brightness(1.05) saturate(1.3);
+  }
+
   .materials-segmented-pill,
   .our-work-segmented-pill,
   .locations-segmented-pill {
@@ -1075,13 +1091,13 @@ section[id],
       0 4px 16px rgba(43, 39, 36, 0.10);
   }
 
+  /* Same specular rim and shadow as the floating menu bar */
   .sticky-contact-main-btn,
   .sticky-contact-option-link {
     box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.35),
-      inset 0 -1px 0 rgba(255, 255, 255, 0.10),
-      0 10px 28px rgba(24, 20, 18, 0.28),
-      0 2px 8px rgba(24, 20, 18, 0.16);
+      inset 0 1px 0 rgba(255, 255, 255, 0.8),
+      inset 0 -1px 0 rgba(255, 255, 255, 0.25),
+      0 8px 32px rgba(43, 39, 36, 0.10);
   }
 
   @media (hover: hover) and (pointer: fine) {

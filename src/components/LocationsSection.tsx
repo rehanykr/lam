@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useLayoutEffect, useRef, useCallback } from 'react';
-import { gsap, useGSAP, prefersReducedMotion, EASE, DUR } from '../animation/gsap';
+import { gsap, ScrollTrigger, useGSAP } from '../animation/gsap';
 import { useLiquidGlass } from '../animation/liquidGlass';
-import { movePill, tabContentOut, animateHeight, refreshWhenIdle } from '../animation/tabs';
+import { movePill } from '../animation/tabs';
 import {
   OFFICES_DATA,
   EMAIL_ADDRESS,
@@ -340,7 +340,6 @@ export const LocationsSection: React.FC = () => {
   // Handle tab switch request from LocationsTabBar
   const { contextSafe: sectionSafe } = useGSAP({ scope: sectionRef });
 
-  const heightFromRef = useRef<number | null>(null);
 
   const handleRequestSwitch = useCallback(sectionSafe((nextTab: LocationTab): boolean => {
     // Ignore clicks mid-animation
@@ -382,52 +381,81 @@ export const LocationsSection: React.FC = () => {
     gsap.killTweensOf(currentItems);
     gsap.killTweensOf(currentDividers);
 
-    // Old details leave (opacity only, 0.15s power2.in), then swap
-    heightFromRef.current = detailsEl.offsetHeight;
-    tabContentOut(currentItems, 1, () => {
-      setDisplayedTab(nextTab);
-    }, { x: 0 });
+    // Old details fade out (opacity only, 0.15s, no vertical movement)
+    gsap.to(currentItems, {
+      opacity: 0,
+      duration: 0.15,
+      ease: 'power2.out',
+      onComplete: () => {
+        setDisplayedTab(nextTab);
+      },
+    });
 
     return true;
   }), []);
 
-  // On tab switch: the new office details slide in from the left (-24px, 0.3s
-  // power3.out, 0.04s stagger) while the dividers draw left to right and the column
-  // height settles, all landing with the pill
-  useGSAP(() => {
+  // On tab switch: new office details slide in left-to-right (-24px to 0, 0.5s cubic-bezier(0.22, 1, 0.36, 1))
+  // staggered by 0.07s (office name, address, phone, Open in Google Maps button), while divider draws scaleX 0 -> 1
+  useLayoutEffect(() => {
     const detailsEl = detailsColRef.current;
-    if (!detailsEl || !hasSwitchedRef.current) return;
+    if (!detailsEl) return;
+
+    const prefersReducedMotion =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    if (!hasSwitchedRef.current) {
+      return;
+    }
     hasSwitchedRef.current = false;
 
     const newItems = detailsEl.querySelectorAll<HTMLElement>('.location-detail-item');
     const dividers = detailsEl.querySelectorAll<HTMLElement>('.location-detail-divider');
-    gsap.killTweensOf([detailsEl, ...newItems, ...dividers]);
-    gsap.set([...newItems, ...dividers], { clearProps: 'transform,opacity' });
-    const heightTween = animateHeight(detailsEl, heightFromRef.current);
-    heightFromRef.current = null;
-    if (heightTween) heightTween.eventCallback('onComplete', refreshWhenIdle);
+    gsap.killTweensOf(detailsEl);
+    gsap.killTweensOf(newItems);
+    gsap.killTweensOf(dividers);
 
-    if (prefersReducedMotion() || newItems.length === 0) {
+    if (!prefersReducedMotion && newItems.length > 0) {
+      if (dividers.length > 0) {
+        gsap.fromTo(
+          dividers,
+          { scaleX: 0 },
+          {
+            scaleX: 1,
+            duration: 0.5,
+            ease: 'power3.out',
+            clearProps: 'transform',
+          }
+        );
+      }
+
+      gsap.fromTo(
+        newItems,
+        { opacity: 0, x: -24 },
+        {
+          opacity: 1,
+          x: 0,
+          duration: 0.5,
+          stagger: 0.07,
+          ease: 'power3.out',
+          clearProps: 'transform,opacity',
+          onComplete: () => {
+            isAnimatingRef.current = false;
+          },
+        }
+      );
+    } else {
+      if (dividers.length > 0) {
+        gsap.set(dividers, { clearProps: 'transform,opacity' });
+      }
+      if (newItems.length > 0) {
+        gsap.set(newItems, { clearProps: 'transform,opacity' });
+      }
       isAnimatingRef.current = false;
-      return;
     }
 
-    const tl = gsap.timeline({
-      defaults: { ease: EASE, duration: DUR.base },
-      onComplete: () => {
-        isAnimatingRef.current = false;
-      },
-    });
-    if (dividers.length > 0) {
-      tl.fromTo(dividers, { scaleX: 0 }, { scaleX: 1, clearProps: 'transform' }, 0);
-    }
-    tl.fromTo(
-      newItems,
-      { opacity: 0, x: -24 },
-      { opacity: 1, x: 0, stagger: 0.04, force3D: true, clearProps: 'transform,opacity' },
-      0
-    );
-  }, { dependencies: [displayedTab], scope: sectionRef });
+    ScrollTrigger.refresh();
+  }, [displayedTab]);
 
   // Permanently stop map skeleton shimmer animation once active iframe finishes loading
   useEffect(() => {
@@ -589,8 +617,8 @@ export const LocationsSection: React.FC = () => {
                       onError={markMapLoaded}
                       className={`absolute inset-0 w-full h-full border-0 block motion-reduce:transition-none ${
                         isActiveMap
-                          ? '[transition:opacity_300ms_ease-out,visibility_0s_linear_0s] visible pointer-events-auto'
-                          : '[transition:opacity_300ms_ease-out,visibility_0s_linear_300ms] invisible pointer-events-none'
+                          ? '[transition:opacity_500ms_ease-out,visibility_0s_linear_0s] visible pointer-events-auto'
+                          : '[transition:opacity_500ms_ease-out,visibility_0s_linear_500ms] invisible pointer-events-none'
                       } ${
                         isActiveMap && isMapLoaded
                           ? 'opacity-100 z-[2]'

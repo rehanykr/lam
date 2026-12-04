@@ -35,22 +35,6 @@ export const STAGGER = 0.06;
 export const STEP_SHIFT = 24;
 export const PRESS_SCALE = 0.97;
 
-/**
- * Tab toggles (Sloped/Flat, Shingles/Stone-coated, Malappuram/Nadapuram).
- * Pill and content form one 0.45s move: content leaves (0.15s) while the pill
- * starts its 0.45s glide, then the new content and the height settle (0.3s)
- * as the pill lands.
- */
-export const TAB = {
-  pill: 0.45,
-  out: 0.15,
-  outShift: 8,
-  in: 0.3,
-  inShift: 12,
-  textRise: 8,
-  textStagger: 0.03,
-} as const;
-
 gsap.defaults({ ease: EASE, duration: DUR.base });
 
 /** Media query conditions for gsap.matchMedia() */

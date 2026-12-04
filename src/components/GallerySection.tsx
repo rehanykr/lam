@@ -1,7 +1,6 @@
 import React, { useState, useLayoutEffect, useRef, useCallback } from 'react';
 import { useLiquidGlass } from '../animation/liquidGlass';
-import { movePill, tabContentOut, tabPanelIn } from '../animation/tabs';
-import { useGSAP, prefersReducedMotion } from '../animation/gsap';
+import { movePill } from '../animation/tabs';
 import { useRightwardSlideshow } from '../utils/useRightwardSlideshow';
 
 type GalleryTab = 'sloped' | 'flat';
@@ -534,41 +533,12 @@ export const GallerySection: React.FC = () => {
     };
   }, [displayedTab, measureGridHeight]);
 
-  // Same tab move as the other toggles, in step with the pill: the current photo
-  // leaves (0.15s power2.in), then the new one is shown and glides in 12px
-  // (0.3s power3.out). The grid already holds the taller tab's height, so
-  // nothing below moves. Taps during a switch are ignored.
-  const isAnimatingRef = useRef(false);
-  const pendingDirectionRef = useRef<1 | -1 | null>(null);
-  const { contextSafe: sectionSafe } = useGSAP({ scope: sectionRef });
-
-  const handleRequestSwitch = useCallback(sectionSafe((nextTab: GalleryTab): boolean => {
-    if (isAnimatingRef.current) return false;
-    const gridEl = gridRef.current;
-    if (!gridEl || prefersReducedMotion()) {
-      setActiveSlideshowTab(nextTab);
-      setDisplayedTab(nextTab);
-      return true;
-    }
-    isAnimatingRef.current = true;
-    const direction: 1 | -1 = nextTab === 'flat' ? 1 : -1;
-    pendingDirectionRef.current = direction;
-    tabContentOut(gridEl, direction, () => {
-      setActiveSlideshowTab(nextTab);
-      setDisplayedTab(nextTab);
-    });
+  // Switch Our Work tabs instantaneously with zero image fade/scale animation (original)
+  const handleRequestSwitch = useCallback((nextTab: GalleryTab): boolean => {
+    setActiveSlideshowTab(nextTab);
+    setDisplayedTab(nextTab);
     return true;
-  }), []);
-
-  useGSAP(() => {
-    const gridEl = gridRef.current;
-    const direction = pendingDirectionRef.current;
-    pendingDirectionRef.current = null;
-    if (!gridEl || direction === null) return;
-    tabPanelIn(gridEl, direction, null, () => {
-      isAnimatingRef.current = false;
-    });
-  }, { dependencies: [displayedTab], scope: sectionRef });
+  }, []);
 
   return (
     <section

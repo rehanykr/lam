@@ -84,9 +84,10 @@ export const StickyContactSheet: React.FC<StickyContactSheetProps> = ({
     gsap.set([scrimRef.current, popupRef.current], value);
   };
 
-  // Open: the options rise out of the button (Call first, then WhatsApp; 0.3s
-  // power3.out, 0.05s stagger) as the scrim fades in and the label/icon swap.
-  // Close: the same elements leave in reverse order with power2.in (0.15s).
+  // Open: the button swells slightly (scale 1.04) and the options grow out of its
+  // corner (scale 0.9 -> 1, 8px, fade; Call first, then WhatsApp; 0.3s power3.out,
+  // 0.05s stagger) as the scrim fades in and the label/icon swap.
+  // Close: the exact reverse, power2.in (0.15s), last option first.
   // Every call tweens from wherever things are to the target state, so a double
   // tap mid-animation simply retargets and can never leave a half-open menu.
   const { contextSafe } = useGSAP({ scope: containerRef });
@@ -101,6 +102,7 @@ export const StickyContactSheet: React.FC<StickyContactSheetProps> = ({
       if (open) {
         setPopupInteractive(true);
         gsap.to(scrimEl, { opacity: 1, duration: t(DUR.fast), ease: EASE });
+        gsap.to(mainButtonRef.current, { scale: 1.04, duration: t(DUR.base), ease: EASE, overwrite: 'auto' });
         gsap.to(
           items,
           {
@@ -120,8 +122,9 @@ export const StickyContactSheet: React.FC<StickyContactSheetProps> = ({
         gsap.to(closeIconRef.current, { opacity: 1, rotation: 0, duration: t(DUR.base), ease: EASE });
       } else {
         gsap.to(scrimEl, { opacity: 0, duration: t(DUR.fast), ease: EASE_IN });
+        gsap.to(mainButtonRef.current, { scale: 1, duration: t(DUR.fast), ease: EASE_IN, overwrite: 'auto' });
         gsap.to(items, {
-          y: (i: number) => 62 * (i + 1),
+          y: 8,
           scale: 0.9,
           opacity: 0,
           duration: t(DUR.fast),
@@ -144,11 +147,11 @@ export const StickyContactSheet: React.FC<StickyContactSheetProps> = ({
     []
   );
 
-  // Closed resting state for the options (below the button, small, invisible)
+  // Closed resting state for the options (tucked into the button's corner, small, invisible)
   useGSAP(
     () => {
       const items = [callItemRef.current, whatsappItemRef.current];
-      gsap.set(items, { y: (i: number) => 62 * (i + 1), scale: 0.9, opacity: 0 });
+      gsap.set(items, { y: 8, scale: 0.9, opacity: 0, transformOrigin: 'bottom right' });
       gsap.set(scrimRef.current, { opacity: 0 });
     },
     { scope: containerRef }
@@ -196,7 +199,7 @@ export const StickyContactSheet: React.FC<StickyContactSheetProps> = ({
       }}
       className="fixed z-[45] flex flex-col items-end pointer-events-auto"
     >
-      {/* Faint scrim (rgba(43,39,36,0.12), opacity only, no blur) behind the popup */}
+      {/* Scrim (rgba(43,39,36,0.20), opacity only, no blur) lifts the options off the page text */}
       <div
         ref={scrimRef}
         onClick={onClose}
