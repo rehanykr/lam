@@ -8,7 +8,7 @@ import {
   loadAndDecodeImage,
 } from './imagePreloader';
 import { markFrameMediaLoaded } from './usePhotoEffects';
-import { gsap, Flip, Draggable, useGSAP, d, DUR, EASE, MQ } from '../animation/gsap';
+import { gsap, Flip, d, DUR, EASE } from '../animation/gsap';
 
 export const SLIDESHOW_INTERVAL_MS = 3000;
 export const HOLD_THRESHOLD_MS = 200;
@@ -358,8 +358,6 @@ export function useRightwardSlideshow({
     [activeCaptionClass]
   );
 
-  // Set by a completed swipe: the incoming slide is already fully visible, so skip its fade
-  const skipNextFadeRef = useRef(false);
 
   const applyIndicatorSelectionDom = useCallback(
     (targetIndex: number) => {
@@ -428,17 +426,12 @@ export function useRightwardSlideshow({
       gsap.killTweensOf(imgRefs.current.filter(Boolean));
       if (prevImg) gsap.set(prevImg, { clearProps: 'opacity' });
       if (targetImg) {
-        if (skipNextFadeRef.current) {
-          gsap.set(targetImg, { clearProps: 'opacity' });
-        } else {
-          gsap.fromTo(
-            targetImg,
-            { opacity: 0 },
-            { opacity: 1, duration: d(DUR.slow), ease: EASE, clearProps: 'opacity' }
-          );
-        }
+        gsap.fromTo(
+          targetImg,
+          { opacity: 0 },
+          { opacity: 1, duration: d(0.35), ease: 'power1.inOut', clearProps: 'opacity' }
+        );
       }
-      skipNextFadeRef.current = false;
       setCaptionsDom(targetIndex, true);
       setIndicatorsDom(targetIndex, true);
 
@@ -746,35 +739,7 @@ export function useRightwardSlideshow({
     scheduleNextTick,
   ]);
 
-  /* ------------------------------------------------------------------
-   * Horizontal swipe with momentum: Draggable + InertiaPlugin (see the
-   * useGSAP block below). The active photo follows the finger and reveals
-   * its neighbour underneath; on release inertia carries it on and snaps
-   * it out to the next/previous photo or back into place.
-   * ------------------------------------------------------------------ */
-  const dragRef = useRef<{ neighbour: number }>({ neighbour: -1 });
-  const isDraggingRef = useRef(false);
-
-  const clearInlineSlideStyles = useCallback((index: number) => {
-    const imgEl = index >= 0 ? imgRefs.current[index] : null;
-    if (!imgEl) return;
-    gsap.set(imgEl, { clearProps: 'transform,opacity,visibility,zIndex' });
-  }, []);
-
-  const showNeighbourUnder = useCallback(
-    (index: number) => {
-      const drag = dragRef.current;
-      if (drag.neighbour === index) return;
-      if (drag.neighbour >= 0) clearInlineSlideStyles(drag.neighbour);
-      drag.neighbour = -1;
-      if (index < 0 || index === activeIndexRef.current || !isSlideLoaded(index)) return;
-      const imgEl = imgRefs.current[index];
-      if (!imgEl) return;
-      gsap.set(imgEl, { opacity: 1, visibility: 'visible', zIndex: 1 });
-      drag.neighbour = index;
-    },
-    [clearInlineSlideStyles, isSlideLoaded]
-  );
+  const startScrollRef = useRef(0);
 
   const handlePointerDown = useCallback(
     (e: React.PointerEvent<HTMLDivElement>) => {
@@ -794,6 +759,7 @@ export function useRightwardSlideshow({
         movedBeyondThreshold: false,
         isHoldPaused: false,
       };
+      startScrollRef.current = window.scrollY;
 
       // Hold to pause: after 200ms with <10px movement, freeze on current slide and pause timer
       holdTimerRef.current = window.setTimeout(() => {
@@ -833,7 +799,6 @@ export function useRightwardSlideshow({
       if (!state.active || state.pointerId !== e.pointerId) return;
       state.active = false;
       clearHoldTimer();
-      if (isDraggingRef.current) return;
 
       const target = e.target as HTMLElement | null;
       if (target?.closest('[data-slideshow-ignore-tap]')) {
@@ -845,7 +810,10 @@ export function useRightwardSlideshow({
       const dist = Math.hypot(e.clientX - state.x, e.clientY - state.y);
       const elapsed = performance.now() - state.startTime;
       const wasHold = state.isHoldPaused || elapsed >= HOLD_THRESHOLD_MS;
-      const wasScroll = state.movedBeyondThreshold || dist >= TAP_MAX_MOVEMENT_PX;
+      const wasScroll =
+        state.movedBeyondThreshold ||
+        dist >= TAP_MAX_MOVEMENT_PX ||
+        Math.abs(window.scrollY - startScrollRef.current) > 2;
 
       state.isHoldPaused = false;
       isHoldingRef.current = false;
@@ -862,15 +830,19 @@ export function useRightwardSlideshow({
         return;
       }
 
-      advanceNextOnTap();
+      // Tap: right half -> next, left half -> previous (loops at both ends)
+      const rect = e.currentTarget.getBoundingClientRect();
+      if (e.clientX < rect.left + rect.width / 2) {
+        selectSlide((desiredIndexRef.current - 1 + slideCount) % slideCount);
+      } else {
+        advanceNextOnTap();
+      }
     },
-    [advanceNextOnTap, clearHoldTimer, scheduleNextTick]
+    [advanceNextOnTap, clearHoldTimer, scheduleNextTick, selectSlide, slideCount]
   );
 
   const releasePointerAndResume = useCallback(() => {
     clearHoldTimer();
-    // Draggable owns the gesture while a swipe is in progress
-    if (isDraggingRef.current) return;
     const state = pointerStateRef.current;
     const neededResume = state.active || state.isHoldPaused || isHoldingRef.current;
     state.active = false;
@@ -880,120 +852,6 @@ export function useRightwardSlideshow({
       scheduleNextTick(false);
     }
   }, [clearHoldTimer, scheduleNextTick]);
-
-  // Latest callbacks for the long-lived Draggable instance
-  const swipeApiRef = useRef({
-    selectSlide,
-    isSlideLoaded,
-    clearSlideTimer,
-    clearTransitionCleanupTimer,
-    scheduleNextTick,
-    showNeighbourUnder,
-    clearInlineSlideStyles,
-  });
-  swipeApiRef.current = {
-    selectSlide,
-    isSlideLoaded,
-    clearSlideTimer,
-    clearTransitionCleanupTimer,
-    scheduleNextTick,
-    showNeighbourUnder,
-    clearInlineSlideStyles,
-  };
-
-  useGSAP(
-    () => {
-      const container = containerRef.current;
-      if (!container || slideCount < 2) return;
-
-      const mm = gsap.matchMedia();
-      mm.add(MQ.motion, () => {
-        // Invisible proxy: Draggable tracks x + velocity on it, we mirror x onto the photo
-        const proxy = document.createElement('div');
-        let width = 1;
-        let fromIndex = 0;
-        let activeImg: HTMLImageElement | null = null;
-
-        const next = () => (fromIndex + 1) % slideCount;
-        const prev = () => (fromIndex - 1 + slideCount) % slideCount;
-
-        const follow = (x: number) => {
-          if (!activeImg) return;
-          gsap.set(activeImg, { x });
-          swipeApiRef.current.showNeighbourUnder(x < 0 ? next() : x > 0 ? prev() : -1);
-        };
-
-        const finish = (x: number) => {
-          const api = swipeApiRef.current;
-          if (Math.abs(x) >= width - 1) {
-            const target = x < 0 ? next() : prev();
-            skipNextFadeRef.current = true;
-            api.selectSlide(target);
-            api.clearInlineSlideStyles(fromIndex);
-            api.clearInlineSlideStyles(target);
-            dragRef.current.neighbour = -1;
-          } else {
-            api.clearInlineSlideStyles(fromIndex);
-            api.showNeighbourUnder(-1);
-            api.scheduleNextTick(false);
-          }
-          activeImg = null;
-          isDraggingRef.current = false;
-        };
-
-        const [draggable] = Draggable.create(proxy, {
-          trigger: container,
-          type: 'x',
-          inertia: true,
-          lockAxis: true,
-          allowNativeTouchScrolling: true,
-          minimumMovement: 10,
-          cursor: 'pointer',
-          activeCursor: 'grabbing',
-          onPress() {
-            width = container.offsetWidth || 1;
-            gsap.set(proxy, { x: 0 });
-            this.update();
-          },
-          onDragStart() {
-            const api = swipeApiRef.current;
-            api.clearSlideTimer();
-            api.clearTransitionCleanupTimer();
-            isDraggingRef.current = true;
-            fromIndex = activeIndexRef.current;
-            activeImg = imgRefs.current[fromIndex];
-          },
-          onDrag() {
-            follow(this.x);
-          },
-          // Snap the throw to the next photo, the previous one, or back to centre
-          snap: {
-            x: (endX: number) => {
-              const api = swipeApiRef.current;
-              if (endX < -width * 0.2 && api.isSlideLoaded(next())) return -width;
-              if (endX > width * 0.2 && api.isSlideLoaded(prev())) return width;
-              return 0;
-            },
-          },
-          maxDuration: DUR.slow,
-          minDuration: DUR.fast,
-          onThrowUpdate() {
-            follow(this.x);
-          },
-          onThrowComplete() {
-            finish(this.x);
-          },
-          onDragEnd() {
-            // No throw (e.g. inertia unavailable): settle immediately
-            if (!this.tween || !this.tween.isActive()) finish(this.endX ?? this.x);
-          },
-        });
-
-        return () => draggable.kill();
-      });
-    },
-    { scope: containerRef, dependencies: [slideCount] }
-  );
 
   const handleContextMenu = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
     const target = e.target as HTMLElement | null;

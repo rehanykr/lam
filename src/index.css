@@ -481,11 +481,13 @@ textarea:focus-visible,
   }
 }
 
-/* Floating Apple-style Liquid Glass Header Bar.
- * The bar itself only lays out the logo, nav and buttons; its glass lives on a
- * separate layer (.header-bar-bg) so the attached -> floating morph on scroll
- * (Header.tsx, GSAP ScrollTrigger) moves only that layer, never the content. */
+/* Floating Apple-style Liquid Glass Header Bar: one element.
+ * --hm (0..1) is the attached -> floating morph progress, scrubbed by GSAP in
+ * Header.tsx (together with inset, padding and radius). 1 = floating bar, which
+ * is also the default when the morph is off (reduced motion). */
 .header-liquid-glass {
+  --hm: 1;
+  --hb-a: 0.85;
   position: relative;
   isolation: isolate;
   display: flex;
@@ -495,22 +497,12 @@ textarea:focus-visible,
   padding: 0 16px;
   box-sizing: border-box;
   pointer-events: auto;
-}
-
-.header-bar-bg {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
   border-radius: 28px;
-  background-color: rgba(255, 255, 255, 0.85);
-  border: 1px solid rgba(255, 255, 255, 0.55);
+  background-color: rgba(255, 255, 255, calc(var(--hb-a) * var(--hm)));
+  border: 1px solid rgba(255, 255, 255, calc(0.55 * var(--hm)));
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.7),
-    0 8px 32px rgba(43, 39, 36, 0.10);
-  transform-origin: 50% 100%;
-  /* Only the colour transitions in CSS; position, size and opacity are GSAP */
-  transition: background-color var(--dur-base) var(--ease-out);
+    inset 0 1px 0 rgba(255, 255, 255, calc(0.7 * var(--hm))),
+    0 8px 32px rgba(43, 39, 36, calc(0.10 * var(--hm)));
 }
 
 .site-header {
@@ -543,8 +535,7 @@ textarea:focus-visible,
     background-color: var(--warm-stone-subtle);
   }
 
-  .header-bar-bg,
-  .header-liquid-glass--scrolled .header-bar-bg,
+  .header-liquid-glass,
   .glass-wizard-panel,
   .glass-mobile-sheet {
     background-image: none;
@@ -1003,7 +994,13 @@ section[id],
  * - prefers-reduced-transparency: solid colours, no blur, no refraction.
  * ------------------------------------------------------------------ */
 @supports ((-webkit-backdrop-filter: blur(10px)) or (backdrop-filter: blur(10px))) {
-  .header-bar-bg,
+  .header-liquid-glass {
+    --hb-a: 0.70;
+    background-image: linear-gradient(0deg, rgba(217, 210, 197, calc(0.10 * var(--hm))), rgba(217, 210, 197, calc(0.10 * var(--hm))));
+    -webkit-backdrop-filter: blur(calc(12px * var(--hm))) var(--lg-hdr,) brightness(calc(1 + 0.05 * var(--hm))) saturate(calc(1 + 0.3 * var(--hm)));
+    backdrop-filter: blur(calc(12px * var(--hm))) var(--lg-hdr,) brightness(calc(1 + 0.05 * var(--hm))) saturate(calc(1 + 0.3 * var(--hm)));
+  }
+
   .materials-segmented-bg,
   .our-work-segmented-bg,
   .locations-segmented-bg {
@@ -1013,16 +1010,21 @@ section[id],
     backdrop-filter: blur(12px) var(--lg-url,) brightness(1.05) saturate(1.3);
   }
 
-  .header-liquid-glass--scrolled .header-bar-bg {
-    background-color: rgba(255, 255, 255, 0.78);
+  .header-liquid-glass--scrolled {
+    --hb-a: 0.78;
+  }
+
+  /* Edge refraction only once the bar is fully floating (Header.tsx sets this) */
+  .header-liquid-glass[data-floating='true'] {
+    --lg-hdr: var(--lg-url,);
   }
 
   /* Specular rim: bright top edge, faint bottom edge */
-  .header-bar-bg {
+  .header-liquid-glass {
     box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.8),
-      inset 0 -1px 0 rgba(255, 255, 255, 0.25),
-      0 8px 32px rgba(43, 39, 36, 0.10);
+      inset 0 1px 0 rgba(255, 255, 255, calc(0.8 * var(--hm))),
+      inset 0 -1px 0 rgba(255, 255, 255, calc(0.25 * var(--hm))),
+      0 8px 32px rgba(43, 39, 36, calc(0.10 * var(--hm)));
   }
 
   .materials-segmented-bg,
@@ -1076,8 +1078,7 @@ section[id],
 }
 
 @media (prefers-reduced-transparency: reduce) {
-  .header-bar-bg,
-  .header-liquid-glass--scrolled .header-bar-bg,
+  .header-liquid-glass,
   .materials-segmented-bg,
   .our-work-segmented-bg,
   .locations-segmented-bg {
@@ -1106,5 +1107,13 @@ section[id],
   *::after {
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+}
+
+/* Reduced transparency: the header bar stays solid white, faded in with the morph */
+@media (prefers-reduced-transparency: reduce) {
+  .header-liquid-glass {
+    background-color: rgba(255, 255, 255, var(--hm));
+    border-color: rgba(217, 210, 197, var(--hm));
   }
 }

@@ -28,9 +28,8 @@ export const Header: React.FC<HeaderProps> = ({
 
   const headerRootRef = useRef<HTMLElement>(null);
   const headerBarRef = useRef<HTMLDivElement>(null);
-  const headerBgRef = useRef<HTMLSpanElement>(null);
-  // Liquid Glass on the bar's background layer (refraction on Chromium, frosted blur elsewhere)
-  useLiquidGlass([[headerBgRef, { id: 'lg-header', scale: -30 }]]);
+  // Liquid Glass on the bar itself (refraction on Chromium, frosted blur elsewhere)
+  useLiquidGlass([[headerBarRef, { id: 'lg-header', scale: -30 }]]);
   const menuDialogRef = useRef<HTMLDivElement>(null);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const menuLabelRef = useRef<HTMLSpanElement>(null);
@@ -50,42 +49,72 @@ export const Header: React.FC<HeaderProps> = ({
 
   const { contextSafe } = useGSAP({ scope: headerRootRef });
 
-  // Attached -> floating: one scrubbed timeline across the whole hero squeeze
-  // (scroll 0 until the white card reaches the top, scrub 0.5). In the first ~45%
-  // the bar's glass layer condenses from full-width, square and clear into the
-  // floating pill (fade-in over the first ~25%), then holds. Transform + opacity
-  // (and corner radius) on the background layer only. Reduced motion keeps the
-  // floating pill throughout.
+  // Attached -> floating, one element: the bar itself morphs in place over the
+  // first 200px of scroll (one scrubbed timeline, scrub 0.4). At the top it spans
+  // the full width from the top edge, square and clear; it then insets, rounds and
+  // gains its glass (--hm drives background, blur, rim and shadow). Its padding
+  // grows by exactly the inset at the top, so the logo and Menu button sit where
+  // they always do and glide with it. After 200px it holds the floating size.
+  // Reduced motion keeps the floating bar throughout.
   useGSAP(
     () => {
+      const header = headerRootRef.current;
       const bar = headerBarRef.current;
-      const bg = headerBgRef.current;
-      const card = document.querySelector<HTMLElement>('.squeeze-scope > :last-child');
-      if (!bar || !bg) return;
+      if (!header || !bar) return;
 
       const mm = gsap.matchMedia();
       mm.add(MQ.motion, () => {
-        // Untransformed top of the bar (header hide/show may be moving it)
-        const barTop = () => bar.getBoundingClientRect().top - (Number(gsap.getProperty(bar, 'y')) || 0);
-        const fullScaleX = () => document.documentElement.clientWidth / (bar.offsetWidth || 1);
-        const fullScaleY = () => (bar.offsetHeight + Math.max(0, barTop())) / (bar.offsetHeight || 1);
+        const desktop = () => window.innerWidth >= 1024;
+        const inset = () => (desktop() ? 20 : 12);
+        const pad = () => (desktop() ? 20 : 16);
+        const height = () => (desktop() ? 60 : 56);
+        const safeTop = () => parseFloat(getComputedStyle(header).paddingTop) || 0;
+        const fullW = () => document.documentElement.clientWidth;
+        // Extra side padding at the top so the content keeps its floating position
+        const sidePad = () => pad() + (fullW() - Math.min(1200, fullW() - 2 * inset())) / 2;
 
-        gsap
-          .timeline({
-            defaults: { ease: 'none' },
-            scrollTrigger: card
-              ? { start: 0, endTrigger: card, end: 'top top', scrub: 0.5, invalidateOnRefresh: true }
-              : { start: 0, end: 360, scrub: 0.5, invalidateOnRefresh: true },
-          })
-          .fromTo(
-            bg,
-            { scaleX: fullScaleX, scaleY: fullScaleY, borderRadius: 0 },
-            { scaleX: 1, scaleY: 1, borderRadius: 28, duration: 0.45, ease: 'power1.inOut' },
-            0
-          )
-          .fromTo(bg, { opacity: 0 }, { opacity: 1, duration: 0.25 }, 0)
-          // Hold the floating pill for the rest of the squeeze
-          .set({}, {}, 1);
+        const setFloating = (on: boolean) => {
+          if ((bar.dataset.floating === 'true') !== on) bar.dataset.floating = on ? 'true' : 'false';
+        };
+        setFloating(false);
+
+        const tl = gsap.timeline({
+          defaults: { ease: 'none', duration: 1 },
+          scrollTrigger: { start: 0, end: 200, scrub: 0.4, invalidateOnRefresh: true },
+          onUpdate: () => setFloating(tl.progress() > 0.999),
+        });
+        tl.fromTo(
+          header,
+          { top: 0, left: 0, right: 0 },
+          { top: inset, left: inset, right: inset },
+          0
+        ).fromTo(
+          bar,
+          {
+            maxWidth: fullW,
+            marginTop: () => -safeTop(),
+            height: () => height() + inset() + safeTop(),
+            paddingTop: () => inset() + safeTop(),
+            paddingLeft: sidePad,
+            paddingRight: sidePad,
+            borderRadius: 0,
+            '--hm': 0,
+          },
+          {
+            maxWidth: 1200,
+            marginTop: 0,
+            height,
+            paddingTop: 0,
+            paddingLeft: pad,
+            paddingRight: pad,
+            borderRadius: 28,
+            '--hm': 1,
+          },
+          0
+        );
+        return () => {
+          bar.dataset.floating = 'true';
+        };
       });
     },
     { scope: headerRootRef }
@@ -102,11 +131,10 @@ export const Header: React.FC<HeaderProps> = ({
       const reduced = prefersReducedMotion();
       gsap.to(bar, {
         y: nextHidden && !reduced ? -(bar.offsetHeight + bar.getBoundingClientRect().top + 16) : 0,
-        scale: nextHidden && !reduced ? 0.985 : 1,
         opacity: nextHidden ? 0 : 1,
         pointerEvents: nextHidden ? 'none' : 'auto',
-        duration: reduced ? 0.2 : DUR.slow,
-        ease: EASE,
+        duration: reduced ? 0.2 : 0.3,
+        ease: 'power2.out',
         overwrite: 'auto',
       });
     }),
@@ -126,12 +154,19 @@ export const Header: React.FC<HeaderProps> = ({
     lastScrollYRef.current = Math.max(0, window.scrollY);
     headerRootRef.current?.setAttribute('data-header-hidden', 'false');
 
+    let headlineEl: HTMLElement | null = null;
+    let wasPast = false;
     let maxScrollY = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
 
     const syncLayoutMetrics = () => {
-      const servicesEl = document.getElementById('services');
-      if (servicesEl) {
-        servicesTopRef.current = servicesEl.getBoundingClientRect().top + window.scrollY;
+      // Hide point: the "Roofing Shingles" headline (first service title) reaching
+      // the bar's bottom edge. The bar's bottom is the same attached or floating.
+      const headline = document.querySelector<HTMLElement>('#services h3');
+      const header = headerRootRef.current;
+      const bar = headerBarRef.current;
+      if (headline && header && bar) {
+        headlineEl = headline;
+        servicesTopRef.current = header.getBoundingClientRect().top + bar.offsetTop + bar.offsetHeight;
       }
       maxScrollY = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
     };
@@ -154,9 +189,22 @@ export const Header: React.FC<HeaderProps> = ({
         return;
       }
 
-      if (currentScrollY < servicesTopRef.current) {
+      // Past the hide point once the headline's top reaches the bar's bottom edge
+      const isPast =
+        !!headlineEl && headlineEl.getBoundingClientRect().top <= servicesTopRef.current;
+      const justCrossed = isPast && !wasPast;
+      wasPast = isPast;
+
+      if (!isPast) {
         accumulatedDeltaRef.current = 0;
         setHeaderHidden(false);
+        return;
+      }
+
+      // Just crossed the hide point going down: slide out straight away
+      if (justCrossed && delta > 0) {
+        accumulatedDeltaRef.current = 0;
+        setHeaderHidden(true);
         return;
       }
 
@@ -398,10 +446,9 @@ export const Header: React.FC<HeaderProps> = ({
       {/* Floating Header Bar: stays above the mobile menu sheet (z-[60]) and never remounts */}
       <div
         ref={headerBarRef}
+        data-floating="true"
         className="header-liquid-glass relative z-[60] pointer-events-auto max-w-[1200px] w-full mx-auto text-[#2B2724] font-body"
       >
-        {/* Glass background layer: morphs from attached (full width) to the floating pill on scroll */}
-        <span ref={headerBgRef} aria-hidden="true" className="header-bar-bg" />
         {/* Zone 1: Logo slot left (40px height, line-height 1, vertically centred with nav & CTA) */}
         <a
           href="#top"

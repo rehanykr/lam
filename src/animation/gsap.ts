@@ -9,11 +9,9 @@
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { Flip } from 'gsap/Flip';
-import { Draggable } from 'gsap/Draggable';
-import { InertiaPlugin } from 'gsap/InertiaPlugin';
 import { useGSAP } from '@gsap/react';
 
-gsap.registerPlugin(useGSAP, ScrollTrigger, Flip, Draggable, InertiaPlugin);
+gsap.registerPlugin(useGSAP, ScrollTrigger, Flip);
 
 /** The single easing curve used everywhere */
 export const EASE = 'power3.out';
@@ -69,4 +67,4 @@ export function d(seconds: number): number {
   return prefersReducedMotion() ? 0 : seconds;
 }
 
-export { gsap, ScrollTrigger, Flip, Draggable, InertiaPlugin, useGSAP };
+export { gsap, ScrollTrigger, Flip, useGSAP };

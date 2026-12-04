@@ -103,11 +103,17 @@ export function attachLiquidGlass(
     el.style.setProperty('--lg-url', `url(#${id})`);
   };
 
-  const ro = new ResizeObserver(update);
+  // Rebuild the map only once a resize settles (e.g. not every frame of a morph)
+  let timer = 0;
+  const ro = new ResizeObserver(() => {
+    window.clearTimeout(timer);
+    timer = window.setTimeout(update, 150);
+  });
   ro.observe(el);
   update();
 
   return () => {
+    window.clearTimeout(timer);
     ro.disconnect();
     el.style.removeProperty('--lg-url');
     filter.remove();
