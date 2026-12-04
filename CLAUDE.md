@@ -1,10 +1,18 @@
-## How to reply
-- Keep replies short and to the point. No intros,
-  no recaps, no "Great question".
-- Plans: max 5 bullets, one line each.
-- After changes: list only what changed, one line per
-  item, plus the branch name / preview link.
-- Only explain in detail if I ask "why" or "explain".
-- If something failed, say what failed and the fix in
-  1–2 lines.
-- Ask at most one question at a time.
+## Replies
+Short and on point. Plans max 5 bullets. After changes,
+one line per change + branch name. Explain only if asked.
+
+## Skills
+- Animation code: GSAP skills. Feel: emil-design-eng.
+  Check with review-animations before finishing.
+- Design/visual: impeccable.
+- Glass: liquid-glass, only on menu bar, contact bar,
+  tab toggles.
+- Before "done": webapp-testing at 390px, incl. fast
+  scroll up/down.
+
+## Site rules
+- Never change text, links, content or layout unless
+  asked.
+- Brand colour: --brand-maroon tokens only.
+- Every change on a new branch for Vercel preview.
