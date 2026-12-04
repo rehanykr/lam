@@ -974,7 +974,7 @@ section[id],
 .squeeze-scope[data-squeeze='on'] .squeeze-pin {
   z-index: 0;
   /* Backdrop revealed around the hero as it scales down */
-  background-color: #2B2724;
+  background-color: #5C0E23;
 }
 
 .squeeze-scope[data-squeeze='on'] .squeeze-inner {

@@ -50,15 +50,17 @@ export const Header: React.FC<HeaderProps> = ({
 
   const { contextSafe } = useGSAP({ scope: headerRootRef });
 
-  // Attached -> floating: at the very top the bar's glass layer spans the full width
-  // and reaches the top edge, clear and square, so the bar reads as part of the hero.
-  // Scrolling the first ~160px condenses it into the floating pill (scrub 0.6, the
-  // same feel as the hero squeeze). Only the background layer moves: transform,
-  // opacity and corner radius. Reduced motion keeps the floating pill throughout.
+  // Attached -> floating: one scrubbed timeline across the whole hero squeeze
+  // (scroll 0 until the white card reaches the top, scrub 0.5). In the first ~45%
+  // the bar's glass layer condenses from full-width, square and clear into the
+  // floating pill (fade-in over the first ~25%), then holds. Transform + opacity
+  // (and corner radius) on the background layer only. Reduced motion keeps the
+  // floating pill throughout.
   useGSAP(
     () => {
       const bar = headerBarRef.current;
       const bg = headerBgRef.current;
+      const card = document.querySelector<HTMLElement>('.squeeze-scope > :last-child');
       if (!bar || !bg) return;
 
       const mm = gsap.matchMedia();
@@ -71,80 +73,19 @@ export const Header: React.FC<HeaderProps> = ({
         gsap
           .timeline({
             defaults: { ease: 'none' },
-            scrollTrigger: {
-              start: 0,
-              end: 160,
-              scrub: 0.6,
-              invalidateOnRefresh: true,
-            },
+            scrollTrigger: card
+              ? { start: 0, endTrigger: card, end: 'top top', scrub: 0.5, invalidateOnRefresh: true }
+              : { start: 0, end: 360, scrub: 0.5, invalidateOnRefresh: true },
           })
           .fromTo(
             bg,
             { scaleX: fullScaleX, scaleY: fullScaleY, borderRadius: 0 },
-            { scaleX: 1, scaleY: 1, borderRadius: 28, duration: 1 },
+            { scaleX: 1, scaleY: 1, borderRadius: 28, duration: 0.45, ease: 'power1.inOut' },
             0
           )
-          .fromTo(bg, { opacity: 0 }, { opacity: 1, duration: 0.6 }, 0);
-
-        // While the hero squeezes, the whole bar rides on it: same scale, around the
-        // same origin, so the pill always sits inside the shrinking hero instead of
-        // sticking out over the dark backdrop. As the white section slides up under
-        // the bar it eases back to full size. Read every frame from the hero's own
-        // (scrub-smoothed) scale; transform only.
-        const header = headerRootRef.current;
-        const inner = document.querySelector<HTMLElement>('.squeeze-inner');
-        const pin = document.querySelector<HTMLElement>('.squeeze-pin');
-        const card = document.querySelector<HTMLElement>('.squeeze-scope > :last-child');
-        if (!header || !inner || !pin || !card) return;
-
-        let headerBox = header.getBoundingClientRect();
-        let cardDocTop = card.getBoundingClientRect().top + window.scrollY;
-        let atRest = true;
-        const measure = () => {
-          gsap.set(header, { clearProps: 'transform' });
-          atRest = true;
-          headerBox = header.getBoundingClientRect();
-          cardDocTop = card.getBoundingClientRect().top + window.scrollY;
-        };
-
-        const follow = () => {
-          const heroScale = Number(gsap.getProperty(inner, 'scale')) || 1;
-          let k = 1;
-          if (heroScale < 0.9999 && !mobileMenuOpenRef.current) {
-            const barBottom = headerBox.top + bar.offsetHeight;
-            const cardTop = cardDocTop - window.scrollY;
-            // 0 while the hero is under the bar, 1 once the card has covered it
-            const covered = gsap.utils.clamp(0, 1, (2 * barBottom - cardTop) / barBottom);
-            k = heroScale + (1 - heroScale) * covered;
-          }
-          if (k > 0.9999) {
-            if (!atRest) {
-              gsap.set(header, { clearProps: 'transform' });
-              atRest = true;
-            }
-            return;
-          }
-          const pinBox = pin.getBoundingClientRect();
-          const originX = pinBox.left + pinBox.width / 2;
-          const originY =
-            pinBox.top + Math.max(pin.offsetHeight / 2, pin.offsetHeight - window.innerHeight / 2);
-          gsap.set(header, {
-            scale: k,
-            transformOrigin: `${originX - headerBox.left}px ${originY - headerBox.top}px`,
-            force3D: true,
-          });
-          atRest = false;
-        };
-
-        gsap.ticker.add(follow);
-        ScrollTrigger.addEventListener('refreshInit', measure);
-        ScrollTrigger.addEventListener('refresh', measure);
-        return () => {
-          gsap.ticker.remove(follow);
-          ScrollTrigger.removeEventListener('refreshInit', measure);
-          ScrollTrigger.removeEventListener('refresh', measure);
-          gsap.set(header, { clearProps: 'transform' });
-        };
+          .fromTo(bg, { opacity: 0 }, { opacity: 1, duration: 0.25 }, 0)
+          // Hold the floating pill for the rest of the squeeze
+          .set({}, {}, 1);
       });
     },
     { scope: headerRootRef }

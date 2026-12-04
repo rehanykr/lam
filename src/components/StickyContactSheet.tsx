@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import { gsap, ScrollTrigger, useGSAP, DUR, EASE, STAGGER, prefersReducedMotion } from '../animation/gsap';
+import { gsap, ScrollTrigger, useGSAP, prefersReducedMotion } from '../animation/gsap';
 import { WHATSAPP_DIRECT_URL } from '../utils/quoteLogic';
 import { useLiquidGlass } from '../animation/liquidGlass';
 
@@ -15,8 +15,8 @@ interface StickyContactSheetProps {
  * - Main button has a static glass child (.sticky-contact-main-glass) that never fades or remounts.
  * - Options stay mounted at all times and animate via a single GSAP timeline (opacity & transform only),
  *   played forward to open and reversed to close.
- * - The whole button stays out of view over the hero, slides up once the hero is covered, and
- *   tucks away while the page is scrolled down fast.
+ * - Stays out of view over the hero; after that it tucks away while scrolling down and
+ *   comes back only where its resting spot is clear of text and controls.
  * - Call is a native <a href="tel:+917306156061"> with no click handler or preventDefault.
  */
 export const StickyContactSheet: React.FC<StickyContactSheetProps> = ({
@@ -85,8 +85,9 @@ export const StickyContactSheet: React.FC<StickyContactSheetProps> = ({
     gsap.set([scrimRef.current, popupRef.current], value);
   };
 
-  // One paused timeline: Call rises first (nearest the button), then WhatsApp,
-  // while the label crossfades and the icon turns 90 degrees
+  // One paused timeline (~0.34s): the options rise out of the button (Call first,
+  // then WhatsApp) while the label crossfades and the icon turns 90 degrees.
+  // Close plays it in reverse at 1.6x (~0.21s).
   useGSAP(
     () => {
       const scrimEl = scrimRef.current;
@@ -96,27 +97,26 @@ export const StickyContactSheet: React.FC<StickyContactSheetProps> = ({
       timelineRef.current = gsap
         .timeline({
           paused: true,
-          defaults: { ease: EASE },
-          onComplete: () => callLinkRef.current?.focus(),
+          onComplete: () => callLinkRef.current?.focus({ preventScroll: true }),
           onReverseComplete: () => {
             setPopupInteractive(false);
-            mainButtonRef.current?.focus();
+            mainButtonRef.current?.focus({ preventScroll: true });
           },
         })
-        .fromTo(scrimEl, { opacity: 0 }, { opacity: 1, duration: DUR.base }, 0)
+        .fromTo(scrimEl, { opacity: 0 }, { opacity: 1, duration: 0.2, ease: 'power1.out' }, 0)
         .fromTo(
           items,
-          { y: 20, scale: 0.85, opacity: 0 },
-          { y: 0, scale: 1, opacity: 1, duration: DUR.slow, stagger: STAGGER },
+          { y: (i: number) => 62 * (i + 1), scale: 0.9, opacity: 0 },
+          { y: 0, scale: 1, opacity: 1, duration: 0.3, stagger: 0.05, ease: 'power3.out', force3D: true },
           0
         )
-        .to(contactLabelRef.current, { opacity: 0, duration: DUR.base }, 0)
-        .to(closeLabelRef.current, { opacity: 1, duration: DUR.base }, 0)
-        .to(phoneIconRef.current, { opacity: 0, rotation: 90, duration: DUR.base }, 0)
+        .to(contactLabelRef.current, { opacity: 0, duration: 0.15, ease: 'power1.out' }, 0)
+        .to(closeLabelRef.current, { opacity: 1, duration: 0.15, ease: 'power1.out' }, 0)
+        .to(phoneIconRef.current, { opacity: 0, rotation: 90, duration: 0.2, ease: 'power2.out' }, 0)
         .fromTo(
           closeIconRef.current,
           { opacity: 0, rotation: -90 },
-          { opacity: 1, rotation: 0, duration: DUR.base },
+          { opacity: 1, rotation: 0, duration: 0.2, ease: 'power2.out' },
           0
         );
     },
@@ -132,7 +132,7 @@ export const StickyContactSheet: React.FC<StickyContactSheetProps> = ({
         setPopupInteractive(true);
         if (prefersReducedMotion()) {
           tl.progress(1).pause();
-          callLinkRef.current?.focus();
+          callLinkRef.current?.focus({ preventScroll: true });
         } else {
           tl.timeScale(1).play();
         }
@@ -140,33 +140,52 @@ export const StickyContactSheet: React.FC<StickyContactSheetProps> = ({
         if (prefersReducedMotion()) {
           tl.progress(0).pause();
           setPopupInteractive(false);
-          mainButtonRef.current?.focus();
         } else {
-          tl.timeScale(1.5).reverse();
+          tl.timeScale(1.6).reverse();
         }
       }
     },
     { dependencies: [isOpen], scope: containerRef }
   );
 
-  // Show after the hero; hide while scrolling down fast; back when slowing or scrolling up
+  // Close when the page is scrolled more than 10px while open
+  useEffect(() => {
+    if (!isOpen) return;
+    const startY = window.scrollY;
+    const onScroll = () => {
+      if (Math.abs(window.scrollY - startY) > 10) onClose();
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, [isOpen, onClose]);
+
+  // Appear / hide on scroll (strict: only shows where its spot is clear).
+  // - Hidden over the hero, until the services card has covered it.
+  // - Hidden after 40px of scrolling down; may come back after 20px up or ~200ms idle.
+  // - Comes back only if nothing readable or tappable sits under its resting spot
+  //   (text, links, buttons, inputs, tabs); if content slides under it, it hides.
+  //   After hiding for that reason it waits for idle before trying again.
+  // - Always hidden while the quote form or the footer reaches the bottom 120px.
+  // Motion: y 84px + opacity, 0.3s power2.out (opacity only with reduced motion).
   useGSAP(
     () => {
       const el = containerRef.current;
-      const services = document.getElementById('services');
-      if (!el || !services) return;
-
       const btn = mainButtonRef.current;
-      if (!btn) return;
+      const services = document.getElementById('services');
+      if (!el || !btn) return;
+
+      const quote = document.getElementById('quote-section');
+      const footer = document.querySelector<HTMLElement>('footer');
+      const header = document.querySelector<HTMLElement>('header');
 
       let shown = false;
       let pastHero = false;
-
-      // Same motion as the header bar: the button glides out of view past the bottom
-      // edge while fading (0.4s power3.out each way) and glides back. Only the main
-      // button moves, so the fixed scrim and the popup are never inside a transform.
-      const hiddenY = () =>
-        btn.offsetHeight + (window.innerHeight - el.getBoundingClientRect().bottom) + 16;
+      let blockedByContent = false;
+      let lastY = window.scrollY;
+      let downAcc = 0;
+      let upAcc = 0;
+      let idleTimer = 0;
+      let lastCheck = 0;
 
       const setShown = (next: boolean, instant = false) => {
         if (isOpenRef.current) next = true;
@@ -174,43 +193,141 @@ export const StickyContactSheet: React.FC<StickyContactSheetProps> = ({
         shown = next;
         const reduced = prefersReducedMotion();
         gsap.to(btn, {
-          y: next || reduced ? 0 : hiddenY(),
+          y: next || reduced ? 0 : 84,
           opacity: next ? 1 : 0,
           pointerEvents: next ? 'auto' : 'none',
-          duration: instant ? 0 : reduced ? 0.2 : DUR.slow,
-          ease: EASE,
+          duration: instant ? 0 : reduced ? 0.2 : 0.3,
+          ease: 'power2.out',
           overwrite: 'auto',
-          onComplete: () => {
-            if (next) gsap.set(btn, { clearProps: 'transform' });
-          },
+          force3D: true,
         });
+      };
+
+      const INTERACTIVE = 'a, button, input, select, textarea, label, [role="radio"], [role="tab"], [role="button"]';
+      const PAD = 4;
+      type Box = { left: number; right: number; top: number; bottom: number };
+      const hits = (a: Box, r: Box) =>
+        a.right > r.left - PAD && a.left < r.right + PAD && a.bottom > r.top - PAD && a.top < r.bottom + PAD;
+      // Does any visible text of `root` (or its descendants) overlap the rect?
+      const textOverlaps = (root: Element, r: Box) => {
+        const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+        const range = document.createRange();
+        let n = walker.nextNode();
+        let checked = 0;
+        while (n && checked < 400) {
+          checked++;
+          if (n.textContent && n.textContent.trim()) {
+            const parent = n.parentElement;
+            if (parent && hits(parent.getBoundingClientRect(), r)) {
+              range.selectNodeContents(n);
+              for (const box of Array.from(range.getClientRects())) if (hits(box, r)) return true;
+            }
+          }
+          n = walker.nextNode();
+        }
+        return false;
+      };
+      // Resting rect of the button (ignores its own y tween)
+      const restRect = (): Box => {
+        const r = btn.getBoundingClientRect();
+        const y = Number(gsap.getProperty(btn, 'y')) || 0;
+        return { left: r.left, right: r.right, top: r.top - y, bottom: r.bottom - y };
+      };
+      const spotIsClear = () => {
+        const r = restRect();
+        const seen = new Set<Element>();
+        for (let ix = 0; ix < 5; ix++) {
+          for (let iy = 0; iy < 3; iy++) {
+            const x = r.left + PAD + ((r.right - r.left - 2 * PAD) * ix) / 4;
+            const y = r.top + PAD + ((r.bottom - r.top - 2 * PAD) * iy) / 2;
+            // Deepest page element under this point
+            const node = document
+              .elementsFromPoint(x, y)
+              .find((e) => !el.contains(e) && !(header && header.contains(e)));
+            if (!node || seen.has(node)) continue;
+            seen.add(node);
+            if (node.closest(INTERACTIVE)) return false;
+          }
+        }
+        // Text or controls inside those elements that overlap the button
+        for (const node of seen) {
+          for (const c of Array.from(node.querySelectorAll(INTERACTIVE))) {
+            if (hits(c.getBoundingClientRect(), r)) return false;
+          }
+          if (textOverlaps(node, r)) return false;
+        }
+        return true;
+      };
+      const nearBottom = (node: HTMLElement | null) =>
+        !!node && node.getBoundingClientRect().top < window.innerHeight - 120 &&
+        node.getBoundingClientRect().bottom > 0;
+      const allowed = () => pastHero && !nearBottom(quote) && !nearBottom(footer);
+
+      const tryShow = (fromIdle: boolean) => {
+        if (!allowed()) return setShown(false);
+        if (blockedByContent && !fromIdle) return;
+        if (spotIsClear()) {
+          blockedByContent = false;
+          setShown(true);
+        } else {
+          blockedByContent = true;
+          setShown(false);
+        }
+      };
+
+      const onIdle = () => tryShow(true);
+
+      const onScroll = () => {
+        const y = window.scrollY;
+        const dy = y - lastY;
+        lastY = y;
+        window.clearTimeout(idleTimer);
+        idleTimer = window.setTimeout(onIdle, 200);
+        if (isOpenRef.current) return;
+
+        if (!allowed()) {
+          downAcc = upAcc = 0;
+          return setShown(false);
+        }
+        if (dy > 0) {
+          downAcc += dy;
+          upAcc = 0;
+          if (downAcc > 40) setShown(false);
+        } else if (dy < 0) {
+          upAcc -= dy;
+          downAcc = 0;
+          if (upAcc > 20 && !shown) tryShow(false);
+        }
+        // While shown, hide as soon as content slides under it
+        const now = performance.now();
+        if (shown && now - lastCheck > 100 && ((lastCheck = now), !spotIsClear())) {
+          blockedByContent = true;
+          setShown(false);
+        }
       };
 
       setShown(false, true);
 
-      const FAST = 1400; // px per second
-      const st = ScrollTrigger.create({
-        trigger: services,
-        start: 'top 40%',
-        end: 'max',
-        onToggle: (self) => {
-          pastHero = self.isActive;
-          setShown(pastHero);
-        },
-        onUpdate: (self) => {
-          if (!pastHero) return;
-          const v = self.getVelocity();
-          if (v > FAST) setShown(false);
-          else if (v < FAST / 3) setShown(true);
-        },
-      });
+      const st = services
+        ? ScrollTrigger.create({
+            trigger: services,
+            start: 'top 10%',
+            end: 'max',
+            onToggle: (self) => {
+              pastHero = self.isActive;
+              if (pastHero) tryShow(true);
+              else setShown(false);
+            },
+          })
+        : null;
+      pastHero = st ? st.isActive : true;
+      if (pastHero) tryShow(true);
 
-      const onScrollEnd = () => setShown(pastHero);
-      ScrollTrigger.addEventListener('scrollEnd', onScrollEnd);
-      pastHero = st.isActive;
-      if (pastHero) setShown(true);
-
-      return () => ScrollTrigger.removeEventListener('scrollEnd', onScrollEnd);
+      window.addEventListener('scroll', onScroll, { passive: true });
+      return () => {
+        window.removeEventListener('scroll', onScroll);
+        window.clearTimeout(idleTimer);
+      };
     },
     { scope: containerRef }
   );
