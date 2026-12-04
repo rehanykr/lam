@@ -279,7 +279,7 @@ const HeroComponent: React.FC<HeroProps> = ({ onOpenQuote, onOpenContactSheet })
     >
       {/* Top left-aligned headline, paragraph, and actions */}
       <div className="max-w-[1200px] w-full mx-auto px-[20px] sm:px-6 lg:px-8">
-        <p className="hero-reveal-item text-[12px] uppercase tracking-[0.16em] font-semibold text-[#99193A] mb-4">
+        <p className="hero-reveal-item text-[12px] uppercase tracking-[0.16em] font-semibold text-brand-maroon mb-4">
           Lamdec Roofing &middot; Kerala, India
         </p>
 
@@ -299,7 +299,7 @@ const HeroComponent: React.FC<HeroProps> = ({ onOpenQuote, onOpenContactSheet })
             <button
               type="button"
               onClick={(e) => onOpenQuote(e)}
-              className="quote-cta-btn h-[40px] px-5 bg-[#99193A] hover:bg-[#7D142F] text-[#FFFFFF] font-body text-[15px] font-medium leading-none inline-flex items-center justify-center text-center rounded-full shadow-[0_8px_32px_rgba(43,39,36,0.10)] cursor-pointer whitespace-nowrap"
+              className="quote-cta-btn h-[40px] px-5 bg-brand-maroon hover:bg-brand-maroon-dark text-[#FFFFFF] font-body text-[15px] font-medium leading-none inline-flex items-center justify-center text-center rounded-full shadow-[0_8px_32px_rgba(43,39,36,0.10)] cursor-pointer whitespace-nowrap"
             >
               Get a Quote
             </button>
@@ -307,7 +307,7 @@ const HeroComponent: React.FC<HeroProps> = ({ onOpenQuote, onOpenContactSheet })
             <button
               type="button"
               onClick={onOpenContactSheet}
-              className="quote-cta-btn h-[40px] px-5 bg-[#FFFFFF] hover:bg-[#EFECE6] text-[#99193A] font-body text-[15px] font-medium leading-none inline-flex items-center justify-center text-center rounded-full border border-[#D9D2C5]/80 shadow-[0_8px_32px_rgba(43,39,36,0.10)] cursor-pointer whitespace-nowrap"
+              className="quote-cta-btn h-[40px] px-5 bg-[#FFFFFF] hover:bg-[#EFECE6] text-brand-maroon font-body text-[15px] font-medium leading-none inline-flex items-center justify-center text-center rounded-full border border-[#D9D2C5]/80 shadow-[0_8px_32px_rgba(43,39,36,0.10)] cursor-pointer whitespace-nowrap"
             >
               Call or WhatsApp
             </button>

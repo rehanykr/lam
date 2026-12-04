@@ -175,7 +175,7 @@ const LocationsTabBar: React.FC<LocationsTabBarProps> = React.memo(
           aria-controls="panel-office-location"
           tabIndex={0}
           onClick={() => triggerTabSwitch('malappuram', false)}
-          className="locations-tab-btn locations-tab-btn--active focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#99193A]"
+          className="locations-tab-btn locations-tab-btn--active focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-maroon"
         >
           Malappuram
         </button>
@@ -189,7 +189,7 @@ const LocationsTabBar: React.FC<LocationsTabBarProps> = React.memo(
           aria-controls="panel-office-location"
           tabIndex={-1}
           onClick={() => triggerTabSwitch('nadapuram', false)}
-          className="locations-tab-btn locations-tab-btn--inactive focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#99193A]"
+          className="locations-tab-btn locations-tab-btn--inactive focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-maroon"
         >
           Nadapuram
         </button>
@@ -447,7 +447,7 @@ export const LocationsSection: React.FC = () => {
         {/* Static Editorial Header + Centred Never-Remounting Segmented Tab Bar */}
         <div className="flex flex-col items-center text-center gap-8 pb-10 border-b border-[#D9D2C5]">
           <div data-reveal className="w-full flex flex-col items-start text-left">
-            <span className="block text-[12px] uppercase tracking-[0.16em] font-semibold text-[#99193A] tabular-nums mb-3">
+            <span className="block text-[12px] uppercase tracking-[0.16em] font-semibold text-brand-maroon tabular-nums mb-3">
               Locations
             </span>
             <h2
@@ -505,7 +505,7 @@ export const LocationsSection: React.FC = () => {
                     <a
                       href={activeOffice.phoneHref}
                       aria-label={`Call ${activeOffice.officeName} on ${activeOffice.phoneDisplay}`}
-                      className="inline-flex items-center min-h-[48px] text-[17px] font-semibold text-[#99193A] hover:text-[#7D142F] no-underline hover:underline underline-offset-4 decoration-[#99193A] transition-colors duration-300 ease-out tabular-nums pointer-events-auto select-text"
+                      className="inline-flex items-center min-h-[48px] text-[17px] font-semibold text-brand-maroon hover:text-brand-maroon-dark no-underline hover:underline underline-offset-4 decoration-brand-maroon transition-colors duration-300 ease-out tabular-nums pointer-events-auto select-text"
                     >
                       Call {activeOffice.phoneDisplay}
                     </a>
@@ -519,7 +519,7 @@ export const LocationsSection: React.FC = () => {
                   <dd>
                     <a
                       href={EMAIL_HREF}
-                      className="inline-flex items-center min-h-[48px] text-[16px] font-semibold text-[#99193A] hover:text-[#7D142F] no-underline hover:underline underline-offset-4 decoration-[#99193A] transition-colors duration-300 ease-out break-all"
+                      className="inline-flex items-center min-h-[48px] text-[16px] font-semibold text-brand-maroon hover:text-brand-maroon-dark no-underline hover:underline underline-offset-4 decoration-brand-maroon transition-colors duration-300 ease-out break-all"
                     >
                       {EMAIL_ADDRESS}
                     </a>
@@ -534,7 +534,7 @@ export const LocationsSection: React.FC = () => {
                 href={buildGoogleMapsSearchUrl(activeOffice.address)}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center min-h-[48px] text-[14px] font-semibold text-[#99193A] hover:text-[#7D142F] no-underline hover:underline underline-offset-4 decoration-[#99193A] transition-colors duration-300 ease-out whitespace-nowrap"
+                className="inline-flex items-center min-h-[48px] text-[14px] font-semibold text-brand-maroon hover:text-brand-maroon-dark no-underline hover:underline underline-offset-4 decoration-brand-maroon transition-colors duration-300 ease-out whitespace-nowrap"
               >
                 Open in Google Maps
               </a>

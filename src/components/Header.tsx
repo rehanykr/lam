@@ -352,25 +352,25 @@ export const Header: React.FC<HeaderProps> = ({
               onClick={(e) => handleDesktopNavClick(e, item.href)}
               onMouseEnter={(e) => setUnderline(e.currentTarget, true)}
               onMouseLeave={(e) => setUnderline(e.currentTarget, false)}
-              className="h-[40px] inline-flex items-center justify-center leading-none m-0 p-0 text-[14px] font-medium text-[#99193A] hover:text-[#7D142F] transition-colors duration-150 whitespace-nowrap shrink-0 relative"
+              className="h-[40px] inline-flex items-center justify-center leading-none m-0 p-0 text-[14px] font-medium text-brand-maroon hover:text-brand-maroon-dark transition-colors duration-150 whitespace-nowrap shrink-0 relative"
             >
               {item.label}
               <span
                 aria-hidden="true"
                 data-nav-underline
-                className="absolute left-0 bottom-[8px] w-full h-[1.5px] bg-[#99193A] origin-left pointer-events-none"
+                className="absolute left-0 bottom-[8px] w-full h-[1.5px] bg-brand-maroon origin-left pointer-events-none"
                 style={{ transform: 'scaleX(0)' }}
               />
             </a>
           ))}
         </nav>
 
-        {/* Zone 3: Desktop "Get a Quote" button (40px height, Manrope 15px medium, #99193A) + Mobile Menu/Close button (44px height, fixed min-width) */}
+        {/* Zone 3: Desktop "Get a Quote" button (40px height, Manrope 15px medium, --brand-maroon) + Mobile Menu/Close button (44px height, fixed min-width) */}
         <div className="inline-flex items-center justify-end m-0 p-0 shrink-0">
           <button
             type="button"
             onClick={(e) => onOpenQuote(e)}
-            className="quote-cta-btn hidden lg:inline-flex items-center justify-center h-[40px] px-5 m-0 border-0 bg-[#99193A] hover:bg-[#7D142F] text-[#FFFFFF] font-body text-[15px] font-medium leading-none text-center rounded-full whitespace-nowrap shrink-0 cursor-pointer"
+            className="quote-cta-btn hidden lg:inline-flex items-center justify-center h-[40px] px-5 m-0 border-0 bg-brand-maroon hover:bg-brand-maroon-dark text-[#FFFFFF] font-body text-[15px] font-medium leading-none text-center rounded-full whitespace-nowrap shrink-0 cursor-pointer"
           >
             Get a Quote
           </button>
@@ -382,7 +382,7 @@ export const Header: React.FC<HeaderProps> = ({
             aria-expanded={mobileMenuOpen}
             aria-controls="mobile-fullscreen-menu"
             aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
-            className="header-glass-round-btn lg:hidden h-[44px] min-w-[96px] px-4 m-0 inline-flex items-center justify-center gap-2 rounded-full text-[#2B2724] hover:border-[#99193A] font-body text-[14px] font-medium leading-none cursor-pointer whitespace-nowrap shrink-0"
+            className="header-glass-round-btn lg:hidden h-[44px] min-w-[96px] px-4 m-0 inline-flex items-center justify-center gap-2 rounded-full text-[#2B2724] hover:border-brand-maroon font-body text-[14px] font-medium leading-none cursor-pointer whitespace-nowrap shrink-0"
           >
             {/* Crossfading Menu / Close label with fixed width so button never shifts */}
             <span className="relative inline-flex items-center justify-center w-[42px] h-[18px] leading-none">
@@ -452,7 +452,7 @@ export const Header: React.FC<HeaderProps> = ({
                 <a
                   href={item.href}
                   onClick={(e) => handleMobileNavClick(e, item.href)}
-                  className="mobile-menu-link flex items-baseline justify-between py-2.5 text-[28px] font-display text-[#99193A] hover:text-[#7D142F] hover:underline decoration-[#99193A] underline-offset-4 transition-colors duration-300 ease-out"
+                  className="mobile-menu-link flex items-baseline justify-between py-2.5 text-[28px] font-display text-brand-maroon hover:text-brand-maroon-dark hover:underline decoration-brand-maroon underline-offset-4 transition-colors duration-300 ease-out"
                 >
                   <span className="font-display">{item.label}</span>
                   <span className="text-[12px] font-body uppercase tracking-[0.14em] text-[#57504B] tabular-nums">
@@ -476,14 +476,14 @@ export const Header: React.FC<HeaderProps> = ({
               onOpenQuote(e);
               closeMobileMenu({ returnFocus: false });
             }}
-            className="quote-cta-btn w-full h-[48px] px-5 bg-[#99193A] hover:bg-[#7D142F] text-[#FFFFFF] font-body text-[15px] font-medium leading-none inline-flex items-center justify-center text-center rounded-full shadow-[0_8px_32px_rgba(43,39,36,0.10)] cursor-pointer"
+            className="quote-cta-btn w-full h-[48px] px-5 bg-brand-maroon hover:bg-brand-maroon-dark text-[#FFFFFF] font-body text-[15px] font-medium leading-none inline-flex items-center justify-center text-center rounded-full shadow-[0_8px_32px_rgba(43,39,36,0.10)] cursor-pointer"
           >
             Get a Quote
           </button>
           <a
             href="tel:+917306156061"
             aria-label="Call Lamdec Roofings on +91 73061 56061"
-            className="w-full min-h-[48px] h-[48px] flex items-center justify-center text-[16px] font-display text-[#99193A] hover:text-[#7D142F] no-underline hover:underline decoration-[#99193A] underline-offset-4 transition-colors duration-300 ease-out pointer-events-auto select-text"
+            className="w-full min-h-[48px] h-[48px] flex items-center justify-center text-[16px] font-display text-brand-maroon hover:text-brand-maroon-dark no-underline hover:underline decoration-brand-maroon underline-offset-4 transition-colors duration-300 ease-out pointer-events-auto select-text"
           >
             Call +91 73061 56061
           </a>

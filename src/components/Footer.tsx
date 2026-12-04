@@ -29,7 +29,7 @@ const PRIVACY_ITEMS = [
 ];
 
 /**
- * SECTION 8: FOOTER (maroon background #99193A)
+ * SECTION 8: FOOTER (maroon background --brand-maroon)
  */
 export const Footer: React.FC<FooterProps> = ({
   onOpenQuote,
@@ -75,7 +75,7 @@ export const Footer: React.FC<FooterProps> = ({
   );
 
   return (
-    <footer className="bg-[#99193A] text-[#FFFFFF] pt-16 sm:pt-20 pb-24 sm:pb-20 overflow-hidden">
+    <footer className="bg-brand-maroon text-[#FFFFFF] pt-16 sm:pt-20 pb-24 sm:pb-20 overflow-hidden">
       <div className="max-w-[1200px] mx-auto px-[20px] sm:px-6 lg:px-8">
         {/* Top Row: Logo Slot + Primary Call / WhatsApp / Quote Actions */}
         <div className="pb-14 sm:pb-16 border-b border-[#FFFFFF]/20 grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
@@ -90,7 +90,7 @@ export const Footer: React.FC<FooterProps> = ({
             <a
               href={`tel:${PHONE_E164}`}
               aria-label={`Call Lamdec Roofings on ${PHONE_DISPLAY}`}
-              className="min-h-[48px] px-6 py-3 rounded-[16px] bg-[#FFFFFF] text-[#99193A] hover:bg-[#EFECE6] shadow-[0_8px_32px_rgba(43,39,36,0.10)] font-display text-[20px] sm:text-[22px] flex items-center justify-center transition-colors duration-300 ease-out whitespace-nowrap pointer-events-auto select-text"
+              className="min-h-[48px] px-6 py-3 rounded-[16px] bg-[#FFFFFF] text-brand-maroon hover:bg-[#EFECE6] shadow-[0_8px_32px_rgba(43,39,36,0.10)] font-display text-[20px] sm:text-[22px] flex items-center justify-center transition-colors duration-300 ease-out whitespace-nowrap pointer-events-auto select-text"
             >
               <span>
                 Call <span className="select-text tabular-nums">{PHONE_DISPLAY}</span>
@@ -101,7 +101,7 @@ export const Footer: React.FC<FooterProps> = ({
               href={WHATSAPP_DIRECT_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="quote-cta-btn min-h-[48px] sm:min-h-0 sm:h-[40px] px-5 rounded-full bg-[#99193A] hover:bg-[#7D142F] border border-[#FFFFFF]/55 text-[#FFFFFF] font-body text-[15px] font-medium leading-none inline-flex items-center justify-center text-center cursor-pointer whitespace-nowrap pointer-events-auto"
+              className="quote-cta-btn min-h-[48px] sm:min-h-0 sm:h-[40px] px-5 rounded-full bg-brand-maroon hover:bg-brand-maroon-dark border border-[#FFFFFF]/55 text-[#FFFFFF] font-body text-[15px] font-medium leading-none inline-flex items-center justify-center text-center cursor-pointer whitespace-nowrap pointer-events-auto"
             >
               WhatsApp
             </a>
@@ -109,7 +109,7 @@ export const Footer: React.FC<FooterProps> = ({
             <button
               type="button"
               onClick={(e) => onOpenQuote(e)}
-              className="quote-cta-btn min-h-[48px] sm:min-h-0 sm:h-[40px] px-5 rounded-full bg-[#99193A] hover:bg-[#7D142F] border border-[#FFFFFF]/55 text-[#FFFFFF] font-body text-[15px] font-medium leading-none inline-flex items-center justify-center text-center cursor-pointer whitespace-nowrap"
+              className="quote-cta-btn min-h-[48px] sm:min-h-0 sm:h-[40px] px-5 rounded-full bg-brand-maroon hover:bg-brand-maroon-dark border border-[#FFFFFF]/55 text-[#FFFFFF] font-body text-[15px] font-medium leading-none inline-flex items-center justify-center text-center cursor-pointer whitespace-nowrap"
             >
               Get a Quote
             </button>

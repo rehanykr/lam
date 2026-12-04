@@ -431,14 +431,14 @@ export default function App() {
                 {inlineStep === 1 ? (
                   <div data-step-anim className="space-y-8">
                     <div data-reveal className="space-y-3">
-                      <span className="block text-[12px] uppercase tracking-[0.16em] font-semibold text-[#99193A] tabular-nums">
+                      <span className="block text-[12px] uppercase tracking-[0.16em] font-semibold text-brand-maroon tabular-nums">
                         GET YOUR QUOTE IN 1 MINUTE
                       </span>
                       <h2
                         id="quote-section-heading"
                         ref={inlineStepHeadingRef}
                         tabIndex={-1}
-                        className="font-display text-[clamp(2rem,3.8vw,3.35rem)] leading-[1.1] font-normal text-[#2B2724] text-balance focus:outline-none focus-visible:outline-2 focus-visible:outline-[#99193A]"
+                        className="font-display text-[clamp(2rem,3.8vw,3.35rem)] leading-[1.1] font-normal text-[#2B2724] text-balance focus:outline-none focus-visible:outline-2 focus-visible:outline-brand-maroon"
                       >
                         What kind of building is it?
                       </h2>
@@ -468,7 +468,7 @@ export default function App() {
                             aria-checked={selected}
                             aria-label={option}
                             onClick={() => handleInlineSelectProperty(option)}
-                            className={`glass-wizard-option min-h-[56px] px-6 py-4 rounded-[16px] text-[17px] font-medium cursor-pointer text-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#99193A] ${
+                            className={`glass-wizard-option min-h-[56px] px-6 py-4 rounded-[16px] text-[17px] font-medium cursor-pointer text-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-maroon ${
                               selected ? 'glass-wizard-option--selected font-semibold' : ''
                             }`}
                           >
@@ -489,7 +489,7 @@ export default function App() {
                     >
                       <div
                         data-progress-fill
-                        className="w-full h-full bg-[#99193A] origin-left"
+                        className="w-full h-full bg-brand-maroon origin-left"
                         style={{ transform: `scaleX(${1 / INLINE_TOTAL_STEPS})` }}
                       />
                     </div>
@@ -513,7 +513,7 @@ export default function App() {
                           >
                             Back
                           </button>
-                          <span className="inline-flex items-center justify-center h-[28px] px-3.5 rounded-full bg-[#99193A] text-[12px] uppercase tracking-[0.14em] font-semibold leading-none text-[#FFFFFF] tabular-nums whitespace-nowrap">
+                          <span className="inline-flex items-center justify-center h-[28px] px-3.5 rounded-full bg-brand-maroon text-[12px] uppercase tracking-[0.14em] font-semibold leading-none text-[#FFFFFF] tabular-nums whitespace-nowrap">
                             Step 0{inlineStep} of 0{INLINE_TOTAL_STEPS}
                           </span>
                         </div>
@@ -539,7 +539,7 @@ export default function App() {
                       >
                         <div
                           data-progress-fill
-                          className="w-full h-full bg-[#99193A] origin-left"
+                          className="w-full h-full bg-brand-maroon origin-left"
                           style={{ transform: `scaleX(${inlineProgressPercentage / 100})` }}
                         />
                       </div>
@@ -562,7 +562,7 @@ export default function App() {
                               id="quote-section-heading"
                               ref={inlineStepHeadingRef}
                               tabIndex={-1}
-                              className="font-display text-[26px] sm:text-[32px] leading-[1.18] font-normal text-[#2B2724] focus:outline-none focus-visible:outline-2 focus-visible:outline-[#99193A]"
+                              className="font-display text-[26px] sm:text-[32px] leading-[1.18] font-normal text-[#2B2724] focus:outline-none focus-visible:outline-2 focus-visible:outline-brand-maroon"
                             >
                               What is the roof type?
                             </h2>
@@ -620,7 +620,7 @@ export default function App() {
                               id="quote-section-heading"
                               ref={inlineStepHeadingRef}
                               tabIndex={-1}
-                              className="font-display text-[26px] sm:text-[32px] leading-[1.18] font-normal text-[#2B2724] focus:outline-none focus-visible:outline-2 focus-visible:outline-[#99193A]"
+                              className="font-display text-[26px] sm:text-[32px] leading-[1.18] font-normal text-[#2B2724] focus:outline-none focus-visible:outline-2 focus-visible:outline-brand-maroon"
                             >
                               Which roofing material are you considering?
                             </h2>
@@ -678,7 +678,7 @@ export default function App() {
                               id="quote-section-heading"
                               ref={inlineStepHeadingRef}
                               tabIndex={-1}
-                              className="font-display text-[26px] sm:text-[32px] leading-[1.18] font-normal text-[#2B2724] focus:outline-none focus-visible:outline-2 focus-visible:outline-[#99193A]"
+                              className="font-display text-[26px] sm:text-[32px] leading-[1.18] font-normal text-[#2B2724] focus:outline-none focus-visible:outline-2 focus-visible:outline-brand-maroon"
                             >
                               Approximate roof area in sq ft
                             </h2>
@@ -738,7 +738,7 @@ export default function App() {
                             </div>
 
                             {inlineError && (
-                              <p role="alert" className="text-[14px] font-medium text-[#99193A]">
+                              <p role="alert" className="text-[14px] font-medium text-brand-maroon">
                                 {inlineError}
                               </p>
                             )}
@@ -747,7 +747,7 @@ export default function App() {
                           <div className="pt-2">
                             <button
                               type="submit"
-                              className="w-full min-h-[52px] inline-flex items-center justify-center px-6 py-3.5 bg-[#99193A] hover:bg-[#7D142F] text-[#FFFFFF] text-[15px] font-semibold leading-none rounded-[16px] shadow-[0_8px_32px_rgba(43,39,36,0.10)] transition-colors duration-300 ease-out cursor-pointer"
+                              className="w-full min-h-[52px] inline-flex items-center justify-center px-6 py-3.5 bg-brand-maroon hover:bg-brand-maroon-dark text-[#FFFFFF] text-[15px] font-semibold leading-none rounded-[16px] shadow-[0_8px_32px_rgba(43,39,36,0.10)] transition-colors duration-300 ease-out cursor-pointer"
                             >
                               Continue
                             </button>
@@ -765,7 +765,7 @@ export default function App() {
                               id="quote-section-heading"
                               ref={inlineStepHeadingRef}
                               tabIndex={-1}
-                              className="font-display text-[26px] sm:text-[32px] leading-[1.18] font-normal text-[#2B2724] focus:outline-none focus-visible:outline-2 focus-visible:outline-[#99193A]"
+                              className="font-display text-[26px] sm:text-[32px] leading-[1.18] font-normal text-[#2B2724] focus:outline-none focus-visible:outline-2 focus-visible:outline-brand-maroon"
                             >
                               What is the 6-digit property pincode?
                             </h2>
@@ -799,7 +799,7 @@ export default function App() {
                               <p
                                 id="inline-pincode-error-msg"
                                 role="alert"
-                                className="text-[14px] font-medium text-[#99193A]"
+                                className="text-[14px] font-medium text-brand-maroon"
                               >
                                 {inlineError}
                               </p>
@@ -809,7 +809,7 @@ export default function App() {
                           <div className="pt-2">
                             <button
                               type="submit"
-                              className="w-full min-h-[52px] inline-flex items-center justify-center px-6 py-3.5 bg-[#99193A] hover:bg-[#7D142F] text-[#FFFFFF] text-[15px] font-semibold leading-none rounded-[16px] shadow-[0_8px_32px_rgba(43,39,36,0.10)] transition-colors duration-300 ease-out cursor-pointer"
+                              className="w-full min-h-[52px] inline-flex items-center justify-center px-6 py-3.5 bg-brand-maroon hover:bg-brand-maroon-dark text-[#FFFFFF] text-[15px] font-semibold leading-none rounded-[16px] shadow-[0_8px_32px_rgba(43,39,36,0.10)] transition-colors duration-300 ease-out cursor-pointer"
                             >
                               Continue
                             </button>
@@ -827,7 +827,7 @@ export default function App() {
                               id="quote-section-heading"
                               ref={inlineStepHeadingRef}
                               tabIndex={-1}
-                              className="font-display text-[26px] sm:text-[32px] leading-[1.18] font-normal text-[#2B2724] focus:outline-none focus-visible:outline-2 focus-visible:outline-[#99193A]"
+                              className="font-display text-[26px] sm:text-[32px] leading-[1.18] font-normal text-[#2B2724] focus:outline-none focus-visible:outline-2 focus-visible:outline-brand-maroon"
                             >
                               What is your name?
                             </h2>
@@ -857,7 +857,7 @@ export default function App() {
                               className="w-full min-h-[52px] px-4 py-3 rounded-[16px] border border-[#C8BFB0] bg-[#FFFFFF]/80 text-[16px] text-[#2B2724] placeholder:text-[#57504B]/60 transition-colors duration-300 ease-out"
                             />
                             {inlineError && (
-                              <p role="alert" className="text-[14px] font-medium text-[#99193A]">
+                              <p role="alert" className="text-[14px] font-medium text-brand-maroon">
                                 {inlineError}
                               </p>
                             )}
@@ -866,7 +866,7 @@ export default function App() {
                           <div className="pt-2">
                             <button
                               type="submit"
-                              className="w-full min-h-[52px] inline-flex items-center justify-center px-6 py-3.5 bg-[#99193A] hover:bg-[#7D142F] text-[#FFFFFF] text-[15px] font-semibold leading-none rounded-[16px] shadow-[0_8px_32px_rgba(43,39,36,0.10)] transition-colors duration-300 ease-out cursor-pointer"
+                              className="w-full min-h-[52px] inline-flex items-center justify-center px-6 py-3.5 bg-brand-maroon hover:bg-brand-maroon-dark text-[#FFFFFF] text-[15px] font-semibold leading-none rounded-[16px] shadow-[0_8px_32px_rgba(43,39,36,0.10)] transition-colors duration-300 ease-out cursor-pointer"
                             >
                               Review Quote Request
                             </button>
@@ -884,7 +884,7 @@ export default function App() {
                               id="quote-section-heading"
                               ref={inlineStepHeadingRef}
                               tabIndex={-1}
-                              className="font-display text-[24px] sm:text-[28px] leading-[1.18] font-normal text-[#2B2724] focus:outline-none focus-visible:outline-2 focus-visible:outline-[#99193A]"
+                              className="font-display text-[24px] sm:text-[28px] leading-[1.18] font-normal text-[#2B2724] focus:outline-none focus-visible:outline-2 focus-visible:outline-brand-maroon"
                             >
                               Review your details
                             </h2>
@@ -912,7 +912,7 @@ export default function App() {
                                 <button
                                   type="button"
                                   onClick={() => goToInlineStep(row.targetStep, 'back')}
-                                  className="inline-flex items-center justify-center min-h-[40px] min-w-[56px] px-3.5 rounded-full text-[13px] font-semibold text-[#99193A] hover:text-[#7D142F] no-underline hover:underline decoration-[#99193A] underline-offset-4 cursor-pointer"
+                                  className="inline-flex items-center justify-center min-h-[40px] min-w-[56px] px-3.5 rounded-full text-[13px] font-semibold text-brand-maroon hover:text-brand-maroon-dark no-underline hover:underline decoration-brand-maroon underline-offset-4 cursor-pointer"
                                 >
                                   Edit
                                 </button>
@@ -939,7 +939,7 @@ export default function App() {
                                 }
                                 handleOpenPrivacy();
                               }}
-                              className="text-[#99193A] hover:text-[#7D142F] font-semibold no-underline hover:underline decoration-[#99193A] underline-offset-4 cursor-pointer"
+                              className="text-brand-maroon hover:text-brand-maroon-dark font-semibold no-underline hover:underline decoration-brand-maroon underline-offset-4 cursor-pointer"
                             >
                               See our Privacy page.
                             </button>
@@ -950,7 +950,7 @@ export default function App() {
                               href={inlineWhatsappUrl}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="w-full min-h-[52px] px-6 py-3.5 bg-[#99193A] hover:bg-[#7D142F] text-[#FFFFFF] text-[16px] font-semibold leading-none rounded-[16px] shadow-[0_8px_32px_rgba(43,39,36,0.10)] transition-colors duration-300 ease-out flex items-center justify-center text-center"
+                              className="w-full min-h-[52px] px-6 py-3.5 bg-brand-maroon hover:bg-brand-maroon-dark text-[#FFFFFF] text-[16px] font-semibold leading-none rounded-[16px] shadow-[0_8px_32px_rgba(43,39,36,0.10)] transition-colors duration-300 ease-out flex items-center justify-center text-center"
                             >
                               Send on WhatsApp
                             </a>

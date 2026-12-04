@@ -52,7 +52,7 @@ export const PrivacySection: React.FC<PrivacySectionProps> = ({ isOpen, onClose 
           <button
             type="button"
             onClick={onClose}
-            className="self-start sm:self-auto min-h-[44px] px-4 py-2 rounded-[4px] border border-[#C8BFB0] bg-[#FFFFFF] text-[13px] font-medium text-[#2B2724] hover:border-[#99193A] cursor-pointer"
+            className="self-start sm:self-auto min-h-[44px] px-4 py-2 rounded-[4px] border border-[#C8BFB0] bg-[#FFFFFF] text-[13px] font-medium text-[#2B2724] hover:border-brand-maroon cursor-pointer"
           >
             Close
           </button>
@@ -105,7 +105,7 @@ export const PrivacySection: React.FC<PrivacySectionProps> = ({ isOpen, onClose 
                 WhatsApp or by phone at any time. Simply call or WhatsApp us on{' '}
                 <a
                   href={`tel:${PHONE_E164}`}
-                  className="font-semibold text-[#99193A] underline underline-offset-4 tabular-nums"
+                  className="font-semibold text-brand-maroon underline underline-offset-4 tabular-nums"
                 >
                   {PHONE_DISPLAY}
                 </a>
@@ -122,7 +122,7 @@ export const PrivacySection: React.FC<PrivacySectionProps> = ({ isOpen, onClose 
               </p>
               <p>
                 <strong>Privacy Contact Email:</strong>{' '}
-                <a href={EMAIL_HREF} className="text-[#99193A] font-semibold underline underline-offset-4">
+                <a href={EMAIL_HREF} className="text-brand-maroon font-semibold underline underline-offset-4">
                   {EMAIL_ADDRESS}
                 </a>
               </p>
@@ -131,7 +131,7 @@ export const PrivacySection: React.FC<PrivacySectionProps> = ({ isOpen, onClose 
               </p>
               <p>
                 <strong>Telephone / WhatsApp:</strong>{' '}
-                <a href={`tel:${PHONE_E164}`} className="text-[#99193A] font-semibold tabular-nums">
+                <a href={`tel:${PHONE_E164}`} className="text-brand-maroon font-semibold tabular-nums">
                   {PHONE_DISPLAY}
                 </a>
               </p>

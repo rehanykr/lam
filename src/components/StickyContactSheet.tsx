@@ -34,7 +34,7 @@ export const StickyContactSheet: React.FC<StickyContactSheetProps> = ({
   const mainButtonRef = useRef<HTMLButtonElement>(null);
   // Liquid Glass (maroon-tinted) on the main button and both options
   useLiquidGlass([
-    [mainButtonRef, { id: 'lg-contact-main', scale: -30 }],
+    [mainButtonRef, { id: 'lg-contact-main', scale: -24 }],
     [callLinkRef, { id: 'lg-contact-call', scale: -24 }],
     [whatsappLinkRef, { id: 'lg-contact-whatsapp', scale: -24 }],
   ]);
@@ -244,7 +244,7 @@ export const StickyContactSheet: React.FC<StickyContactSheetProps> = ({
         </div>
       </div>
 
-      {/* Main Floating Pill Button (never remounts; solid flat #99193A style, 160x52) */}
+      {/* Main Floating Pill Button (never remounts; solid flat --brand-maroon style, 160x52) */}
       <button
         ref={mainButtonRef}
         type="button"

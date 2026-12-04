@@ -161,7 +161,7 @@ const GalleryTabBar: React.FC<GalleryTabBarProps> = React.memo(
           aria-controls="panel-gallery-items"
           tabIndex={0}
           onClick={() => triggerTabSwitch('sloped', false)}
-          className="our-work-tab-btn our-work-tab-btn--active focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#99193A]"
+          className="our-work-tab-btn our-work-tab-btn--active focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-maroon"
         >
           Sloped Roofs
         </button>
@@ -175,7 +175,7 @@ const GalleryTabBar: React.FC<GalleryTabBarProps> = React.memo(
           aria-controls="panel-gallery-items"
           tabIndex={-1}
           onClick={() => triggerTabSwitch('flat', false)}
-          className="our-work-tab-btn our-work-tab-btn--inactive focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#99193A]"
+          className="our-work-tab-btn our-work-tab-btn--inactive focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-maroon"
         >
           Flat Roofs
         </button>
@@ -435,7 +435,7 @@ const OurWorkTabSlideshow: React.FC<OurWorkTabSlideshowProps> = React.memo(
                   onClick={(e) => selectSlide(index, e)}
                   aria-label={`Show ${slide.alt}`}
                   aria-current={isFirst ? 'true' : undefined}
-                  className="py-2 px-0 bg-transparent border-0 cursor-pointer flex items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#99193A]"
+                  className="py-2 px-0 bg-transparent border-0 cursor-pointer flex items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-maroon"
                 >
                   <span
                     ref={(el) => {
@@ -581,7 +581,7 @@ export const GallerySection: React.FC = () => {
         {/* Static Editorial Header + Centred Never-Remounting Segmented Tab Bar */}
         <div className="flex flex-col items-center text-center gap-8 pb-10 border-b border-[#D9D2C5]">
           <div data-reveal className="gallery-header-reveal w-full flex flex-col items-start text-left">
-            <span className="block text-[12px] uppercase tracking-[0.16em] font-semibold text-[#99193A] tabular-nums mb-3">
+            <span className="block text-[12px] uppercase tracking-[0.16em] font-semibold text-brand-maroon tabular-nums mb-3">
               Our Work
             </span>
             <h2

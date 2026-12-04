@@ -406,7 +406,7 @@ const ServicePhotoSlideshow: React.FC<ServicePhotoSlideshowProps> = React.memo(
           )}
         </div>
 
-        {/* Below each photo: four thin lines (2px high, 20px wide, gap 6px), maroon #99193A at 30% with active at 100% */}
+        {/* Below each photo: four thin lines (2px high, 20px wide, gap 6px), maroon --brand-maroon at 30% with active at 100% */}
         <div
           role="group"
           data-slideshow-ignore-tap="true"
@@ -427,7 +427,7 @@ const ServicePhotoSlideshow: React.FC<ServicePhotoSlideshowProps> = React.memo(
                 onClick={(e) => selectSlide(index, e)}
                 aria-label={`Show ${slide.alt}`}
                 aria-current={isFirst ? 'true' : undefined}
-                className="py-2 px-0 bg-transparent border-0 cursor-pointer flex items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#99193A]"
+                className="py-2 px-0 bg-transparent border-0 cursor-pointer flex items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-maroon"
               >
                 <span
                   ref={(el) => {
@@ -466,7 +466,7 @@ export const ServicesSection: React.FC = () => {
       <div className="max-w-[1200px] mx-auto px-[20px] sm:px-6 lg:px-8">
         {/* Section Header */}
         <div data-reveal className="w-full flex flex-col items-start text-left pb-12 sm:pb-16">
-          <span className="block font-body text-[12px] uppercase tracking-[0.14em] font-semibold text-[#99193A] mb-3">
+          <span className="block font-body text-[12px] uppercase tracking-[0.14em] font-semibold text-brand-maroon mb-3">
             SERVICES
           </span>
           <h2
@@ -509,7 +509,7 @@ export const ServicesSection: React.FC = () => {
                         aria-hidden="true"
                         size={28}
                         strokeWidth={1.5}
-                        className="text-[#99193A] mb-4 block shrink-0"
+                        className="text-brand-maroon mb-4 block shrink-0"
                       />
                     );
                   })()}
@@ -518,7 +518,7 @@ export const ServicesSection: React.FC = () => {
                     <h3 className="font-display text-[28px] sm:text-[34px] leading-[1.16] font-normal text-[#2B2724] mb-1.5">
                       {service.title}
                     </h3>
-                    <p className="font-body text-[13px] leading-[1.4] font-semibold text-[#99193A] m-0">
+                    <p className="font-body text-[13px] leading-[1.4] font-semibold text-brand-maroon m-0">
                       {service.subLabel}
                     </p>
                   </div>

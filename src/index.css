@@ -1,5 +1,11 @@
 @import "tailwindcss";
 
+/* Tailwind colour utilities (bg-brand-maroon, text-brand-maroon, ...) read the CSS tokens */
+@theme inline {
+  --color-brand-maroon: var(--brand-maroon);
+  --color-brand-maroon-dark: var(--brand-maroon-dark);
+}
+
 /* All motion (transforms and opacity) is GSAP: see src/animation/gsap.ts.
    CSS keeps only colour transitions (hover/active colours, header background). */
 
@@ -8,8 +14,15 @@
   --warm-stone: #D9D2C5;
   --warm-stone-subtle: #EFECE6;
   --warm-stone-border: #CEC5B5;
-  --maroon: #99193A;
-  --maroon-hover: #7D142F;
+  /* Brand maroon: sampled from the logo (public/images/lamdec-logo.png, solid fill #99193A).
+     Every maroon on the site comes from this one token. */
+  --brand-maroon: #99193A;
+  /* Hover / pressed (≈ var(--brand-maroon-dark)) */
+  --brand-maroon-dark: color-mix(in srgb, var(--brand-maroon) 82%, #000);
+  /* Hero squeeze backdrop, darker than the buttons (≈ var(--brand-maroon-deep)) */
+  --brand-maroon-deep: color-mix(in srgb, var(--brand-maroon) 60%, #000);
+  /* Near-black maroon for tinted shadows (≈ #20050C) */
+  --brand-maroon-shadow: color-mix(in srgb, var(--brand-maroon) 21%, #000);
   --text-main: #2B2724;
   --text-muted: #57504B;
   --font-display: 'Fraunces', Georgia, serif;
@@ -26,7 +39,7 @@
 }
 
 html {
-  background-color: #99193A;
+  background-color: var(--brand-maroon);
   padding-top: env(safe-area-inset-top);
   color: var(--text-main);
   font-family: var(--font-body);
@@ -53,21 +66,21 @@ body {
   font-family: var(--font-body);
 }
 
-/* Hero single-layer gradient: anchored to --hero-fade-start (paragraph 2nd line / midpoint) down to solid #99193A at hero bottom */
+/* Hero single-layer gradient: anchored to --hero-fade-start (paragraph 2nd line / midpoint) down to solid --brand-maroon at hero bottom */
 .hero-maroon-fade {
   background:
     linear-gradient(
       to bottom,
-      rgb(153 25 58 / 0) var(--hero-fade-start, 28%),
-      rgb(153 25 58 / 0.06) calc(var(--hero-fade-start, 28%) + (100% - var(--hero-fade-start, 28%)) * 0.05),
-      rgb(153 25 58 / 0.14) calc(var(--hero-fade-start, 28%) + (100% - var(--hero-fade-start, 28%)) * 0.13),
-      rgb(153 25 58 / 0.28) calc(var(--hero-fade-start, 28%) + (100% - var(--hero-fade-start, 28%)) * 0.24),
-      rgb(153 25 58 / 0.5) calc(var(--hero-fade-start, 28%) + (100% - var(--hero-fade-start, 28%)) * 0.38),
-      rgb(153 25 58 / 0.74) calc(var(--hero-fade-start, 28%) + (100% - var(--hero-fade-start, 28%)) * 0.54),
-      rgb(153 25 58 / 0.9) calc(var(--hero-fade-start, 28%) + (100% - var(--hero-fade-start, 28%)) * 0.7),
-      rgb(153 25 58 / 0.98) calc(var(--hero-fade-start, 28%) + (100% - var(--hero-fade-start, 28%)) * 0.85),
-      #99193A calc(var(--hero-fade-start, 28%) + (100% - var(--hero-fade-start, 28%)) * 0.94),
-      #99193A 100%
+      color-mix(in srgb, var(--brand-maroon) 0%, transparent) var(--hero-fade-start, 28%),
+      color-mix(in srgb, var(--brand-maroon) 6%, transparent) calc(var(--hero-fade-start, 28%) + (100% - var(--hero-fade-start, 28%)) * 0.05),
+      color-mix(in srgb, var(--brand-maroon) 14%, transparent) calc(var(--hero-fade-start, 28%) + (100% - var(--hero-fade-start, 28%)) * 0.13),
+      color-mix(in srgb, var(--brand-maroon) 28%, transparent) calc(var(--hero-fade-start, 28%) + (100% - var(--hero-fade-start, 28%)) * 0.24),
+      color-mix(in srgb, var(--brand-maroon) 50%, transparent) calc(var(--hero-fade-start, 28%) + (100% - var(--hero-fade-start, 28%)) * 0.38),
+      color-mix(in srgb, var(--brand-maroon) 74%, transparent) calc(var(--hero-fade-start, 28%) + (100% - var(--hero-fade-start, 28%)) * 0.54),
+      color-mix(in srgb, var(--brand-maroon) 90%, transparent) calc(var(--hero-fade-start, 28%) + (100% - var(--hero-fade-start, 28%)) * 0.7),
+      color-mix(in srgb, var(--brand-maroon) 98%, transparent) calc(var(--hero-fade-start, 28%) + (100% - var(--hero-fade-start, 28%)) * 0.85),
+      var(--brand-maroon) calc(var(--hero-fade-start, 28%) + (100% - var(--hero-fade-start, 28%)) * 0.94),
+      var(--brand-maroon) 100%
     ),
     #F8F6F2;
 }
@@ -84,7 +97,7 @@ input:focus-visible,
 select:focus-visible,
 textarea:focus-visible,
 [role="tab"]:focus-visible {
-  outline: 2px solid var(--maroon);
+  outline: 2px solid var(--brand-maroon);
   outline-offset: 3px;
 }
 
@@ -94,7 +107,7 @@ textarea:focus-visible,
   top: -200px;
   left: 20px;
   z-index: 100;
-  background-color: #99193A;
+  background-color: var(--brand-maroon);
   color: #FFFFFF;
   height: 44px;
   padding: 0 20px;
@@ -148,14 +161,14 @@ textarea:focus-visible,
   height: 52px;
   min-height: 52px;
   padding: 0 20px;
-  /* Same surface as the floating menu bar (.header-liquid-glass) */
-  border-radius: 28px;
-  border: 1px solid rgba(255, 255, 255, 0.55);
-  background-color: rgba(255, 255, 255, 0.85);
+  /* Brand maroon, same as its Call / WhatsApp options */
+  border-radius: 999px;
+  border: 2px solid #FFFFFF;
+  background-color: var(--brand-maroon);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.7),
-    0 8px 32px rgba(43, 39, 36, 0.10);
-  color: #2B2724;
+    0 10px 28px rgba(24, 20, 18, 0.28),
+    0 2px 8px rgba(24, 20, 18, 0.16);
+  color: #FFFFFF;
   font-family: var(--font-body);
   font-size: 15px;
   font-weight: 600;
@@ -174,16 +187,16 @@ textarea:focus-visible,
    after a tap, which left the button a different maroon from the options. */
 @media (hover: hover) and (pointer: fine) {
   .sticky-contact-main-btn:hover {
-    background-color: rgba(255, 255, 255, 0.92);
+    background-color: var(--brand-maroon-dark);
   }
 
   .sticky-contact-main-btn:active {
-    background-color: rgba(255, 255, 255, 0.98);
+    background-color: color-mix(in srgb, var(--brand-maroon) 68%, #000);
   }
 }
 
 .sticky-contact-main-btn:focus-visible {
-  outline: 2px solid #99193A;
+  outline: 2px solid #FFFFFF;
   outline-offset: 3px;
 }
 
@@ -197,7 +210,7 @@ textarea:focus-visible,
   transform: translateY(20px) scale(0.85);
 }
 
-/* Popup option anchor pill: solid flat #99193A style, 2px white border, neutral shadow, 160x52 size */
+/* Popup option anchor pill: solid flat --brand-maroon style, 2px white border, neutral shadow, 160x52 size */
 .sticky-contact-option-link {
   position: relative;
   width: 160px;
@@ -208,7 +221,7 @@ textarea:focus-visible,
   padding: 0 20px;
   border-radius: 999px;
   border: 2px solid #FFFFFF;
-  background-color: #99193A;
+  background-color: var(--brand-maroon);
   box-shadow:
     0 10px 28px rgba(24, 20, 18, 0.28),
     0 2px 8px rgba(24, 20, 18, 0.16);
@@ -230,11 +243,11 @@ textarea:focus-visible,
 
 @media (hover: hover) and (pointer: fine) {
   .sticky-contact-option-link:hover {
-    background-color: #7D142F;
+    background-color: var(--brand-maroon-dark);
   }
 
   .sticky-contact-option-link:active {
-    background-color: #681027;
+    background-color: color-mix(in srgb, var(--brand-maroon) 68%, #000);
   }
 }
 
@@ -299,7 +312,7 @@ textarea:focus-visible,
   left: 0;
   z-index: 1;
   pointer-events: none;
-  background-color: #99193A;
+  background-color: var(--brand-maroon);
   border-radius: 999px;
   box-shadow: 0 4px 16px rgba(43, 39, 36, 0.10);
   /* Position: GSAP transform x (src/animation/tabs.ts movePill) */
@@ -423,30 +436,30 @@ textarea:focus-visible,
 
 @media (hover: hover) and (pointer: fine) {
   .wizard-hover-ready .glass-wizard-option:hover {
-    border-color: var(--maroon);
-    color: var(--maroon);
+    border-color: var(--brand-maroon);
+    color: var(--brand-maroon);
   }
 }
 
 .glass-wizard-option:focus-visible {
-  border-color: var(--maroon);
-  color: var(--maroon);
-  outline: 2px solid var(--maroon);
+  border-color: var(--brand-maroon);
+  color: var(--brand-maroon);
+  outline: 2px solid var(--brand-maroon);
   outline-offset: 3px;
 }
 
 .glass-wizard-option.glass-wizard-option--selected,
 .glass-wizard-option.glass-wizard-option--selected:focus-visible {
-  border-color: #99193A;
-  background-color: #99193A;
+  border-color: var(--brand-maroon);
+  background-color: var(--brand-maroon);
   background-image: none;
   color: #FFFFFF;
 }
 
 @media (hover: hover) and (pointer: fine) {
   .wizard-hover-ready .glass-wizard-option.glass-wizard-option--selected:hover {
-    border-color: #99193A;
-    background-color: #99193A;
+    border-color: var(--brand-maroon);
+    background-color: var(--brand-maroon);
     background-image: none;
     color: #FFFFFF;
   }
@@ -465,7 +478,7 @@ textarea:focus-visible,
   }
 }
 
-/* 5. Footer Privacy Dropdown Glass Panel (over maroon #99193A) */
+/* 5. Footer Privacy Dropdown Glass Panel (over --brand-maroon) */
 .glass-footer-privacy {
   background-color: rgba(255, 255, 255, 0.10);
   border: 1px solid rgba(255, 255, 255, 0.2);
@@ -567,23 +580,23 @@ textarea:focus-visible,
 
   .glass-wizard-option.glass-wizard-option--selected,
   .glass-wizard-option.glass-wizard-option--selected:focus-visible {
-    background-color: #99193A;
+    background-color: var(--brand-maroon);
     background-image: none;
-    border-color: #99193A;
+    border-color: var(--brand-maroon);
     color: #FFFFFF;
   }
 
   @media (hover: hover) and (pointer: fine) {
     .wizard-hover-ready .glass-wizard-option.glass-wizard-option--selected:hover {
-      background-color: #99193A;
+      background-color: var(--brand-maroon);
       background-image: none;
-      border-color: #99193A;
+      border-color: var(--brand-maroon);
       color: #FFFFFF;
     }
   }
 
   .glass-footer-privacy {
-    background-color: #7D142F;
+    background-color: var(--brand-maroon-dark);
     border: 1px solid rgba(255, 255, 255, 0.35);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
@@ -625,8 +638,8 @@ section[id],
   background-clip: padding-box;
   box-sizing: border-box;
   box-shadow:
-    0 24px 56px -12px rgba(32, 10, 18, 0.42),
-    0 10px 24px -6px rgba(32, 10, 18, 0.24);
+    0 24px 56px -12px color-mix(in srgb, var(--brand-maroon-shadow) 42%, transparent),
+    0 10px 24px -6px color-mix(in srgb, var(--brand-maroon-shadow) 24%, transparent);
   overflow: hidden;
   isolation: isolate;
   background-color: #4E4740;
@@ -639,7 +652,7 @@ section[id],
 }
 
 .hero-slideshow-panel:focus-visible {
-  outline: 2px solid var(--maroon);
+  outline: 2px solid var(--brand-maroon);
   outline-offset: 4px;
 }
 
@@ -811,7 +824,7 @@ section[id],
 }
 
 /* Service indicator lines below each photo:
- * 2px high, 20px wide, gap 6px, stone #D9D2C5 inactive with active maroon #99193A, no blur
+ * 2px high, 20px wide, gap 6px, stone #D9D2C5 inactive with active --brand-maroon, no blur
  */
 .service-indicator-line {
   display: block;
@@ -821,7 +834,7 @@ section[id],
 }
 
 .service-indicator-line.service-indicator-line--active {
-  background-color: #99193A;
+  background-color: var(--brand-maroon);
   width: 32px;
 }
 
@@ -850,7 +863,7 @@ section[id],
 }
 
 .our-work-slideshow-panel:focus-visible {
-  outline: 2px solid var(--maroon);
+  outline: 2px solid var(--brand-maroon);
   outline-offset: 4px;
 }
 
@@ -894,7 +907,7 @@ section[id],
 }
 
 .material-pattern-slideshow-slot:focus-visible {
-  outline: 2px solid var(--maroon);
+  outline: 2px solid var(--brand-maroon);
   outline-offset: 4px;
 }
 
@@ -972,7 +985,7 @@ section[id],
 .squeeze-scope[data-squeeze='on'] .squeeze-pin {
   z-index: 0;
   /* Backdrop revealed around the hero as it scales down */
-  background-color: #5C0E23;
+  background-color: var(--brand-maroon-deep);
 }
 
 .squeeze-scope[data-squeeze='on'] .squeeze-inner {
@@ -985,7 +998,7 @@ section[id],
   z-index: 5;
   border-top-left-radius: 24px;
   border-top-right-radius: 24px;
-  box-shadow: 0 -18px 40px -14px rgba(32, 10, 18, 0.35);
+  box-shadow: 0 -18px 40px -14px color-mix(in srgb, var(--brand-maroon-shadow) 35%, transparent);
 }
 
 /* ------------------------------------------------------------------
@@ -1021,18 +1034,6 @@ section[id],
     --hb-a: 0.78;
   }
 
-  /* Contact bar: the floating menu bar's glass (white 0.78, blur, rim, shadow) */
-  .sticky-contact-main-btn {
-    background-image: linear-gradient(0deg, rgba(217, 210, 197, 0.10), rgba(217, 210, 197, 0.10));
-    background-color: rgba(255, 255, 255, 0.78);
-    -webkit-backdrop-filter: blur(12px) var(--lg-url,) brightness(1.05) saturate(1.3);
-    backdrop-filter: blur(12px) var(--lg-url,) brightness(1.05) saturate(1.3);
-    box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.8),
-      inset 0 -1px 0 rgba(255, 255, 255, 0.25),
-      0 8px 32px rgba(43, 39, 36, 0.10);
-  }
-
   /* Edge refraction only once the bar is fully floating (Header.tsx sets this) */
   .header-liquid-glass[data-floating='true'] {
     --lg-hdr: var(--lg-url,);
@@ -1058,8 +1059,9 @@ section[id],
   .materials-segmented-pill,
   .our-work-segmented-pill,
   .locations-segmented-pill,
+  .sticky-contact-main-btn,
   .sticky-contact-option-link {
-    background-color: rgba(153, 25, 58, 0.9);
+    background-color: color-mix(in srgb, var(--brand-maroon) 90%, transparent);
     -webkit-backdrop-filter: blur(12px) var(--lg-url,) saturate(1.4);
     backdrop-filter: blur(12px) var(--lg-url,) saturate(1.4);
   }
@@ -1073,6 +1075,7 @@ section[id],
       0 4px 16px rgba(43, 39, 36, 0.10);
   }
 
+  .sticky-contact-main-btn,
   .sticky-contact-option-link {
     box-shadow:
       inset 0 1px 0 rgba(255, 255, 255, 0.35),
@@ -1082,20 +1085,14 @@ section[id],
   }
 
   @media (hover: hover) and (pointer: fine) {
-    .sticky-contact-main-btn:hover {
-      background-color: rgba(255, 255, 255, 0.9);
-    }
-
-    .sticky-contact-main-btn:active {
-      background-color: rgba(255, 255, 255, 0.96);
-    }
-
+    .sticky-contact-main-btn:hover,
     .sticky-contact-option-link:hover {
-      background-color: rgba(125, 20, 47, 0.92);
+      background-color: color-mix(in srgb, var(--brand-maroon-dark) 92%, transparent);
     }
 
+    .sticky-contact-main-btn:active,
     .sticky-contact-option-link:active {
-      background-color: rgba(104, 16, 39, 0.94);
+      background-color: color-mix(in srgb, color-mix(in srgb, var(--brand-maroon) 68%, #000) 94%, transparent);
     }
   }
 }
@@ -1114,16 +1111,9 @@ section[id],
   .materials-segmented-pill,
   .our-work-segmented-pill,
   .locations-segmented-pill,
+  .sticky-contact-main-btn,
   .sticky-contact-option-link {
-    background-color: #99193A;
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-  }
-
-  .sticky-contact-main-btn {
-    background-image: none;
-    background-color: #FFFFFF;
-    border: 1px solid #D9D2C5;
+    background-color: var(--brand-maroon);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }

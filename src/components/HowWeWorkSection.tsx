@@ -23,7 +23,7 @@ export const HowWeWorkSection: React.FC = () => {
     >
       <div className="max-w-[1200px] mx-auto px-[20px] sm:px-6 lg:px-8">
         <div data-reveal className="w-full flex flex-col items-start text-left pb-8 sm:pb-10 border-b border-[#D9D2C5]">
-          <span className="block text-[12px] uppercase tracking-[0.16em] font-semibold text-[#99193A] tabular-nums mb-3">
+          <span className="block text-[12px] uppercase tracking-[0.16em] font-semibold text-brand-maroon tabular-nums mb-3">
             How we work
           </span>
           <h2
@@ -48,7 +48,7 @@ export const HowWeWorkSection: React.FC = () => {
                       aria-hidden="true"
                       size={28}
                       strokeWidth={1.5}
-                      className="text-[#99193A] block shrink-0"
+                      className="text-brand-maroon block shrink-0"
                     />
                   );
                 })()}
