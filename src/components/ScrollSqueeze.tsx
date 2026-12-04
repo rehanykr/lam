@@ -1,25 +1,26 @@
 import React, { useLayoutEffect, useRef } from 'react';
 
 /**
- * Hero "squeeze" scroll effect.
+ * Reusable "squeeze" scroll transition between two sections.
  *
- * Wraps the hero and the section that follows it. The hero is pinned with
- * `position: sticky` while the following section (a white card with rounded
- * top corners) scrolls up over it. As the card rises, the hero scales
- * 1 -> 0.92, gains rounded corners (0 -> 24px) and dims (opacity 1 -> 0.6).
+ * Wraps a section (`covered`) and the section that follows it (`children`).
+ * The covered section is pinned with `position: sticky` while the following
+ * section (a card with rounded top corners) scrolls up over it. As the card
+ * rises, the covered section scales 1 -> 0.92, gains rounded corners
+ * (0 -> 24px) and dims (opacity 1 -> 0.6).
  *
  * - Modern browsers: pure CSS scroll-driven animation (see index.css,
- *   `.hero-squeeze-*`), driven by a named view timeline on the card.
+ *   `.squeeze-*`), driven by a named view timeline on the card.
  * - Others: a passive scroll listener + requestAnimationFrame that writes
  *   the same transform / opacity / clip-path values.
  * - prefers-reduced-motion: no pinning and no animation.
  *
- * JS is also used in both paths to set the sticky `top` (so a hero taller
+ * JS is also used in both paths to set the sticky `top` (so a section taller
  * than the viewport pins only once its bottom edge is visible) and the scroll
  * range of the effect.
  */
-export const HeroSqueeze: React.FC<{ hero: React.ReactNode; children: React.ReactNode }> = ({
-  hero,
+export const ScrollSqueeze: React.FC<{ covered: React.ReactNode; children: React.ReactNode }> = ({
+  covered,
   children,
 }) => {
   const scopeRef = useRef<HTMLDivElement>(null);
@@ -52,13 +53,13 @@ export const HeroSqueeze: React.FC<{ hero: React.ReactNode; children: React.Reac
     const updateLayout = () => {
       const vh = window.innerHeight || 1;
       const h = pin.offsetHeight;
-      pin.style.setProperty('--hero-squeeze-top', `${Math.min(0, vh - h)}px`);
+      pin.style.setProperty('--squeeze-top', `${Math.min(0, vh - h)}px`);
       const card = getCard();
       if (card) {
         const docTop = card.getBoundingClientRect().top + window.scrollY;
         travel = Math.max(1, Math.min(vh, docTop));
-        scope.style.setProperty('--hero-squeeze-start', `${vh - travel}px`);
-        scope.style.setProperty('--hero-squeeze-end', `${vh}px`);
+        scope.style.setProperty('--squeeze-start', `${vh - travel}px`);
+        scope.style.setProperty('--squeeze-end', `${vh}px`);
       }
     };
 
@@ -127,10 +128,10 @@ export const HeroSqueeze: React.FC<{ hero: React.ReactNode; children: React.Reac
   }, []);
 
   return (
-    <div ref={scopeRef} className="hero-squeeze-scope" data-squeeze="off">
-      <div ref={pinRef} className="hero-squeeze-pin">
-        <div ref={innerRef} className="hero-squeeze-inner">
-          {hero}
+    <div ref={scopeRef} className="squeeze-scope" data-squeeze="off">
+      <div ref={pinRef} className="squeeze-pin">
+        <div ref={innerRef} className="squeeze-inner">
+          {covered}
         </div>
       </div>
       {children}

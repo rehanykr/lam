@@ -1,9 +1,18 @@
 import React, { useEffect, useRef } from 'react';
+import { Warehouse, Grid3x3, Users, ClipboardCheck, type LucideIcon } from 'lucide-react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { HOW_WE_WORK_STEPS } from '../utils/quoteLogic';
 
 gsap.registerPlugin(ScrollTrigger);
+
+/** Line icons shown in place of the 01–04 step numbers */
+const STEP_ICONS: Record<string, LucideIcon> = {
+  'Sloped roofs': Warehouse,
+  'Flat roofs': Grid3x3,
+  'Our people': Users,
+  'Clear guidance on site': ClipboardCheck,
+};
 
 /**
  * SECTION 4: HOW WE WORK
@@ -63,7 +72,7 @@ export const HowWeWorkSection: React.FC = () => {
       <div className="max-w-[1200px] mx-auto px-[20px] sm:px-6 lg:px-8">
         <div className="w-full flex flex-col items-start text-left pb-8 sm:pb-10 border-b border-[#D9D2C5]">
           <span className="block text-[12px] uppercase tracking-[0.16em] font-semibold text-[#99193A] tabular-nums mb-3">
-            03 &middot; How we work
+            How we work
           </span>
           <h2
             id="how-we-work-heading"
@@ -80,9 +89,17 @@ export const HowWeWorkSection: React.FC = () => {
               className="how-step-item py-8 sm:py-10 last:pb-0 grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-12 items-baseline"
             >
               <div className="lg:col-span-2">
-                <span className="text-[13px] font-semibold uppercase tracking-[0.16em] text-[#99193A] tabular-nums">
-                  {step.number}
-                </span>
+                {(() => {
+                  const StepIcon = STEP_ICONS[step.title] ?? ClipboardCheck;
+                  return (
+                    <StepIcon
+                      aria-hidden="true"
+                      size={28}
+                      strokeWidth={1.5}
+                      className="text-[#99193A] block shrink-0"
+                    />
+                  );
+                })()}
               </div>
               <div className="lg:col-span-4">
                 <h3 className="font-display text-[24px] sm:text-[28px] leading-[1.2] font-normal text-[#2B2724]">

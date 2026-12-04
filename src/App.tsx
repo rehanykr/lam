@@ -9,7 +9,7 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { Header } from './components/Header';
 import { Hero } from './components/Hero';
-import { HeroSqueeze } from './components/HeroSqueeze';
+import { ScrollSqueeze } from './components/ScrollSqueeze';
 import { ServicesSection } from './components/ServicesSection';
 import { MaterialsSection } from './components/MaterialsSection';
 import { HowWeWorkSection } from './components/HowWeWorkSection';
@@ -397,8 +397,8 @@ export default function App() {
 
       <main id="main-content" className="flex-grow">
         {/* SECTION 1: HERO */}
-        <HeroSqueeze
-          hero={
+        <ScrollSqueeze
+          covered={
             <Hero
               onOpenQuote={handleOpenQuote}
               onOpenContactSheet={() => setContactSheetOpen(true)}
@@ -407,16 +407,16 @@ export default function App() {
         >
             {/* SECTION 2: SERVICES */}
             <ServicesSection />
-        </HeroSqueeze>
+        </ScrollSqueeze>
 
             {/* SECTION 3: MATERIALS */}
             <MaterialsSection />
 
-            {/* SECTION 4: HOW WE WORK */}
-            <HowWeWorkSection />
-
-            {/* SECTION 5: OUR WORK (GALLERY) */}
-            <GallerySection />
+            {/* SECTION 4 -> 5: OUR WORK slides up over HOW WE WORK */}
+            <ScrollSqueeze covered={<HowWeWorkSection />}>
+              {/* SECTION 5: OUR WORK (GALLERY) */}
+              <GallerySection />
+            </ScrollSqueeze>
 
             {/* SECTION 6: INLINE QUOTE WIZARD SECTION (05) */}
             <section
@@ -443,7 +443,7 @@ export default function App() {
                   <div className={`space-y-8 ${slideTransitionClass}`}>
                     <div className="space-y-3">
                       <span className="block text-[12px] uppercase tracking-[0.16em] font-semibold text-[#99193A] tabular-nums">
-                        05 &middot; GET YOUR QUOTE IN 1 MINUTE
+                        GET YOUR QUOTE IN 1 MINUTE
                       </span>
                       <h2
                         id="quote-section-heading"

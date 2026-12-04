@@ -1,4 +1,5 @@
 import React, { useLayoutEffect, useRef, useCallback } from 'react';
+import { Home, Layers, Droplets, ThermometerSun, type LucideIcon } from 'lucide-react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useRightwardSlideshow } from '../utils/useRightwardSlideshow';
@@ -188,6 +189,14 @@ export const CEILING_PANEL_SERVICE_SLIDES: ServiceSlideImage[] = [
     objectPositionClass: 'object-[center_30%]',
   },
 ];
+
+/** Line icons shown in place of the 01–04 service numbers */
+const SERVICE_ICONS: Record<string, LucideIcon> = {
+  '01': Home, // Roofing Shingles
+  '02': Layers, // Stone-Coated Roofing
+  '03': Droplets, // Rainwater Gutters
+  '04': ThermometerSun, // Heat-Insulating Ceiling Panels
+};
 
 export const SERVICES_LIST: ServiceItemData[] = [
   {
@@ -572,12 +581,18 @@ export const ServicesSection: React.FC = () => {
                     isPhotoLeftDesktop ? 'lg:order-2 lg:pl-4' : 'lg:order-1 lg:pr-4'
                   }`}
                 >
-                  <span
-                    data-testid={`service-number-${service.number}`}
-                    className="font-display text-[36px] sm:text-[44px] leading-[1] font-normal text-[#99193A] tabular-nums mb-4 block"
-                  >
-                    {service.number}
-                  </span>
+                  {(() => {
+                    const ServiceIcon = SERVICE_ICONS[service.number] ?? Home;
+                    return (
+                      <ServiceIcon
+                        data-testid={`service-icon-${service.number}`}
+                        aria-hidden="true"
+                        size={28}
+                        strokeWidth={1.5}
+                        className="text-[#99193A] mb-4 block shrink-0"
+                      />
+                    );
+                  })()}
 
                   <div className="mb-3">
                     <h3 className="font-display text-[28px] sm:text-[34px] leading-[1.16] font-normal text-[#2B2724] mb-1.5">

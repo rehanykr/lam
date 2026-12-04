@@ -626,7 +626,7 @@ export const GallerySection: React.FC = () => {
         <div className="flex flex-col items-center text-center gap-8 pb-10 border-b border-[#D9D2C5]">
           <div className="gallery-header-reveal w-full flex flex-col items-start text-left">
             <span className="block text-[12px] uppercase tracking-[0.16em] font-semibold text-[#99193A] tabular-nums mb-3">
-              04 &middot; Our Work
+              Our Work
             </span>
             <h2
               id="our-work-heading"
