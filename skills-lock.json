@@ -55,6 +55,14 @@
       "skillPath": "skills/gsap-utils/SKILL.md",
       "source": "greensock/gsap-skills",
       "sourceType": "github"
+    },
+    "liquid-glass": {
+      "commit": "567c013555a4a049cb675993da0ffab263de6c4b",
+      "computedHash": "0f3b9bf6d27d8e04a83172266c20d8e468c2e10adff9e0bfd821ad43b3898b85",
+      "installMode": "copy",
+      "skillPath": "skills/liquid-glass/SKILL.md",
+      "source": "Zettersten/skills",
+      "sourceType": "github"
     }
   },
   "version": 2
