@@ -31,7 +31,7 @@ const GalleryTabBar: React.FC<GalleryTabBarProps> = React.memo(
       [pillRef, { id: 'lg-our-work-pill', scale: -26 }],
     ]);
 
-    // Pill glides with GSAP (transform x, 0.45s power3.out) in step with the content
+    // Pill glides with GSAP (transform x, 0.3s power3.out)
     const updatePillPosition = useCallback((tab: GalleryTab, animate: boolean) => {
       const targetBtn = tab === 'sloped' ? slopedTabRef.current : flatTabRef.current;
       movePill(pillRef.current, targetBtn, animate);

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useLayoutEffect, useRef, useCallback } from 'react';
-import { gsap, ScrollTrigger, useGSAP } from '../animation/gsap';
+import { gsap, ScrollTrigger, useGSAP, DUR, EASE, EASE_IN } from '../animation/gsap';
 import { useLiquidGlass } from '../animation/liquidGlass';
 import { movePill } from '../animation/tabs';
 import {
@@ -45,7 +45,7 @@ const LocationsTabBar: React.FC<LocationsTabBarProps> = React.memo(
       [pillRef, { id: 'lg-locations-pill', scale: -26 }],
     ]);
 
-    // Pill glides with GSAP (transform x, 0.45s power3.out) in step with the content
+    // Pill glides with GSAP (transform x, 0.3s power3.out)
     const updatePillPosition = useCallback((tab: LocationTab, animate: boolean) => {
       const targetBtn = tab === 'malappuram' ? malappuramTabRef.current : nadapuramTabRef.current;
       movePill(pillRef.current, targetBtn, animate);
@@ -381,11 +381,11 @@ export const LocationsSection: React.FC = () => {
     gsap.killTweensOf(currentItems);
     gsap.killTweensOf(currentDividers);
 
-    // Old details fade out (opacity only, 0.15s, no vertical movement)
+    // Old details leave (opacity only, 0.15s power2.in, no vertical movement)
     gsap.to(currentItems, {
       opacity: 0,
-      duration: 0.15,
-      ease: 'power2.out',
+      duration: DUR.fast,
+      ease: EASE_IN,
       onComplete: () => {
         setDisplayedTab(nextTab);
       },
@@ -394,8 +394,8 @@ export const LocationsSection: React.FC = () => {
     return true;
   }), []);
 
-  // On tab switch: new office details slide in left-to-right (-24px to 0, 0.5s cubic-bezier(0.22, 1, 0.36, 1))
-  // staggered by 0.07s (office name, address, phone, Open in Google Maps button), while divider draws scaleX 0 -> 1
+  // On tab switch: new office details slide in left-to-right (-24px to 0, 0.3s power3.out)
+  // staggered by 0.05s (office name, address, phone, Open in Google Maps button), while divider draws scaleX 0 -> 1
   useLayoutEffect(() => {
     const detailsEl = detailsColRef.current;
     if (!detailsEl) return;
@@ -422,8 +422,8 @@ export const LocationsSection: React.FC = () => {
           { scaleX: 0 },
           {
             scaleX: 1,
-            duration: 0.5,
-            ease: 'power3.out',
+            duration: DUR.base,
+            ease: EASE,
             clearProps: 'transform',
           }
         );
@@ -435,9 +435,9 @@ export const LocationsSection: React.FC = () => {
         {
           opacity: 1,
           x: 0,
-          duration: 0.5,
-          stagger: 0.07,
-          ease: 'power3.out',
+          duration: DUR.base,
+          stagger: 0.05,
+          ease: EASE,
           clearProps: 'transform,opacity',
           onComplete: () => {
             isAnimatingRef.current = false;
@@ -617,8 +617,8 @@ export const LocationsSection: React.FC = () => {
                       onError={markMapLoaded}
                       className={`absolute inset-0 w-full h-full border-0 block motion-reduce:transition-none ${
                         isActiveMap
-                          ? '[transition:opacity_500ms_ease-out,visibility_0s_linear_0s] visible pointer-events-auto'
-                          : '[transition:opacity_500ms_ease-out,visibility_0s_linear_500ms] invisible pointer-events-none'
+                          ? '[transition:opacity_300ms_cubic-bezier(0.215,0.61,0.355,1),visibility_0s_linear_0s] visible pointer-events-auto'
+                          : '[transition:opacity_150ms_cubic-bezier(0.55,0.085,0.68,0.53),visibility_0s_linear_150ms] invisible pointer-events-none'
                       } ${
                         isActiveMap && isMapLoaded
                           ? 'opacity-100 z-[2]'

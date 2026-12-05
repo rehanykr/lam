@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { gsap, useGSAP, DUR, EASE, STAGGER, STEP_SHIFT, d, prefersReducedMotion } from '../animation/gsap';
+import { gsap, useGSAP, DUR, EASE, EASE_IN, STAGGER, STEP_SHIFT, d, prefersReducedMotion } from '../animation/gsap';
 import {
   QuoteFormData,
   PropertyType,
@@ -78,7 +78,8 @@ export const QuoteWizardModal: React.FC<QuoteWizardModalProps> = ({
 
   const requestClose = useCallback(
     contextSafe((afterClose?: () => void) => {
-      if (isAnimatingRef.current || isClosingRef.current) return;
+      // A close during the open animation takes over from wherever it is (never ignored)
+      if (isClosingRef.current) return;
 
       const scrimEl = scrimRef.current;
       const dialogEl = dialogRef.current;
@@ -107,8 +108,9 @@ export const QuoteWizardModal: React.FC<QuoteWizardModalProps> = ({
 
       const isMobile = window.innerWidth < 640;
       gsap.killTweensOf([scrimEl, dialogEl]);
+      gsap.killTweensOf(dialogEl.querySelectorAll('*'));
       gsap
-        .timeline({ defaults: { ease: EASE, duration: DUR.base }, onComplete: finish })
+        .timeline({ defaults: { ease: EASE_IN, duration: DUR.fast }, onComplete: finish })
         .to(scrimEl, { opacity: 0 }, 0)
         .to(dialogEl, { opacity: 0, y: isMobile ? 48 : 24 }, 0);
     }),

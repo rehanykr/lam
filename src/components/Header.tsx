@@ -46,29 +46,30 @@ export const Header: React.FC<HeaderProps> = ({
 
   const { contextSafe } = useGSAP({ scope: headerRootRef });
 
-  // Attached -> floating, one element: the bar itself morphs in place over the
-  // first 200px of scroll (one scrubbed timeline, scrub 0.4). At the top it spans
-  // the full width from the top edge, square and clear; it then insets, rounds and
-  // gains its glass (--hm drives background, blur, rim and shadow). Its padding
-  // grows by exactly the inset at the top, so the logo and Menu button sit where
-  // they always do and glide with it. After 200px it holds the floating size.
-  // Reduced motion keeps the floating bar throughout.
+  // Attached -> floating over the first 200px of scroll (one scrubbed timeline,
+  // scrub 0.4). The bar itself never changes layout: the logo and Menu button stay
+  // exactly where they are. Only its glass layer moves, transform + opacity only:
+  // at the top it is scaled up to the full-width strip from the screen's top edge
+  // (and transparent, as before); it then shrinks to the pill while fading in.
+  // After 200px it holds the floating bar. Reduced motion keeps the floating bar.
+  const glassLayerRef = useRef<HTMLSpanElement>(null);
   useGSAP(
     () => {
       const header = headerRootRef.current;
       const bar = headerBarRef.current;
-      if (!header || !bar) return;
+      const glass = glassLayerRef.current;
+      if (!header || !bar || !glass) return;
 
       const mm = gsap.matchMedia();
       mm.add(MQ.motion, () => {
         const desktop = () => window.innerWidth >= 1024;
         const inset = () => (desktop() ? 20 : 12);
-        const pad = () => (desktop() ? 20 : 16);
-        const height = () => (desktop() ? 60 : 56);
         const safeTop = () => parseFloat(getComputedStyle(header).paddingTop) || 0;
         const fullW = () => document.documentElement.clientWidth;
-        // Extra side padding at the top so the content keeps its floating position
-        const sidePad = () => pad() + (fullW() - Math.min(1200, fullW() - 2 * inset())) / 2;
+        // Full width at the top, and tall enough to reach the screen's top edge
+        // (origin: bottom centre, which is where the strip and the pill line up)
+        const fromScaleX = () => fullW() / Math.max(1, bar.offsetWidth);
+        const fromScaleY = () => (bar.offsetHeight + inset() + safeTop()) / Math.max(1, bar.offsetHeight);
 
         const setFloating = (on: boolean) => {
           if ((bar.dataset.floating === 'true') !== on) bar.dataset.floating = on ? 'true' : 'false';
@@ -93,32 +94,9 @@ export const Header: React.FC<HeaderProps> = ({
           onUpdate: () => setFloating(tl.progress() > 0.999),
         });
         tl.fromTo(
-          header,
-          { top: 0, left: 0, right: 0 },
-          { top: inset, left: inset, right: inset },
-          0
-        ).fromTo(
-          bar,
-          {
-            maxWidth: fullW,
-            marginTop: () => -safeTop(),
-            height: () => height() + inset() + safeTop(),
-            paddingTop: () => inset() + safeTop(),
-            paddingLeft: sidePad,
-            paddingRight: sidePad,
-            borderRadius: 0,
-            '--hm': 0,
-          },
-          {
-            maxWidth: 1200,
-            marginTop: 0,
-            height,
-            paddingTop: 0,
-            paddingLeft: pad,
-            paddingRight: pad,
-            borderRadius: 28,
-            '--hm': 1,
-          },
+          glass,
+          { scaleX: fromScaleX, scaleY: fromScaleY, opacity: 0 },
+          { scaleX: 1, scaleY: 1, opacity: 1, force3D: true },
           0
         );
         // At scroll 0 onLeaveBack never fires (start is 0), so a fast flick to the top
@@ -341,6 +319,8 @@ export const Header: React.FC<HeaderProps> = ({
         data-floating="true"
         className="header-liquid-glass relative z-[60] pointer-events-auto max-w-[1200px] w-full mx-auto text-[#2B2724] font-body"
       >
+        {/* Glass layer: scaled and faded by the scroll morph (transform + opacity only) */}
+        <span ref={glassLayerRef} aria-hidden="true" className="header-glass-layer" />
         {/* Zone 1: Logo slot left (40px height, line-height 1, vertically centred with nav & CTA) */}
         <a
           href="#top"

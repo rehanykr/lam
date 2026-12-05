@@ -316,16 +316,8 @@ textarea:focus-visible,
   background-color: var(--brand-maroon);
   border-radius: 999px;
   box-shadow: 0 4px 16px rgba(43, 39, 36, 0.10);
+  /* Position: GSAP transform x (src/animation/tabs.ts movePill) */
   transform: translateX(2px);
-  transition: none;
-}
-
-.materials-segmented-pill.materials-segmented-pill--animated,
-.our-work-segmented-pill.our-work-segmented-pill--animated,
-.locations-segmented-pill.locations-segmented-pill--animated {
-  transition:
-    transform 0.4s cubic-bezier(0.22, 1, 0.36, 1),
-    width 0.4s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .materials-tab-btn,
@@ -507,12 +499,12 @@ textarea:focus-visible,
   }
 }
 
-/* Floating Apple-style Liquid Glass Header Bar: one element.
- * --hm (0..1) is the attached -> floating morph progress, scrubbed by GSAP in
- * Header.tsx (together with inset, padding and radius). 1 = floating bar, which
- * is also the default when the morph is off (reduced motion). */
+/* Floating Apple-style Liquid Glass Header Bar.
+ * The bar keeps its floating layout at all times; its glass lives on
+ * .header-glass-layer, which GSAP (Header.tsx) scales from the full-width
+ * attached strip down to the pill while fading it in: transform + opacity only.
+ * Without the morph (reduced motion) the layer simply sits at its pill size. */
 .header-liquid-glass {
-  --hm: 1;
   --hb-a: 0.85;
   position: relative;
   isolation: isolate;
@@ -524,11 +516,21 @@ textarea:focus-visible,
   box-sizing: border-box;
   pointer-events: auto;
   border-radius: 28px;
-  background-color: rgba(255, 255, 255, calc(var(--hb-a) * var(--hm)));
-  border: 1px solid rgba(255, 255, 255, calc(0.55 * var(--hm)));
+}
+
+.header-glass-layer {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  border-radius: inherit;
+  background-color: rgba(255, 255, 255, var(--hb-a));
+  border: 1px solid rgba(255, 255, 255, 0.55);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, calc(0.7 * var(--hm))),
-    0 8px 32px rgba(43, 39, 36, calc(0.10 * var(--hm)));
+    inset 0 1px 0 rgba(255, 255, 255, 0.7),
+    0 8px 32px rgba(43, 39, 36, 0.10);
+  transform-origin: 50% 100%;
+  will-change: transform, opacity;
 }
 
 .site-header {
@@ -561,7 +563,7 @@ textarea:focus-visible,
     background-color: var(--warm-stone-subtle);
   }
 
-  .header-liquid-glass,
+  .header-glass-layer,
   .glass-wizard-panel,
   .glass-mobile-sheet {
     background-image: none;
@@ -620,7 +622,7 @@ textarea:focus-visible,
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .photo-skeleton-host::before {
+  .photo-shimmer {
     display: none;
   }
 }
@@ -939,10 +941,11 @@ section[id],
 }
 
 /* Shimmer Skeleton Fallback (shown only while slow-network images load; hidden immediately on load).
-   The sweep is a GSAP tween on --shimmer-x (src/animation/shimmer.ts). */
+   The sweep is a real <span class="photo-shimmer"> added while loading and moved
+   by a GSAP xPercent tween (src/animation/shimmer.ts): transform only, no style
+   recalculation of the host. */
 
-.photo-skeleton-host::before {
-  content: '';
+.photo-shimmer {
   display: block;
   position: absolute;
   inset: 0;
@@ -954,12 +957,10 @@ section[id],
     rgba(255, 255, 255, 0.36) 50%,
     rgba(255, 255, 255, 0) 100%
   );
-  transform: translate3d(var(--shimmer-x, -100%), 0, 0);
-  opacity: 1;
-  visibility: visible;
+  /* Position: GSAP xPercent -100 -> 100 */
 }
 
-.photo-skeleton-host.material-pattern-slideshow-slot--contain::before {
+.photo-skeleton-host.material-pattern-slideshow-slot--contain > .photo-shimmer {
   background: linear-gradient(
     90deg,
     rgba(217, 210, 197, 0) 0%,
@@ -968,9 +969,9 @@ section[id],
   );
 }
 
-.photo-skeleton-host[data-photo-revealed="true"]::before,
-.photo-skeleton-host[data-photo-loaded="true"]::before,
-.photo-skeleton-host[data-photo-skeleton-idle="true"]::before {
+.photo-skeleton-host[data-photo-revealed="true"] > .photo-shimmer,
+.photo-skeleton-host[data-photo-loaded="true"] > .photo-shimmer,
+.photo-skeleton-host[data-photo-skeleton-idle="true"] > .photo-shimmer {
   display: none;
 }
 
@@ -1028,9 +1029,12 @@ section[id],
 @supports ((-webkit-backdrop-filter: blur(10px)) or (backdrop-filter: blur(10px))) {
   .header-liquid-glass {
     --hb-a: 0.70;
-    background-image: linear-gradient(0deg, rgba(217, 210, 197, calc(0.10 * var(--hm))), rgba(217, 210, 197, calc(0.10 * var(--hm))));
-    -webkit-backdrop-filter: blur(calc(12px * var(--hm))) var(--lg-hdr,) brightness(calc(1 + 0.05 * var(--hm))) saturate(calc(1 + 0.3 * var(--hm)));
-    backdrop-filter: blur(calc(12px * var(--hm))) var(--lg-hdr,) brightness(calc(1 + 0.05 * var(--hm))) saturate(calc(1 + 0.3 * var(--hm)));
+  }
+
+  .header-glass-layer {
+    background-image: linear-gradient(0deg, rgba(217, 210, 197, 0.10), rgba(217, 210, 197, 0.10));
+    -webkit-backdrop-filter: blur(12px) var(--lg-hdr,) brightness(1.05) saturate(1.3);
+    backdrop-filter: blur(12px) var(--lg-hdr,) brightness(1.05) saturate(1.3);
   }
 
   .materials-segmented-bg,
@@ -1052,11 +1056,11 @@ section[id],
   }
 
   /* Specular rim: bright top edge, faint bottom edge */
-  .header-liquid-glass {
+  .header-glass-layer {
     box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, calc(0.8 * var(--hm))),
-      inset 0 -1px 0 rgba(255, 255, 255, calc(0.25 * var(--hm))),
-      0 8px 32px rgba(43, 39, 36, calc(0.10 * var(--hm)));
+      inset 0 1px 0 rgba(255, 255, 255, 0.8),
+      inset 0 -1px 0 rgba(255, 255, 255, 0.25),
+      0 8px 32px rgba(43, 39, 36, 0.10);
   }
 
   .materials-segmented-bg,
@@ -1117,7 +1121,7 @@ section[id],
 }
 
 @media (prefers-reduced-transparency: reduce) {
-  .header-liquid-glass,
+  .header-glass-layer,
   .materials-segmented-bg,
   .our-work-segmented-bg,
   .locations-segmented-bg {
@@ -1149,10 +1153,9 @@ section[id],
   }
 }
 
-/* Reduced transparency: the header bar stays solid white, faded in with the morph */
+/* Reduced transparency: the header glass is solid white (faded in by the morph) */
 @media (prefers-reduced-transparency: reduce) {
-  .header-liquid-glass {
-    background-color: rgba(255, 255, 255, var(--hm));
-    border-color: rgba(217, 210, 197, var(--hm));
+  .header-glass-layer {
+    border-color: #D9D2C5;
   }
 }

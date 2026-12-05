@@ -364,14 +364,6 @@ export default function App() {
       <a
         href="#main-content"
         className="skip-link"
-        onFocus={(e) =>
-          gsap.from(e.currentTarget, {
-            y: -8,
-            opacity: 0,
-            duration: d(DUR.base),
-            clearProps: 'transform,opacity',
-          })
-        }
       >
         Skip to main content
       </a>

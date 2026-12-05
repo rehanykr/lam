@@ -1,5 +1,5 @@
 import React, { useState, useLayoutEffect, useRef, useCallback } from 'react';
-import { gsap, ScrollTrigger, useGSAP, prefersReducedMotion } from '../animation/gsap';
+import { gsap, ScrollTrigger, useGSAP, prefersReducedMotion, DUR, EASE, EASE_IN } from '../animation/gsap';
 import { useLiquidGlass } from '../animation/liquidGlass';
 import { movePill } from '../animation/tabs';
 import {
@@ -359,7 +359,7 @@ const MaterialsTabBar: React.FC<MaterialsTabBarProps> = React.memo(
       [pillRef, { id: 'lg-materials-pill', scale: -26 }],
     ]);
 
-    // Pill glides with GSAP (transform x, 0.45s power3.out) in step with the content
+    // Pill glides with GSAP (transform x, 0.3s power3.out)
     const updatePillPosition = useCallback((tab: MaterialTab, animate: boolean) => {
       const targetBtn = tab === 'shingles' ? shinglesTabRef.current : stoneTabRef.current;
       movePill(pillRef.current, targetBtn, animate);
@@ -642,12 +642,12 @@ export const MaterialsSection: React.FC = () => {
     gsap.killTweensOf(panelEl);
     gsap.killTweensOf(currentItems);
 
-    // Fade out old content (0.14s) using opacity and transform only; switch active state after fade-out ends
+    // Old content leaves (0.15s power2.in, opacity + transform); swap once it has gone
     gsap.to(panelEl, {
       opacity: 0,
       x: -direction * 12,
-      duration: 0.14,
-      ease: 'power2.out',
+      duration: DUR.fast,
+      ease: EASE_IN,
       onComplete: () => {
         setDisplayedTab(nextTab);
       },
@@ -694,8 +694,8 @@ export const MaterialsSection: React.FC = () => {
         {
           opacity: 1,
           x: 0,
-          duration: 0.28,
-          ease: 'power2.out',
+          duration: DUR.base,
+          ease: EASE,
           force3D: true,
           clearProps: 'transform',
           onComplete: () => {
@@ -711,9 +711,9 @@ export const MaterialsSection: React.FC = () => {
           {
             opacity: 1,
             y: 0,
-            duration: 0.45,
+            duration: DUR.base,
             stagger: 0.05,
-            ease: 'power2.out',
+            ease: EASE,
             force3D: true,
             clearProps: 'transform,willChange',
           }

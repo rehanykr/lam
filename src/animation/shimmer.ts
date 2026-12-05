@@ -1,13 +1,14 @@
 import { gsap, prefersReducedMotion } from './gsap';
 
 /**
- * Loading shimmer for photo frames. The sweep is the host's ::before layer,
- * moved by a GSAP tween on the host's --shimmer-x custom property (the
- * pseudo-element itself only ever changes transform). One tween per host,
- * started while the frame is near the viewport and still loading, and killed
- * as soon as the photo is shown.
+ * Loading shimmer for photo frames. The sweep is a real <span class="photo-shimmer">
+ * added to the host while it loads, moved by a GSAP xPercent tween (transform
+ * only, no style recalculation of the host). One sweep per host, started while
+ * the frame is near the viewport and still loading, removed as soon as the photo
+ * is shown.
  */
 const tweens = new WeakMap<HTMLElement, gsap.core.Tween>();
+const sweeps = new WeakMap<HTMLElement, HTMLElement>();
 
 function isDone(host: HTMLElement): boolean {
   const ds = host.dataset;
@@ -25,7 +26,8 @@ export function stopShimmer(host: HTMLElement | null): void {
   if (!tween) return;
   tween.kill();
   tweens.delete(host);
-  gsap.set(host, { clearProps: '--shimmer-x' });
+  sweeps.get(host)?.remove();
+  sweeps.delete(host);
 }
 
 /** Start or stop the host's shimmer to match its loading / in-view state. */
@@ -38,11 +40,17 @@ export function syncShimmer(host: HTMLElement | null): void {
     return;
   }
   if (tweens.has(host)) return;
+  const sweep = document.createElement('span');
+  sweep.className = 'photo-shimmer';
+  sweep.setAttribute('aria-hidden', 'true');
+  host.prepend(sweep);
+  sweeps.set(host, sweep);
   const tween = gsap.fromTo(
-    host,
-    { '--shimmer-x': '-100%' },
+    sweep,
+    { xPercent: -100 },
     {
-      '--shimmer-x': '100%',
+      xPercent: 100,
+      force3D: true,
       duration: 1.5,
       ease: 'sine.inOut',
       repeat: -1,

@@ -8,7 +8,7 @@ import {
   loadAndDecodeImage,
 } from './imagePreloader';
 import { markFrameMediaLoaded } from './usePhotoEffects';
-import { gsap, Flip, d, DUR, EASE } from '../animation/gsap';
+import { gsap, Flip, d, DUR, EASE, EASE_IN } from '../animation/gsap';
 
 export const SLIDESHOW_INTERVAL_MS = 3000;
 export const HOLD_THRESHOLD_MS = 200;
@@ -332,7 +332,7 @@ export function useRightwardSlideshow({
           : null;
       lines.forEach((el, i) => el.classList.toggle(activeIndicatorClass, i === targetIndex));
       if (state) {
-        Flip.from(state, { duration: DUR.slow, ease: EASE, scale: true, simple: true });
+        Flip.from(state, { duration: DUR.base, ease: EASE, scale: true, simple: true });
       }
     },
     [activeIndicatorClass]
@@ -347,10 +347,11 @@ export function useRightwardSlideshow({
         const isTarget = i === targetIndex;
         captionEl.classList.toggle(activeCaptionClass, isTarget);
         captionEl.setAttribute('aria-hidden', isTarget ? 'false' : 'true');
+        // Entering caption 0.3s power3.out, leaving one 0.15s power2.in
         gsap.to(captionEl, {
           opacity: isTarget ? 1 : 0,
-          duration: animate ? d(DUR.slow) : 0,
-          ease: EASE,
+          duration: animate ? d(isTarget ? DUR.base : DUR.fast) : 0,
+          ease: isTarget ? EASE : EASE_IN,
           overwrite: 'auto',
         });
       });

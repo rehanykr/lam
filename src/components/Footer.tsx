@@ -1,5 +1,5 @@
 import React, { useState, useRef } from 'react';
-import { gsap, ScrollTrigger, useGSAP, DUR, EASE, d } from '../animation/gsap';
+import { gsap, ScrollTrigger, useGSAP, DUR, EASE, EASE_IN, d } from '../animation/gsap';
 import {
   OFFICES_DATA,
   PHONE_DISPLAY,
@@ -57,10 +57,11 @@ export const Footer: React.FC<FooterProps> = ({
       const panel = panelRef.current;
       const chevron = chevronRef.current;
       if (!panel || !chevron) return;
-      const duration = firstRunRef.current ? 0 : d(DUR.slow);
+      // Open 0.3s power3.out, close 0.15s power2.in (height is the measured-accordion exception)
+      const duration = firstRunRef.current ? 0 : d(isOpen ? DUR.base : DUR.fast);
       firstRunRef.current = false;
       const tl = gsap.timeline({
-        defaults: { ease: EASE, duration, overwrite: 'auto' },
+        defaults: { ease: isOpen ? EASE : EASE_IN, duration, overwrite: 'auto' },
         onComplete: () => ScrollTrigger.refresh(),
       });
       tl.to(chevron, { rotation: isOpen ? 180 : 0 }, 0);

@@ -64,7 +64,7 @@ export function useReveals(): void {
             gsap.to(batch, {
               opacity: 1,
               scale: 1,
-              duration: DUR.slow * 2,
+              duration: DUR.slow,
               stagger: STAGGER,
               overwrite: true,
               clearProps: 'transform,opacity',
