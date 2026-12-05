@@ -742,7 +742,7 @@ section[id],
   align-items: center;
   justify-content: center;
   font-family: var(--font-body);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.12em;
@@ -848,6 +848,22 @@ section[id],
 /* Service indicator lines below each photo:
  * 2px high, 20px wide, gap 6px, stone #D9D2C5 inactive with active --brand-maroon, no blur
  */
+/* Slideshow dot buttons: an invisible 44x44px tap target centred on each dash,
+   without changing the dash or its spacing */
+.slide-dot-hit {
+  position: relative;
+}
+
+.slide-dot-hit::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 44px;
+  height: 44px;
+  transform: translate(-50%, -50%);
+}
+
 .service-indicator-line {
   display: block;
   width: 20px;

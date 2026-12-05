@@ -102,7 +102,7 @@ export const Footer: React.FC<FooterProps> = ({
               href={WHATSAPP_DIRECT_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="quote-cta-btn min-h-[48px] sm:min-h-0 sm:h-[40px] px-5 rounded-full bg-brand-maroon hover:bg-brand-maroon-dark border border-[#FFFFFF]/55 text-[#FFFFFF] font-body text-[15px] font-medium leading-none inline-flex items-center justify-center text-center cursor-pointer whitespace-nowrap pointer-events-auto"
+              className="quote-cta-btn min-h-[48px] sm:min-h-0 sm:h-[44px] px-5 rounded-full bg-brand-maroon hover:bg-brand-maroon-dark border border-[#FFFFFF]/55 text-[#FFFFFF] font-body text-[15px] font-medium leading-none inline-flex items-center justify-center text-center cursor-pointer whitespace-nowrap pointer-events-auto"
             >
               WhatsApp
             </a>
@@ -110,7 +110,7 @@ export const Footer: React.FC<FooterProps> = ({
             <button
               type="button"
               onClick={(e) => onOpenQuote(e)}
-              className="quote-cta-btn min-h-[48px] sm:min-h-0 sm:h-[40px] px-5 rounded-full bg-brand-maroon hover:bg-brand-maroon-dark border border-[#FFFFFF]/55 text-[#FFFFFF] font-body text-[15px] font-medium leading-none inline-flex items-center justify-center text-center cursor-pointer whitespace-nowrap"
+              className="quote-cta-btn min-h-[48px] sm:min-h-0 sm:h-[44px] px-5 rounded-full bg-brand-maroon hover:bg-brand-maroon-dark border border-[#FFFFFF]/55 text-[#FFFFFF] font-body text-[15px] font-medium leading-none inline-flex items-center justify-center text-center cursor-pointer whitespace-nowrap"
             >
               Get a Quote
             </button>

@@ -338,7 +338,7 @@ export const Header: React.FC<HeaderProps> = ({
         <a
           href="#top"
           onClick={(e) => handleDesktopNavClick(e, '#top')}
-          className="inline-flex items-center h-[40px] leading-none m-0 p-0 text-[14px] font-medium text-[#2B2724] shrink-0 overflow-visible"
+          className="inline-flex items-center h-[44px] leading-none m-0 p-0 text-[14px] font-medium text-[#2B2724] shrink-0 overflow-visible"
           aria-label="Lamdec Roofings Home"
         >
           <LogoSlot variant="header" />
@@ -374,7 +374,7 @@ export const Header: React.FC<HeaderProps> = ({
           <button
             type="button"
             onClick={(e) => onOpenQuote(e)}
-            className="quote-cta-btn hidden lg:inline-flex items-center justify-center h-[40px] px-5 m-0 border-0 bg-brand-maroon hover:bg-brand-maroon-dark text-[#FFFFFF] font-body text-[15px] font-medium leading-none text-center rounded-full whitespace-nowrap shrink-0 cursor-pointer"
+            className="quote-cta-btn hidden lg:inline-flex items-center justify-center h-[44px] px-5 m-0 border-0 bg-brand-maroon hover:bg-brand-maroon-dark text-[#FFFFFF] font-body text-[15px] font-medium leading-none text-center rounded-full whitespace-nowrap shrink-0 cursor-pointer"
           >
             Get a Quote
           </button>

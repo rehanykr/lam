@@ -299,7 +299,7 @@ const HeroComponent: React.FC<HeroProps> = ({ onOpenQuote, onOpenContactSheet })
             <button
               type="button"
               onClick={(e) => onOpenQuote(e)}
-              className="quote-cta-btn h-[40px] px-5 bg-brand-maroon hover:bg-brand-maroon-dark text-[#FFFFFF] font-body text-[15px] font-medium leading-none inline-flex items-center justify-center text-center rounded-full shadow-[0_8px_32px_rgba(43,39,36,0.10)] cursor-pointer whitespace-nowrap"
+              className="quote-cta-btn h-[44px] px-5 bg-brand-maroon hover:bg-brand-maroon-dark text-[#FFFFFF] font-body text-[15px] font-medium leading-none inline-flex items-center justify-center text-center rounded-full shadow-[0_8px_32px_rgba(43,39,36,0.10)] cursor-pointer whitespace-nowrap"
             >
               Get a Quote
             </button>
@@ -307,7 +307,7 @@ const HeroComponent: React.FC<HeroProps> = ({ onOpenQuote, onOpenContactSheet })
             <button
               type="button"
               onClick={onOpenContactSheet}
-              className="quote-cta-btn h-[40px] px-5 bg-[#FFFFFF] hover:bg-[#EFECE6] text-brand-maroon font-body text-[15px] font-medium leading-none inline-flex items-center justify-center text-center rounded-full border border-[#D9D2C5]/80 shadow-[0_8px_32px_rgba(43,39,36,0.10)] cursor-pointer whitespace-nowrap"
+              className="quote-cta-btn h-[44px] px-5 bg-[#FFFFFF] hover:bg-[#EFECE6] text-brand-maroon font-body text-[15px] font-medium leading-none inline-flex items-center justify-center text-center rounded-full border border-[#D9D2C5]/80 shadow-[0_8px_32px_rgba(43,39,36,0.10)] cursor-pointer whitespace-nowrap"
             >
               Call or WhatsApp
             </button>
@@ -412,7 +412,7 @@ const HeroComponent: React.FC<HeroProps> = ({ onOpenQuote, onOpenContactSheet })
                       captionRefs.current[index] = el;
                     }}
                     aria-hidden={!isInitialActive}
-                    className={`hero-slide-caption col-start-1 row-start-1 self-end m-0 font-body text-[10.5px] sm:text-[14px] font-medium tracking-[-0.01em] sm:tracking-normal leading-[1.25] sm:leading-[1.35] text-[#FFFFFF] line-clamp-2 drop-shadow-[0_1px_2px_rgba(0,0,0,0.45)]${
+                    className={`hero-slide-caption col-start-1 row-start-1 self-end m-0 font-body text-[12px] sm:text-[14px] font-medium tracking-[-0.01em] sm:tracking-normal leading-[1.25] sm:leading-[1.35] text-[#FFFFFF] line-clamp-2 drop-shadow-[0_1px_2px_rgba(0,0,0,0.45)]${
                       isInitialActive ? ' hero-caption--active' : ''
                     }`}
                   >
@@ -440,7 +440,7 @@ const HeroComponent: React.FC<HeroProps> = ({ onOpenQuote, onOpenContactSheet })
                     onClick={(e) => selectSlide(index, e)}
                     aria-label={`Show slide ${index + 1}: ${slide.caption}`}
                     aria-current={isInitialActive ? 'true' : undefined}
-                    className="relative py-1.5 px-0 bg-transparent border-0 cursor-pointer flex items-center justify-center before:content-[''] before:absolute before:-inset-y-2 before:-inset-x-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FFFFFF]"
+                    className="slide-dot-hit py-1.5 px-0 bg-transparent border-0 cursor-pointer flex items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FFFFFF]"
                   >
                     <span
                       ref={(el) => {

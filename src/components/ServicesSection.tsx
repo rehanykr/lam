@@ -427,7 +427,7 @@ const ServicePhotoSlideshow: React.FC<ServicePhotoSlideshowProps> = React.memo(
                 onClick={(e) => selectSlide(index, e)}
                 aria-label={`Show ${slide.alt}`}
                 aria-current={isFirst ? 'true' : undefined}
-                className="py-2 px-0 bg-transparent border-0 cursor-pointer flex items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-maroon"
+                className="slide-dot-hit py-2 px-0 bg-transparent border-0 cursor-pointer flex items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-maroon"
               >
                 <span
                   ref={(el) => {
