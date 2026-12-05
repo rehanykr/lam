@@ -1,5 +1,4 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { gsap, useGSAP, d, DUR, EASE, STEP_SHIFT } from '../animation/gsap';
 import {
   QuoteFormData,
   PropertyType,
@@ -12,6 +11,16 @@ import {
   buildWhatsAppQuoteUrl,
   formatQuoteWhatsAppMessage,
 } from '../utils/quoteLogic';
+import {
+  OptionCard,
+  AreaCard,
+  QuoteField,
+  ReviewIcon,
+  WhatsAppIcon,
+  QuoteProgress,
+  useStepMotion,
+  usePreloadQuoteSwatches,
+} from './quote/QuoteParts';
 
 const INLINE_PROPERTY_OPTIONS: PropertyType[] = ['House', 'Commercial', 'Industrial'];
 const INLINE_ROOF_OPTIONS: RoofType[] = ['Sloped', 'Flat', 'Not sure'];
@@ -48,8 +57,7 @@ export const InlineQuoteSection: React.FC<InlineQuoteSectionProps> = ({
   const [inlineError, setInlineError] = useState<string>('');
   const [inlineCurrentStepSelection, setInlineCurrentStepSelection] = useState<string | null>(null);
   const [inlineHoverReady, setInlineHoverReady] = useState<boolean>(false);
-  const inlineStepDirectionRef = useRef<1 | -1>(1);
-  const prevInlineStepRef = useRef<number>(1);
+  const inlineAdvanceTimerRef = useRef<number | null>(null);
   const inlineStepHeadingRef = useRef<HTMLHeadingElement>(null);
   const inlineStepBodyRef = useRef<HTMLDivElement>(null);
   const hasInteractedInlineRef = useRef<boolean>(false);
@@ -62,13 +70,17 @@ export const InlineQuoteSection: React.FC<InlineQuoteSectionProps> = ({
   }, []);
 
   const goToInlineStep = useCallback(
-    (nextStep: number, direction: 'forward' | 'back' = 'forward') => {
+    // direction is kept for call-site readability; motion reads it from the step change
+    (nextStep: number, _direction: 'forward' | 'back' = 'forward') => {
+      if (inlineAdvanceTimerRef.current !== null) {
+        window.clearTimeout(inlineAdvanceTimerRef.current);
+        inlineAdvanceTimerRef.current = null;
+      }
       hasInteractedInlineRef.current = true;
       blurActiveElement();
       setInlineCurrentStepSelection(null);
       setInlineHoverReady(false);
-      setInlineError('');
-      inlineStepDirectionRef.current = direction === 'forward' ? 1 : -1;
+    setInlineError('');
       setInlineStep(nextStep);
       if (inlineStepBodyRef.current) {
         inlineStepBodyRef.current.scrollTop = 0;
@@ -77,43 +89,24 @@ export const InlineQuoteSection: React.FC<InlineQuoteSectionProps> = ({
     [blurActiveElement]
   );
 
-  // One timeline per step change: the step slides in from the right on Continue and
-  // from the left on Back, while the progress bar fill grows or shrinks to match.
-  useGSAP(
-    () => {
-      const prev = prevInlineStepRef.current;
-      prevInlineStepRef.current = inlineStep;
-      const root = quoteSectionRef.current;
-      if (prev === inlineStep || !root) return;
+  const { dir: inlineStepDir, from: inlineStepFrom } = useStepMotion(inlineStep);
+  usePreloadQuoteSwatches();
 
-      const stepEl = root.querySelector<HTMLElement>('[data-step-anim]');
-      const fillEl = root.querySelector<HTMLElement>('[data-progress-fill]');
-      const direction = inlineStepDirectionRef.current;
-
-      const tl = gsap.timeline({ defaults: { ease: EASE } });
-      if (stepEl) {
-        tl.fromTo(
-          stepEl,
-          { x: direction * STEP_SHIFT, opacity: 0 },
-          { x: 0, opacity: 1, duration: d(DUR.base), clearProps: 'transform,opacity' },
-          0
-        );
-      }
-      if (fillEl) {
-        tl.fromTo(
-          fillEl,
-          { scaleX: prev / INLINE_TOTAL_STEPS },
-          {
-            scaleX: inlineStep / INLINE_TOTAL_STEPS,
-            duration: d(DUR.slow),
-            transformOrigin: '0% 50%',
-          },
-          0
-        );
-      }
+  useEffect(
+    () => () => {
+      if (inlineAdvanceTimerRef.current !== null) window.clearTimeout(inlineAdvanceTimerRef.current);
     },
-    { dependencies: [inlineStep], scope: quoteSectionRef }
+    []
   );
+
+  /** Show the tap as selected, then move on ~250ms later; a new tap or Back replaces it */
+  const scheduleInlineAdvance = (nextStep: number) => {
+    if (inlineAdvanceTimerRef.current !== null) window.clearTimeout(inlineAdvanceTimerRef.current);
+    inlineAdvanceTimerRef.current = window.setTimeout(() => {
+      inlineAdvanceTimerRef.current = null;
+      goToInlineStep(nextStep, 'forward');
+    }, 250);
+  };
 
   useEffect(() => {
     if (inlineStepBodyRef.current) {
@@ -148,19 +141,19 @@ export const InlineQuoteSection: React.FC<InlineQuoteSectionProps> = ({
   const handleInlineSelectProperty = (val: PropertyType) => {
     setInlineCurrentStepSelection(val);
     setInlineFormData((prev) => ({ ...prev, property: val }));
-    goToInlineStep(2, 'forward');
+    scheduleInlineAdvance(2);
   };
 
   const handleInlineSelectRoof = (val: RoofType) => {
     setInlineCurrentStepSelection(val);
     setInlineFormData((prev) => ({ ...prev, roof: val }));
-    goToInlineStep(3, 'forward');
+    scheduleInlineAdvance(3);
   };
 
   const handleInlineSelectMaterial = (val: MaterialInterest) => {
     setInlineCurrentStepSelection(val);
     setInlineFormData((prev) => ({ ...prev, material: val }));
-    goToInlineStep(4, 'forward');
+    scheduleInlineAdvance(4);
   };
 
   const handleInlineContinueArea = (e?: React.FormEvent) => {
@@ -250,7 +243,7 @@ export const InlineQuoteSection: React.FC<InlineQuoteSectionProps> = ({
     >
       <div className="max-w-[1200px] mx-auto px-[20px] sm:px-6 lg:px-8">
         {inlineStep === 1 ? (
-          <div data-step-anim className="space-y-8">
+          <div key="inline-step-1" data-dir={inlineStepDir} className="quote-step space-y-8">
             <div data-reveal className="space-y-3">
               <span className="block text-[12px] uppercase tracking-[0.16em] font-semibold text-brand-maroon tabular-nums">
                 GET YOUR QUOTE IN 1 MINUTE
@@ -277,43 +270,22 @@ export const InlineQuoteSection: React.FC<InlineQuoteSectionProps> = ({
                 )
               }
               data-reveal-group
-              className="grid grid-cols-1 sm:grid-cols-3 gap-4"
+              className="grid grid-cols-3 gap-2.5 sm:gap-4"
             >
-              {INLINE_PROPERTY_OPTIONS.map((option) => {
-                const selected = inlineCurrentStepSelection === option;
-                return (
-                  <button
-                    key={`inline-step-${inlineStep}-${option}`}
-                    type="button"
-                    role="radio"
-                    aria-checked={selected}
-                    aria-label={option}
-                    onClick={() => handleInlineSelectProperty(option)}
-                    className={`glass-wizard-option min-h-[56px] px-6 py-4 rounded-[16px] text-[17px] font-medium cursor-pointer text-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-maroon ${
-                      selected ? 'glass-wizard-option--selected font-semibold' : ''
-                    }`}
-                  >
-                    {option}
-                  </button>
-                );
-              })}
+              {INLINE_PROPERTY_OPTIONS.map((option) => (
+                <OptionCard
+                  key={`opt-${option}`}
+                  kind="property"
+                  option={option}
+                  selected={inlineCurrentStepSelection === option}
+                  onSelect={() => handleInlineSelectProperty(option)}
+                  mode="radio"
+                />
+              ))}
             </div>
 
             {/* Thin maroon progress line below, at 1/7 */}
-            <div
-              className="w-full h-[2px] bg-warm-stone/60 rounded-full overflow-hidden"
-              role="progressbar"
-              aria-valuenow={inlineProgressPercentage}
-              aria-valuemin={0}
-              aria-valuemax={100}
-              aria-label="Quote wizard progress"
-            >
-              <div
-                data-progress-fill
-                className="w-full h-full bg-brand-maroon origin-left"
-                style={{ transform: `scaleX(${1 / INLINE_TOTAL_STEPS})` }}
-              />
-            </div>
+            <QuoteProgress step={1} from={inlineStepFrom} total={INLINE_TOTAL_STEPS} className="quote-progress--thin" />
           </div>
         ) : (
           /* Steps 2 to 7: continues in place on desktop, full-screen sheet on mobile */
@@ -350,29 +322,15 @@ export const InlineQuoteSection: React.FC<InlineQuoteSectionProps> = ({
               </div>
 
               {/* Thin maroon progress bar */}
-              <div
-                className="w-full h-[3px] bg-warm-stone-subtle overflow-hidden"
-                role="progressbar"
-                aria-valuenow={inlineProgressPercentage}
-                aria-valuemin={0}
-                aria-valuemax={100}
-                aria-label="Quote wizard progress"
-              >
-                <div
-                  data-progress-fill
-                  className="w-full h-full bg-brand-maroon origin-left"
-                  style={{ transform: `scaleX(${inlineProgressPercentage / 100})` }}
-                />
-              </div>
+              <QuoteProgress step={inlineStep} from={inlineStepFrom} total={INLINE_TOTAL_STEPS} />
             </div>
 
             {/* Step Body (Steps 2 to 7) with smooth slide transition */}
             <div
               ref={inlineStepBodyRef}
-                data-step-anim
               className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-6 sm:p-8"
             >
-              <div className="min-h-full flex flex-col justify-center">
+              <div key={`inline-step-${inlineStep}`} data-dir={inlineStepDir} className="quote-step min-h-full flex flex-col justify-center">
               {inlineStep === 2 && (
                 <div className="space-y-6">
                   <div>
@@ -400,33 +358,18 @@ export const InlineQuoteSection: React.FC<InlineQuoteSectionProps> = ({
                         handleInlineSelectRoof
                       )
                     }
-                    className="space-y-3 pt-2"
+                    className="grid grid-cols-3 gap-2.5 sm:gap-3 pt-2"
                   >
-                    {INLINE_ROOF_OPTIONS.map((option) => {
-                      const selected = inlineCurrentStepSelection === option;
-                      return (
-                        <button
-                          key={`inline-step-${inlineStep}-${option}`}
-                          type="button"
-                          role="radio"
-                          aria-checked={selected}
-                          aria-label={option}
-                          onClick={() => handleInlineSelectRoof(option)}
-                          className={`glass-wizard-option w-full min-h-[56px] px-5 py-4 text-left rounded-[16px] flex items-center justify-between cursor-pointer ${
-                            selected ? 'glass-wizard-option--selected font-semibold' : ''
-                          }`}
-                        >
-                          <span className="text-[17px]">{option}</span>
-                          <span
-                            className={`text-[12px] uppercase tracking-[0.12em] ${
-                              selected ? 'text-white/85' : 'text-text-muted'
-                            }`}
-                          >
-                            Select
-                          </span>
-                        </button>
-                      );
-                    })}
+                    {INLINE_ROOF_OPTIONS.map((option) => (
+                      <OptionCard
+                        key={`opt-${option}`}
+                        kind="roof"
+                        option={option}
+                        selected={inlineCurrentStepSelection === option}
+                        onSelect={() => handleInlineSelectRoof(option)}
+                        mode="radio"
+                      />
+                    ))}
                   </div>
                 </div>
               )}
@@ -458,33 +401,18 @@ export const InlineQuoteSection: React.FC<InlineQuoteSectionProps> = ({
                         handleInlineSelectMaterial
                       )
                     }
-                    className="space-y-3 pt-2"
+                    className="grid grid-cols-3 gap-2.5 sm:gap-3 pt-2"
                   >
-                    {INLINE_MATERIAL_OPTIONS.map((option) => {
-                      const selected = inlineCurrentStepSelection === option;
-                      return (
-                        <button
-                          key={`inline-step-${inlineStep}-${option}`}
-                          type="button"
-                          role="radio"
-                          aria-checked={selected}
-                          aria-label={option}
-                          onClick={() => handleInlineSelectMaterial(option)}
-                          className={`glass-wizard-option w-full min-h-[56px] px-5 py-4 text-left rounded-[16px] flex items-center justify-between cursor-pointer ${
-                            selected ? 'glass-wizard-option--selected font-semibold' : ''
-                          }`}
-                        >
-                          <span className="text-[17px]">{option}</span>
-                          <span
-                            className={`text-[12px] uppercase tracking-[0.12em] ${
-                              selected ? 'text-white/85' : 'text-text-muted'
-                            }`}
-                          >
-                            Select
-                          </span>
-                        </button>
-                      );
-                    })}
+                    {INLINE_MATERIAL_OPTIONS.map((option) => (
+                      <OptionCard
+                        key={`opt-${option}`}
+                        kind="material"
+                        option={option}
+                        selected={inlineCurrentStepSelection === option}
+                        onSelect={() => handleInlineSelectMaterial(option)}
+                        mode="radio"
+                      />
+                    ))}
                   </div>
                 </div>
               )}
@@ -513,6 +441,7 @@ export const InlineQuoteSection: React.FC<InlineQuoteSectionProps> = ({
                       >
                         Enter area in sq ft (or select a quick range below)
                       </label>
+                      <QuoteField icon="area">
                       <input
                         id="inline-wizard-area-input"
                         type="text"
@@ -526,8 +455,9 @@ export const InlineQuoteSection: React.FC<InlineQuoteSectionProps> = ({
                         }}
                         placeholder="e.g. 1800"
                         aria-invalid={Boolean(inlineError)}
-                        className="w-full min-h-[52px] px-4 py-3 rounded-[16px] border border-[#C8BFB0] bg-white/80 text-[16px] text-text-main placeholder:text-text-muted/60 transition-colors duration-300 ease-out"
+                        className="quote-input"
                       />
+                      </QuoteField>
                     </div>
 
                     <div>
@@ -535,26 +465,19 @@ export const InlineQuoteSection: React.FC<InlineQuoteSectionProps> = ({
                         Quick-range selection (sq ft)
                       </span>
                       <div className="grid grid-cols-2 gap-3">
-                        {QUICK_AREA_RANGES.map((range) => {
-                          const active = inlineCurrentStepSelection === range;
-                          return (
-                            <button
-                              key={`inline-step-${inlineStep}-${range}`}
-                              type="button"
-                              aria-pressed={active}
-                              onClick={() => {
-                                setInlineCurrentStepSelection(range);
-                                setInlineFormData((prev) => ({ ...prev, area: range }));
-                                setInlineError('');
-                              }}
-                              className={`glass-wizard-option min-h-[48px] px-4 py-2.5 rounded-[16px] text-[14px] font-medium cursor-pointer tabular-nums ${
-                                active ? 'glass-wizard-option--selected font-semibold' : ''
-                              }`}
-                            >
-                              {range}
-                            </button>
-                          );
-                        })}
+                        {QUICK_AREA_RANGES.map((range, index) => (
+                          <AreaCard
+                            key={`area-${range}`}
+                            range={range}
+                            index={index}
+                            active={inlineCurrentStepSelection === range}
+                            onSelect={() => {
+                              setInlineCurrentStepSelection(range);
+                              setInlineFormData((prev) => ({ ...prev, area: range }));
+                              setInlineError('');
+                            }}
+                          />
+                        ))}
                       </div>
                     </div>
 
@@ -568,7 +491,7 @@ export const InlineQuoteSection: React.FC<InlineQuoteSectionProps> = ({
                   <div className="pt-2">
                     <button
                       type="submit"
-                      className="w-full min-h-[52px] inline-flex items-center justify-center px-6 py-3.5 bg-brand-maroon hover:bg-brand-maroon-dark text-white text-[15px] font-semibold leading-none rounded-[16px] shadow-[0_8px_32px_rgba(43,39,36,0.10)] transition-colors duration-300 ease-out cursor-pointer"
+                      className="w-full min-h-[52px] inline-flex items-center justify-center px-6 py-3.5 bg-brand-maroon hover:bg-brand-maroon-dark text-white text-[15px] font-semibold leading-none rounded-[16px] transition-colors duration-300 ease-out cursor-pointer"
                     >
                       Continue
                     </button>
@@ -599,6 +522,7 @@ export const InlineQuoteSection: React.FC<InlineQuoteSectionProps> = ({
                     >
                       6-digit Indian Pincode (first digit 1–9)
                     </label>
+                    <QuoteField icon="pincode">
                     <input
                       id="inline-wizard-pincode-input"
                       type="text"
@@ -614,8 +538,9 @@ export const InlineQuoteSection: React.FC<InlineQuoteSectionProps> = ({
                       placeholder="e.g. 676505"
                       aria-invalid={Boolean(inlineError)}
                       aria-describedby={inlineError ? 'inline-pincode-error-msg' : undefined}
-                      className="w-full min-h-[52px] px-4 py-3 rounded-[16px] border border-[#C8BFB0] bg-white/80 text-[18px] tracking-[0.08em] tabular-nums text-text-main placeholder:text-text-muted/60 transition-colors duration-300 ease-out"
+                      className="quote-input text-[18px] tracking-[0.08em] tabular-nums"
                     />
+                    </QuoteField>
                     {inlineError && (
                       <p
                         id="inline-pincode-error-msg"
@@ -630,7 +555,7 @@ export const InlineQuoteSection: React.FC<InlineQuoteSectionProps> = ({
                   <div className="pt-2">
                     <button
                       type="submit"
-                      className="w-full min-h-[52px] inline-flex items-center justify-center px-6 py-3.5 bg-brand-maroon hover:bg-brand-maroon-dark text-white text-[15px] font-semibold leading-none rounded-[16px] shadow-[0_8px_32px_rgba(43,39,36,0.10)] transition-colors duration-300 ease-out cursor-pointer"
+                      className="w-full min-h-[52px] inline-flex items-center justify-center px-6 py-3.5 bg-brand-maroon hover:bg-brand-maroon-dark text-white text-[15px] font-semibold leading-none rounded-[16px] transition-colors duration-300 ease-out cursor-pointer"
                     >
                       Continue
                     </button>
@@ -661,6 +586,7 @@ export const InlineQuoteSection: React.FC<InlineQuoteSectionProps> = ({
                     >
                       Full Name
                     </label>
+                    <QuoteField icon="name">
                     <input
                       id="inline-wizard-name-input"
                       type="text"
@@ -675,8 +601,9 @@ export const InlineQuoteSection: React.FC<InlineQuoteSectionProps> = ({
                       }}
                       placeholder="Enter your name"
                       aria-invalid={Boolean(inlineError)}
-                      className="w-full min-h-[52px] px-4 py-3 rounded-[16px] border border-[#C8BFB0] bg-white/80 text-[16px] text-text-main placeholder:text-text-muted/60 transition-colors duration-300 ease-out"
+                      className="quote-input"
                     />
+                    </QuoteField>
                     {inlineError && (
                       <p role="alert" className="text-[14px] font-medium text-brand-maroon">
                         {inlineError}
@@ -687,7 +614,7 @@ export const InlineQuoteSection: React.FC<InlineQuoteSectionProps> = ({
                   <div className="pt-2">
                     <button
                       type="submit"
-                      className="w-full min-h-[52px] inline-flex items-center justify-center px-6 py-3.5 bg-brand-maroon hover:bg-brand-maroon-dark text-white text-[15px] font-semibold leading-none rounded-[16px] shadow-[0_8px_32px_rgba(43,39,36,0.10)] transition-colors duration-300 ease-out cursor-pointer"
+                      className="w-full min-h-[52px] inline-flex items-center justify-center px-6 py-3.5 bg-brand-maroon hover:bg-brand-maroon-dark text-white text-[15px] font-semibold leading-none rounded-[16px] transition-colors duration-300 ease-out cursor-pointer"
                     >
                       Review Quote Request
                     </button>
@@ -711,7 +638,7 @@ export const InlineQuoteSection: React.FC<InlineQuoteSectionProps> = ({
                     </h2>
                   </div>
 
-                  <dl className="divide-y divide-warm-stone border-t border-b border-warm-stone text-[15px]">
+                  <dl className="quote-review text-[15px]">
                     {[
                       { label: 'Property', value: inlineFormData.property, targetStep: 1 },
                       { label: 'Roof', value: inlineFormData.roof, targetStep: 2 },
@@ -724,12 +651,15 @@ export const InlineQuoteSection: React.FC<InlineQuoteSectionProps> = ({
                         key={row.label}
                         className="py-2.5 flex items-center justify-between gap-4"
                       >
-                        <div>
-                          <dt className="text-[12px] uppercase tracking-[0.1em] text-text-muted">
-                            {row.label}
-                          </dt>
-                          <dd className="font-semibold text-text-main">{row.value}</dd>
-                        </div>
+                        <div className="flex flex-1 items-center gap-3 min-w-0">
+                          <ReviewIcon label={row.label} data={inlineFormData} />
+                          <div className="flex-1 min-w-0">
+                            <dt className="text-[12px] uppercase tracking-[0.1em] text-text-muted">
+                              {row.label}
+                            </dt>
+                            <dd className="font-semibold text-text-main break-words">{row.value}</dd>
+                            </div>
+                          </div>
                         <button
                           type="button"
                           onClick={() => goToInlineStep(row.targetStep, 'back')}
@@ -771,8 +701,9 @@ export const InlineQuoteSection: React.FC<InlineQuoteSectionProps> = ({
                       href={inlineWhatsappUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="w-full min-h-[52px] px-6 py-3.5 bg-brand-maroon hover:bg-brand-maroon-dark text-white text-[16px] font-semibold leading-none rounded-[16px] shadow-[0_8px_32px_rgba(43,39,36,0.10)] transition-colors duration-300 ease-out flex items-center justify-center text-center"
+                      className="w-full min-h-[52px] px-6 py-3.5 bg-brand-maroon hover:bg-brand-maroon-dark text-white text-[16px] font-semibold leading-none rounded-[16px] transition-colors duration-300 ease-out flex items-center justify-center gap-2.5 text-center"
                     >
+                      <WhatsAppIcon />
                       Send on WhatsApp
                     </a>
 

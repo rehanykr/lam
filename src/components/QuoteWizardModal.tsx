@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { gsap, useGSAP, DUR, EASE, EASE_IN, STAGGER, STEP_SHIFT, d, prefersReducedMotion } from '../animation/gsap';
+import { gsap, useGSAP, DUR, EASE, EASE_IN, STAGGER, prefersReducedMotion } from '../animation/gsap';
 import {
   QuoteFormData,
   PropertyType,
@@ -12,6 +12,16 @@ import {
   buildWhatsAppQuoteUrl,
   formatQuoteWhatsAppMessage,
 } from '../utils/quoteLogic';
+import {
+  OptionCard,
+  AreaCard,
+  QuoteField,
+  ReviewIcon,
+  WhatsAppIcon,
+  QuoteProgress,
+  useStepMotion,
+  usePreloadQuoteSwatches,
+} from './quote/QuoteParts';
 
 interface QuoteWizardModalProps {
   isOpen: boolean;
@@ -51,9 +61,8 @@ export const QuoteWizardModal: React.FC<QuoteWizardModalProps> = ({
   const scrimRef = useRef<HTMLDivElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
   const stepBodyRef = useRef<HTMLDivElement>(null);
-  const stepInnerRef = useRef<HTMLDivElement>(null);
-  const prevStepRef = useRef<number>(1);
-  const progressFillRef = useRef<HTMLDivElement>(null);
+  const advanceTimerRef = useRef<number | null>(null);
+  const wasRenderedRef = useRef<boolean>(false);
   const stepHeadingRef = useRef<HTMLHeadingElement>(null);
   const isAnimatingRef = useRef<boolean>(false);
   const isClosingRef = useRef<boolean>(false);
@@ -209,10 +218,14 @@ export const QuoteWizardModal: React.FC<QuoteWizardModalProps> = ({
 
   const goToStep = useCallback(
     (nextStep: number) => {
+      if (advanceTimerRef.current !== null) {
+        window.clearTimeout(advanceTimerRef.current);
+        advanceTimerRef.current = null;
+      }
       blurActiveElement();
       setCurrentStepSelection(null);
       setHoverReady(false);
-      setError('');
+    setError('');
       setStep(nextStep);
     },
     [blurActiveElement]
@@ -221,44 +234,37 @@ export const QuoteWizardModal: React.FC<QuoteWizardModalProps> = ({
   useEffect(() => {
     setCurrentStepSelection(null);
     setHoverReady(false);
-    setError('');
+  setError('');
     if (stepBodyRef.current) {
       stepBodyRef.current.scrollTop = 0;
     }
   }, [step, isOpen]);
 
-  // Step change: one timeline slides the new step in (from the right on
-  // Continue, from the left on Back) while the progress bar fills to match
-  useGSAP(
-    () => {
-      const fill = progressFillRef.current;
-      const prev = prevStepRef.current;
-      prevStepRef.current = step;
-      if (!fill) return;
-      const to = step / TOTAL_STEPS;
-      if (prev === step) {
-        gsap.set(fill, { scaleX: to, transformOrigin: '0% 50%' });
-        return;
-      }
-      const dir = step > prev ? 1 : -1;
-      const tl = gsap.timeline({ defaults: { ease: EASE } });
-      if (stepInnerRef.current) {
-        tl.fromTo(
-          stepInnerRef.current,
-          { opacity: 0, x: dir * STEP_SHIFT },
-          { opacity: 1, x: 0, duration: d(DUR.base), clearProps: 'transform,opacity' },
-          0
-        );
-      }
-      tl.fromTo(
-        fill,
-        { scaleX: prev / TOTAL_STEPS, transformOrigin: '0% 50%' },
-        { scaleX: to, duration: d(DUR.slow) },
-        0
-      );
+  // Step motion is CSS (.quote-step / .quote-progress); on the render that opens the
+  // pop-up nothing slides, so it doesn't fight the entrance timeline.
+  const stepMotion = useStepMotion(step);
+  const justOpened = isRendered && !wasRenderedRef.current;
+  const stepDir = justOpened ? 0 : stepMotion.dir;
+  const stepFrom = justOpened ? step : stepMotion.from;
+  useEffect(() => {
+    wasRenderedRef.current = isRendered;
+  });
+  usePreloadQuoteSwatches();
+
+  useEffect(
+    () => () => {
+      if (advanceTimerRef.current !== null) window.clearTimeout(advanceTimerRef.current);
     },
-    { dependencies: [step, isRendered] }
+    []
   );
+
+  // Closing drops a pending auto-advance
+  useEffect(() => {
+    if (!isOpen && advanceTimerRef.current !== null) {
+      window.clearTimeout(advanceTimerRef.current);
+      advanceTimerRef.current = null;
+    }
+  }, [isOpen]);
 
   useEffect(() => {
     if (!isOpen || !isRendered) return;
@@ -273,6 +279,15 @@ export const QuoteWizardModal: React.FC<QuoteWizardModalProps> = ({
 
   const progressPercentage = Math.round((step / TOTAL_STEPS) * 100);
 
+  /** Show the tap as selected, then move on ~250ms later; a new tap or Back replaces it */
+  const scheduleAdvance = (nextStep: number) => {
+    if (advanceTimerRef.current !== null) window.clearTimeout(advanceTimerRef.current);
+    advanceTimerRef.current = window.setTimeout(() => {
+      advanceTimerRef.current = null;
+      goToStep(nextStep);
+    }, 250);
+  };
+
   const handleBack = () => {
     if (step > 1) {
       goToStep(step - 1);
@@ -282,19 +297,19 @@ export const QuoteWizardModal: React.FC<QuoteWizardModalProps> = ({
   const handleSelectProperty = (val: PropertyType) => {
     setCurrentStepSelection(val);
     setFormData((prev) => ({ ...prev, property: val }));
-    goToStep(2);
+    scheduleAdvance(2);
   };
 
   const handleSelectRoof = (val: RoofType) => {
     setCurrentStepSelection(val);
     setFormData((prev) => ({ ...prev, roof: val }));
-    goToStep(3);
+    scheduleAdvance(3);
   };
 
   const handleSelectMaterial = (val: MaterialInterest) => {
     setCurrentStepSelection(val);
     setFormData((prev) => ({ ...prev, material: val }));
-    goToStep(4);
+    scheduleAdvance(4);
   };
 
   const handleContinueArea = (e?: React.FormEvent) => {
@@ -396,21 +411,7 @@ export const QuoteWizardModal: React.FC<QuoteWizardModalProps> = ({
           </div>
 
           {/* Thin maroon progress bar (transform only, no width/height animation) */}
-          <div
-            className="w-full h-[3px] bg-warm-stone-subtle overflow-hidden"
-            role="progressbar"
-            aria-valuenow={progressPercentage}
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-label="Quote wizard progress"
-          >
-            <div
-              ref={progressFillRef}
-              data-progress-fill
-              className="w-full h-full bg-brand-maroon origin-left"
-              style={{ transform: 'scaleX(0)' }}
-            />
-          </div>
+          <QuoteProgress step={step} from={stepFrom} total={TOTAL_STEPS} />
         </div>
 
         {/* Step Body — One Question Per Screen */}
@@ -418,7 +419,7 @@ export const QuoteWizardModal: React.FC<QuoteWizardModalProps> = ({
           ref={stepBodyRef}
           className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-6 sm:p-8"
         >
-          <div ref={stepInnerRef} className="min-h-full flex flex-col justify-center">
+          <div key={`modal-step-${step}`} data-dir={stepDir} className="quote-step min-h-full flex flex-col justify-center">
           {step === 1 && (
             <div className="space-y-6">
               <div className="wizard-step1-item">
@@ -435,30 +436,18 @@ export const QuoteWizardModal: React.FC<QuoteWizardModalProps> = ({
                 </h2>
               </div>
 
-              <div className="space-y-3 pt-2">
-                {PROPERTY_OPTIONS.map((option) => {
-                  const selected = currentStepSelection === option;
-                  return (
-                    <button
-                      key={`step-${step}-${option}`}
-                      type="button"
-                      aria-pressed={selected}
-                      onClick={() => handleSelectProperty(option)}
-                      className={`wizard-step1-item glass-wizard-option w-full min-h-[56px] px-5 py-4 text-left rounded-[16px] flex items-center justify-between cursor-pointer ${
-                        selected ? 'glass-wizard-option--selected font-semibold' : ''
-                      }`}
-                    >
-                      <span className="text-[17px]">{option}</span>
-                      <span
-                        className={`text-[12px] uppercase tracking-[0.12em] ${
-                          selected ? 'text-white/85' : 'text-text-muted'
-                        }`}
-                      >
-                        Select
-                      </span>
-                    </button>
-                  );
-                })}
+              <div className="grid grid-cols-3 gap-2.5 sm:gap-3 pt-2">
+                {PROPERTY_OPTIONS.map((option) => (
+                  <OptionCard
+                    key={`opt-${option}`}
+                    kind="property"
+                    option={option}
+                    selected={currentStepSelection === option}
+                    onSelect={() => handleSelectProperty(option)}
+                    mode="pressed"
+                    className="wizard-step1-item"
+                  />
+                ))}
               </div>
             </div>
           )}
@@ -479,30 +468,17 @@ export const QuoteWizardModal: React.FC<QuoteWizardModalProps> = ({
                 </h2>
               </div>
 
-              <div className="space-y-3 pt-2">
-                {ROOF_OPTIONS.map((option) => {
-                  const selected = currentStepSelection === option;
-                  return (
-                    <button
-                      key={`step-${step}-${option}`}
-                      type="button"
-                      aria-pressed={selected}
-                      onClick={() => handleSelectRoof(option)}
-                      className={`glass-wizard-option w-full min-h-[56px] px-5 py-4 text-left rounded-[16px] flex items-center justify-between cursor-pointer ${
-                        selected ? 'glass-wizard-option--selected font-semibold' : ''
-                      }`}
-                    >
-                      <span className="text-[17px]">{option}</span>
-                      <span
-                        className={`text-[12px] uppercase tracking-[0.12em] ${
-                          selected ? 'text-white/85' : 'text-text-muted'
-                        }`}
-                      >
-                        Select
-                      </span>
-                    </button>
-                  );
-                })}
+              <div className="grid grid-cols-3 gap-2.5 sm:gap-3 pt-2">
+                {ROOF_OPTIONS.map((option) => (
+                  <OptionCard
+                    key={`opt-${option}`}
+                    kind="roof"
+                    option={option}
+                    selected={currentStepSelection === option}
+                    onSelect={() => handleSelectRoof(option)}
+                    mode="pressed"
+                  />
+                ))}
               </div>
             </div>
           )}
@@ -523,30 +499,17 @@ export const QuoteWizardModal: React.FC<QuoteWizardModalProps> = ({
                 </h2>
               </div>
 
-              <div className="space-y-3 pt-2">
-                {MATERIAL_OPTIONS.map((option) => {
-                  const selected = currentStepSelection === option;
-                  return (
-                    <button
-                      key={`step-${step}-${option}`}
-                      type="button"
-                      aria-pressed={selected}
-                      onClick={() => handleSelectMaterial(option)}
-                      className={`glass-wizard-option w-full min-h-[56px] px-5 py-4 text-left rounded-[16px] flex items-center justify-between cursor-pointer ${
-                        selected ? 'glass-wizard-option--selected font-semibold' : ''
-                      }`}
-                    >
-                      <span className="text-[17px]">{option}</span>
-                      <span
-                        className={`text-[12px] uppercase tracking-[0.12em] ${
-                          selected ? 'text-white/85' : 'text-text-muted'
-                        }`}
-                      >
-                        Select
-                      </span>
-                    </button>
-                  );
-                })}
+              <div className="grid grid-cols-3 gap-2.5 sm:gap-3 pt-2">
+                {MATERIAL_OPTIONS.map((option) => (
+                  <OptionCard
+                    key={`opt-${option}`}
+                    kind="material"
+                    option={option}
+                    selected={currentStepSelection === option}
+                    onSelect={() => handleSelectMaterial(option)}
+                    mode="pressed"
+                  />
+                ))}
               </div>
             </div>
           )}
@@ -575,6 +538,7 @@ export const QuoteWizardModal: React.FC<QuoteWizardModalProps> = ({
                   >
                     Enter area in sq ft (or select a quick range below)
                   </label>
+                  <QuoteField icon="area">
                   <input
                     id="wizard-area-input"
                     type="text"
@@ -588,8 +552,9 @@ export const QuoteWizardModal: React.FC<QuoteWizardModalProps> = ({
                     }}
                     placeholder="e.g. 1800"
                     aria-invalid={Boolean(error)}
-                    className="w-full min-h-[52px] px-4 py-3 rounded-[16px] border border-[#C8BFB0] bg-white/80 text-[16px] text-text-main placeholder:text-text-muted/60 transition-colors duration-300 ease-out"
+                    className="quote-input"
                   />
+                  </QuoteField>
                 </div>
 
                 <div>
@@ -597,26 +562,19 @@ export const QuoteWizardModal: React.FC<QuoteWizardModalProps> = ({
                     Quick-range selection (sq ft)
                   </span>
                   <div className="grid grid-cols-2 gap-3">
-                    {QUICK_AREA_RANGES.map((range) => {
-                      const active = currentStepSelection === range;
-                      return (
-                        <button
-                          key={`step-${step}-${range}`}
-                          type="button"
-                          aria-pressed={active}
-                          onClick={() => {
-                            setCurrentStepSelection(range);
-                            setFormData((prev) => ({ ...prev, area: range }));
-                            setError('');
-                          }}
-                          className={`glass-wizard-option min-h-[48px] px-4 py-2.5 rounded-[16px] text-[14px] font-medium cursor-pointer tabular-nums ${
-                            active ? 'glass-wizard-option--selected font-semibold' : ''
-                          }`}
-                        >
-                          {range}
-                        </button>
-                      );
-                    })}
+                    {QUICK_AREA_RANGES.map((range, index) => (
+                      <AreaCard
+                        key={`area-${range}`}
+                        range={range}
+                        index={index}
+                        active={currentStepSelection === range}
+                        onSelect={() => {
+                          setCurrentStepSelection(range);
+                          setFormData((prev) => ({ ...prev, area: range }));
+                          setError('');
+                        }}
+                      />
+                    ))}
                   </div>
                 </div>
 
@@ -630,7 +588,7 @@ export const QuoteWizardModal: React.FC<QuoteWizardModalProps> = ({
               <div className="pt-2">
                 <button
                   type="submit"
-                  className="w-full min-h-[52px] bg-brand-maroon hover:bg-brand-maroon-dark text-white text-[15px] font-semibold rounded-[16px] shadow-[0_8px_32px_rgba(43,39,36,0.10)] transition-colors duration-300 ease-out cursor-pointer"
+                  className="w-full min-h-[52px] bg-brand-maroon hover:bg-brand-maroon-dark text-white text-[15px] font-semibold rounded-[16px] transition-colors duration-300 ease-out cursor-pointer"
                 >
                   Continue
                 </button>
@@ -661,6 +619,7 @@ export const QuoteWizardModal: React.FC<QuoteWizardModalProps> = ({
                 >
                   6-digit Indian Pincode (first digit 1–9)
                 </label>
+                <QuoteField icon="pincode">
                 <input
                   id="wizard-pincode-input"
                   type="text"
@@ -676,8 +635,9 @@ export const QuoteWizardModal: React.FC<QuoteWizardModalProps> = ({
                   placeholder="e.g. 676505"
                   aria-invalid={Boolean(error)}
                   aria-describedby={error ? 'pincode-error-msg' : undefined}
-                  className="w-full min-h-[52px] px-4 py-3 rounded-[16px] border border-[#C8BFB0] bg-white/80 text-[18px] tracking-[0.08em] tabular-nums text-text-main placeholder:text-text-muted/60 transition-colors duration-300 ease-out"
+                  className="quote-input text-[18px] tracking-[0.08em] tabular-nums"
                 />
+                </QuoteField>
                 {error && (
                   <p
                     id="pincode-error-msg"
@@ -692,7 +652,7 @@ export const QuoteWizardModal: React.FC<QuoteWizardModalProps> = ({
               <div className="pt-2">
                 <button
                   type="submit"
-                  className="w-full min-h-[52px] inline-flex items-center justify-center px-6 py-3.5 bg-brand-maroon hover:bg-brand-maroon-dark text-white text-[15px] font-semibold leading-none rounded-[16px] shadow-[0_8px_32px_rgba(43,39,36,0.10)] transition-colors duration-300 ease-out cursor-pointer"
+                  className="w-full min-h-[52px] inline-flex items-center justify-center px-6 py-3.5 bg-brand-maroon hover:bg-brand-maroon-dark text-white text-[15px] font-semibold leading-none rounded-[16px] transition-colors duration-300 ease-out cursor-pointer"
                 >
                   Continue
                 </button>
@@ -723,6 +683,7 @@ export const QuoteWizardModal: React.FC<QuoteWizardModalProps> = ({
                 >
                   Full Name
                 </label>
+                <QuoteField icon="name">
                 <input
                   id="wizard-name-input"
                   type="text"
@@ -737,8 +698,9 @@ export const QuoteWizardModal: React.FC<QuoteWizardModalProps> = ({
                   }}
                   placeholder="Enter your name"
                   aria-invalid={Boolean(error)}
-                  className="w-full min-h-[52px] px-4 py-3 rounded-[16px] border border-[#C8BFB0] bg-white/80 text-[16px] text-text-main placeholder:text-text-muted/60 transition-colors duration-300 ease-out"
+                  className="quote-input"
                 />
+                </QuoteField>
                 {error && (
                   <p role="alert" className="text-[14px] font-medium text-brand-maroon">
                     {error}
@@ -749,7 +711,7 @@ export const QuoteWizardModal: React.FC<QuoteWizardModalProps> = ({
               <div className="pt-2">
                 <button
                   type="submit"
-                  className="w-full min-h-[52px] inline-flex items-center justify-center px-6 py-3.5 bg-brand-maroon hover:bg-brand-maroon-dark text-white text-[15px] font-semibold leading-none rounded-[16px] shadow-[0_8px_32px_rgba(43,39,36,0.10)] transition-colors duration-300 ease-out cursor-pointer"
+                  className="w-full min-h-[52px] inline-flex items-center justify-center px-6 py-3.5 bg-brand-maroon hover:bg-brand-maroon-dark text-white text-[15px] font-semibold leading-none rounded-[16px] transition-colors duration-300 ease-out cursor-pointer"
                 >
                   Review Quote Request
                 </button>
@@ -773,7 +735,7 @@ export const QuoteWizardModal: React.FC<QuoteWizardModalProps> = ({
                 </h2>
               </div>
 
-              <dl className="divide-y divide-warm-stone border-t border-b border-warm-stone text-[15px]">
+              <dl className="quote-review text-[15px]">
                 {[
                   { label: 'Property', value: formData.property, targetStep: 1 },
                   { label: 'Roof', value: formData.roof, targetStep: 2 },
@@ -786,12 +748,15 @@ export const QuoteWizardModal: React.FC<QuoteWizardModalProps> = ({
                     key={row.label}
                     className="py-2.5 flex items-center justify-between gap-4"
                   >
-                    <div>
-                      <dt className="text-[12px] uppercase tracking-[0.1em] text-text-muted">
-                        {row.label}
-                      </dt>
-                      <dd className="font-semibold text-text-main">{row.value}</dd>
-                    </div>
+                    <div className="flex flex-1 items-center gap-3 min-w-0">
+                      <ReviewIcon label={row.label} data={formData} />
+                      <div className="flex-1 min-w-0">
+                        <dt className="text-[12px] uppercase tracking-[0.1em] text-text-muted">
+                          {row.label}
+                        </dt>
+                        <dd className="font-semibold text-text-main break-words">{row.value}</dd>
+                        </div>
+                      </div>
                     <button
                       type="button"
                       onClick={() => goToStep(row.targetStep)}
@@ -834,8 +799,9 @@ export const QuoteWizardModal: React.FC<QuoteWizardModalProps> = ({
                   href={whatsappUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="w-full min-h-[52px] px-6 py-3.5 bg-brand-maroon hover:bg-brand-maroon-dark text-white text-[16px] font-semibold leading-none rounded-[16px] shadow-[0_8px_32px_rgba(43,39,36,0.10)] transition-colors duration-300 ease-out flex items-center justify-center text-center"
+                  className="w-full min-h-[52px] px-6 py-3.5 bg-brand-maroon hover:bg-brand-maroon-dark text-white text-[16px] font-semibold leading-none rounded-[16px] transition-colors duration-300 ease-out flex items-center justify-center gap-2.5 text-center"
                 >
+                  <WhatsAppIcon />
                   Send on WhatsApp
                 </a>
 
