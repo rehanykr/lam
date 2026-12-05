@@ -4,8 +4,9 @@ import { gsap, ScrollTrigger, useGSAP, MQ } from '../animation/gsap';
 /**
  * Hero "squeeze": the section after the hero slides up over it as a rounded card.
  *
- * ScrollTrigger pins the hero (pinSpacing: false, so the next section overlaps it)
- * and scrubs a linear timeline (scrub: 0.1, so a fast flick never leaves the hero behind
+ * The hero is held in place with CSS position: sticky (not a ScrollTrigger pin), so
+ * iOS keeps it glued to the card through momentum scrolling and the rubber-band
+ * bounce at the top: no fixed/static switch, no jump. ScrollTrigger only scrubs a linear timeline (scrub: 0.1, so a fast flick never leaves the hero behind
  * the card) that scales the hero 1 -> 0.93, rounds its corners 0 -> 24px and dims it
  * slightly (.squeeze-inner), while a separate wrapper drifts the content up 40px
  * (.squeeze-parallax). Refreshed before the menu bar's trigger (refreshPriority 1).
@@ -40,10 +41,13 @@ export const HeroSqueeze: React.FC<{ hero: React.ReactNode; children: React.Reac
         document.body.appendChild(probe);
         const viewH = () => probe.offsetHeight || window.innerHeight;
 
-        // Pin once the hero's bottom edge is on screen (or straight away if it is
-        // shorter than the viewport) and release when the card reaches the top.
-        // pinSpacing stays false: the card is meant to slide over the pinned hero.
-        const startFn = () => (pin.offsetHeight > viewH() ? 'bottom bottom' : 'top top');
+        // Sticks once the hero's bottom edge is on screen (or straight away if it is
+        // shorter than the viewport); the card then slides over it until it reaches the top.
+        // Measured on the (non-sticky) scope, whose top is the hero's top
+        const startFn = () => `top+=${Math.max(0, pin.offsetHeight - viewH())} top`;
+        const setStickyTop = () =>
+          pin.style.setProperty('--squeeze-top', `${Math.min(0, viewH() - pin.offsetHeight)}px`);
+        setStickyTop();
 
         // Exact start state (scale 1, radius 0, opacity 1, no drift), no scrub catch-up
         const toStart = (self: ScrollTrigger) => {
@@ -56,13 +60,10 @@ export const HeroSqueeze: React.FC<{ hero: React.ReactNode; children: React.Reac
         const tl = gsap.timeline({
           defaults: { ease: 'none' },
           scrollTrigger: {
-            trigger: pin,
+            trigger: scopeRef.current,
             start: startFn,
             endTrigger: card,
             end: 'top top',
-            pin: true,
-            pinSpacing: false,
-            anticipatePin: 1,
             // 0.3 still trailed ~0.25 of the progress on a fast flick (measured at 390px,
             // 4x CPU); 0.1 keeps a touch of smoothing without visible lag
             scrub: 0.1,
@@ -70,6 +71,7 @@ export const HeroSqueeze: React.FC<{ hero: React.ReactNode; children: React.Reac
             // Pin first, then the menu bar morph (which starts at the same scroll 0)
             refreshPriority: 1,
             onLeaveBack: toStart,
+            onRefresh: setStickyTop,
             onUpdate: (self) => {
               if (window.scrollY <= 0) toStart(self);
             },
@@ -101,6 +103,7 @@ export const HeroSqueeze: React.FC<{ hero: React.ReactNode; children: React.Reac
         return () => {
           window.removeEventListener('scroll', onScroll);
           probe.remove();
+          pin.style.removeProperty('--squeeze-top');
           scopeRef.current?.setAttribute('data-squeeze', 'off');
         };
       });

@@ -992,6 +992,9 @@ section[id],
 }
 
 .squeeze-scope[data-squeeze='on'] .squeeze-pin {
+  /* Held by the browser (compositor), not JS: no jump on iOS momentum or bounce */
+  position: sticky;
+  top: var(--squeeze-top, 0px);
   z-index: 0;
   /* Backdrop revealed around the hero as it scales down */
   background-color: var(--brand-maroon-deep);
