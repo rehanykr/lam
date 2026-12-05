@@ -426,7 +426,7 @@ const HeroComponent: React.FC<HeroProps> = ({ onOpenQuote, onOpenContactSheet })
               role="group"
               data-slideshow-ignore-tap="true"
               aria-label="Recent project slides"
-              className="pointer-events-auto shrink-0 flex items-center gap-[5px] sm:gap-[8px] pb-[1px]"
+              className="pointer-events-auto shrink-0 flex items-center gap-[5px] sm:gap-[8px] [--dot-gap:5px] sm:[--dot-gap:8px] pb-[1px]"
             >
               {HERO_SLIDES.map((slide, index) => {
                 const isInitialActive = index === 0;

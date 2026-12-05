@@ -52,6 +52,20 @@ html {
   text-rendering: auto;
 }
 
+/* Typography: balanced headings, no single-word last lines in body text.
+   Eyebrow labels (uppercase kickers) are left as they are. */
+h1,
+h2,
+h3,
+h4 {
+  text-wrap: balance;
+}
+
+p:not(.uppercase),
+li {
+  text-wrap: pretty;
+}
+
 body {
   margin: 0;
   background-color: var(--bg-base);
@@ -852,8 +866,9 @@ section[id],
 /* Service indicator lines below each photo:
  * 2px high, 20px wide, gap 6px, stone #D9D2C5 inactive with active --brand-maroon, no blur
  */
-/* Slideshow dot buttons: an invisible 44x44px tap target centred on each dash,
-   without changing the dash or its spacing */
+/* Slideshow dot buttons: an invisible tap target, 44px tall, that also covers
+   half the gap on each side, so neighbouring targets meet but never overlap.
+   The dash and its spacing are unchanged. --dot-gap is the row's gap. */
 .slide-dot-hit {
   position: relative;
 }
@@ -861,11 +876,11 @@ section[id],
 .slide-dot-hit::after {
   content: '';
   position: absolute;
-  left: 50%;
+  left: calc(var(--dot-gap, 6px) / -2);
+  right: calc(var(--dot-gap, 6px) / -2);
   top: 50%;
-  width: 44px;
   height: 44px;
-  transform: translate(-50%, -50%);
+  transform: translateY(-50%);
 }
 
 .service-indicator-line {
