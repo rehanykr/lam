@@ -6,10 +6,14 @@ import { gsap, ScrollTrigger, useGSAP, MQ } from '../animation/gsap';
  *
  * The hero is held in place with CSS position: sticky (not a ScrollTrigger pin), so
  * iOS keeps it glued to the card through momentum scrolling and the rubber-band
- * bounce at the top: no fixed/static switch, no jump. ScrollTrigger only scrubs a linear timeline (scrub: 0.1, so a fast flick never leaves the hero behind
- * the card) that scales the hero 1 -> 0.93, rounds its corners 0 -> 24px and dims it
- * slightly (.squeeze-inner), while a separate wrapper drifts the content up 40px
- * (.squeeze-parallax). Refreshed before the menu bar's trigger (refreshPriority 1).
+ * bounce at the top. ScrollTrigger only scrubs a linear timeline (scrub: 0.1, so a
+ * fast flick never leaves the hero behind the card):
+ * - .squeeze-inner scales 1 -> 0.93
+ * - .squeeze-corner masks grow 0 -> 24px (the rounded corners)
+ * - .squeeze-dim fades to 25% (the dim)
+ * - .squeeze-parallax drifts the content up 40px
+ * Transform and opacity only, so nothing is repainted while scrolling.
+ * Refreshed before the menu bar's trigger (refreshPriority 1).
  * Disabled for prefers-reduced-motion via gsap.matchMedia().
  */
 export const HeroSqueeze: React.FC<{ hero: React.ReactNode; children: React.ReactNode }> = ({
@@ -78,19 +82,23 @@ export const HeroSqueeze: React.FC<{ hero: React.ReactNode; children: React.Reac
           },
         });
 
+        // Compositor-only: the hero scales, four corner masks in the backdrop colour
+        // grow 0 -> 24px (rounding) and a backdrop-coloured overlay fades to 25% (dim)
+        const corners = inner.querySelectorAll<HTMLElement>('.squeeze-corner');
+        const dim = inner.querySelector<HTMLElement>('.squeeze-dim');
         tl.fromTo(
           inner,
-          { scale: 1, opacity: 1, clipPath: 'inset(0px round 0px)' },
+          { scale: 1 },
           {
             scale: 0.93,
-            opacity: 0.75,
-            clipPath: 'inset(0px round 24px)',
             transformOrigin: () =>
               `50% ${Math.max(pin.offsetHeight / 2, pin.offsetHeight - viewH() / 2)}px`,
             force3D: true,
           },
           0
         );
+        tl.fromTo(corners, { scale: 0 }, { scale: 1, force3D: true }, 0);
+        if (dim) tl.fromTo(dim, { opacity: 0 }, { opacity: 0.25 }, 0);
         // Subtle parallax on its own wrapper: content drifts up a little slower than the scroll
         tl.fromTo(parallax, { y: 0 }, { y: -40, force3D: true }, 0);
 
@@ -123,6 +131,11 @@ export const HeroSqueeze: React.FC<{ hero: React.ReactNode; children: React.Reac
           <div ref={parallaxRef} className="squeeze-parallax">
             {hero}
           </div>
+          <div aria-hidden="true" className="squeeze-dim" />
+          <span aria-hidden="true" className="squeeze-corner squeeze-corner--tl" />
+          <span aria-hidden="true" className="squeeze-corner squeeze-corner--tr" />
+          <span aria-hidden="true" className="squeeze-corner squeeze-corner--bl" />
+          <span aria-hidden="true" className="squeeze-corner squeeze-corner--br" />
         </div>
       </div>
       {children}
