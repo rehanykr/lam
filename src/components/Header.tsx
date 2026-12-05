@@ -75,6 +75,8 @@ export const Header: React.FC<HeaderProps> = ({
           if ((bar.dataset.floating === 'true') !== on) bar.dataset.floating = on ? 'true' : 'false';
         };
         setFloating(false);
+        const promote = (on: boolean) =>
+          gsap.set(glass, { willChange: on ? 'transform, opacity' : 'auto' });
 
         const tl = gsap.timeline({
           defaults: { ease: 'none', duration: 1 },
@@ -85,10 +87,19 @@ export const Header: React.FC<HeaderProps> = ({
             invalidateOnRefresh: true,
             // Refreshed after the hero pin (refreshPriority 1)
             refreshPriority: 0,
+            // GPU layer only while the morph runs: on when entering, off once the
+            // scrub has settled outside the range
+            onToggle: (self) => {
+              if (self.isActive) promote(true);
+            },
+            onScrubComplete: (self) => {
+              if (!self.isActive) promote(false);
+            },
             // Back at the very top: land on the attached state at once, no catch-up
             onLeaveBack: (self) => {
               self.getTween()?.progress(1);
               self.animation?.progress(0);
+              promote(false);
             },
           },
           onUpdate: () => setFloating(tl.progress() > 0.999),
@@ -105,11 +116,13 @@ export const Header: React.FC<HeaderProps> = ({
           if (window.scrollY > 0 || !tl.scrollTrigger) return;
           tl.scrollTrigger.getTween()?.progress(1);
           tl.progress(0);
+          promote(false);
         };
         window.addEventListener('scroll', onTop, { passive: true });
         return () => {
           window.removeEventListener('scroll', onTop);
           bar.dataset.floating = 'true';
+          gsap.set(glass, { clearProps: 'willChange' });
         };
       });
     },

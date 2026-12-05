@@ -16,9 +16,12 @@ function isOnScreen(el: Element): boolean {
  *
  * Anything already on screen when the page mounts is left visible, so nothing
  * above the fold waits. Skipped entirely for prefers-reduced-motion.
+ * `ready` re-runs the setup (reverting the previous one) once lazy-loaded
+ * sections have mounted, so their reveal markup is picked up too.
  */
-export function useReveals(): void {
+export function useReveals(ready = true): void {
   useGSAP(() => {
+    if (!ready) return;
     const mm = gsap.matchMedia();
 
     mm.add(MQ.motion, () => {
@@ -72,5 +75,5 @@ export function useReveals(): void {
         });
       }
     });
-  });
+  }, { dependencies: [ready], revertOnUpdate: true });
 }

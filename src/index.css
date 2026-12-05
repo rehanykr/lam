@@ -530,7 +530,6 @@ textarea:focus-visible,
     inset 0 1px 0 rgba(255, 255, 255, 0.7),
     0 8px 32px rgba(43, 39, 36, 0.10);
   transform-origin: 50% 100%;
-  will-change: transform, opacity;
 }
 
 .site-header {
@@ -1009,12 +1008,41 @@ section[id],
   position: sticky;
   top: var(--squeeze-top, 0px);
   z-index: 0;
-  /* Backdrop revealed around the hero as it scales down */
-  background-color: var(--brand-maroon-deep);
+  /* Hero's base colour, so the rounded corners are invisible at rest */
+  background-color: #F8F6F2;
 }
 
+/* Static layers; GSAP only scales them and fades them (no repaint while scrolling) */
+.squeeze-backdrop,
+.squeeze-shadow {
+  display: none;
+}
+
+.squeeze-scope[data-squeeze='on'] .squeeze-backdrop,
+.squeeze-scope[data-squeeze='on'] .squeeze-shadow {
+  display: block;
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* Backdrop revealed around the hero as it scales down */
+.squeeze-scope[data-squeeze='on'] .squeeze-backdrop {
+  background-color: var(--brand-maroon-deep);
+  opacity: 0;
+}
+
+.squeeze-scope[data-squeeze='on'] .squeeze-shadow {
+  border-radius: 24px;
+  box-shadow: 0 24px 56px -12px color-mix(in srgb, var(--brand-maroon-shadow) 55%, transparent);
+  opacity: 0;
+}
+
+/* Statically rounded wrapper: the corners show only once the backdrop fades in */
 .squeeze-scope[data-squeeze='on'] .squeeze-inner {
-  will-change: transform, opacity;
+  position: relative;
+  border-radius: 24px;
+  overflow: hidden;
 }
 
 /* The section that follows the hero becomes a card sliding over it */
@@ -1154,14 +1182,19 @@ section[id],
   }
 }
 
-/* Reduced motion: GSAP skips or shortens every animation via gsap.matchMedia();
-   CSS only drops the colour fades and smooth anchor scrolling */
+/* Reduced motion: GSAP skips every movement and scroll animation via gsap.matchMedia().
+   CSS drops smooth anchor scrolling and any transition that moves or resizes
+   (transform, position, size); short colour and opacity fades stay as feedback. */
 @media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto !important;
+  }
+
   *,
   *::before,
   *::after {
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
+    transition-property: color, background-color, border-color, outline-color,
+      text-decoration-color, fill, stroke, opacity, box-shadow !important;
   }
 }
 

@@ -7,9 +7,13 @@ import { gsap, ScrollTrigger, useGSAP, MQ } from '../animation/gsap';
  * The hero is held in place with CSS position: sticky (not a ScrollTrigger pin), so
  * iOS keeps it glued to the card through momentum scrolling and the rubber-band
  * bounce at the top: no fixed/static switch, no jump. ScrollTrigger only scrubs a linear timeline (scrub: 0.1, so a fast flick never leaves the hero behind
- * the card) that scales the hero 1 -> 0.93, rounds its corners 0 -> 24px and dims it
- * slightly (.squeeze-inner), while a separate wrapper drifts the content up 40px
- * (.squeeze-parallax). Refreshed before the menu bar's trigger (refreshPriority 1).
+ * the card), compositor-only (transform + opacity, nothing repaints while scrolling):
+ * - .squeeze-inner: a statically rounded wrapper, scaled 1 -> 0.93 and dimmed slightly
+ * - .squeeze-shadow: a static shadow layer, scaled with it and faded in
+ * - .squeeze-backdrop: the maroon backdrop behind the rounded corners, faded in
+ * - .squeeze-parallax: the content drifts up 40px
+ * will-change is set only while the trigger is active. Refreshed before the menu
+ * bar's trigger (refreshPriority 1).
  * Disabled for prefers-reduced-motion via gsap.matchMedia().
  */
 export const HeroSqueeze: React.FC<{ hero: React.ReactNode; children: React.ReactNode }> = ({
@@ -20,14 +24,19 @@ export const HeroSqueeze: React.FC<{ hero: React.ReactNode; children: React.Reac
   const pinRef = useRef<HTMLDivElement>(null);
   const innerRef = useRef<HTMLDivElement>(null);
   const parallaxRef = useRef<HTMLDivElement>(null);
+  const shadowRef = useRef<HTMLDivElement>(null);
+  const backdropRef = useRef<HTMLDivElement>(null);
 
   useGSAP(
     () => {
       const pin = pinRef.current;
       const inner = innerRef.current;
       const parallax = parallaxRef.current;
+      const shadow = shadowRef.current;
+      const backdrop = backdropRef.current;
       const card = pin?.nextElementSibling as HTMLElement | null;
-      if (!pin || !inner || !parallax || !card) return;
+      if (!pin || !inner || !parallax || !shadow || !backdrop || !card) return;
+      const layers = [inner, parallax, shadow, backdrop];
 
       const mm = gsap.matchMedia();
       mm.add(MQ.motion, () => {
@@ -49,7 +58,11 @@ export const HeroSqueeze: React.FC<{ hero: React.ReactNode; children: React.Reac
           pin.style.setProperty('--squeeze-top', `${Math.min(0, viewH() - pin.offsetHeight)}px`);
         setStickyTop();
 
-        // Exact start state (scale 1, radius 0, opacity 1, no drift), no scrub catch-up
+        // GPU layers only while the squeeze is running
+        const promote = (on: boolean) =>
+          gsap.set(layers, { willChange: on ? 'transform, opacity' : 'auto' });
+
+        // Exact start state (scale 1, opacity 1, no drift), no scrub catch-up
         const toStart = (self: ScrollTrigger) => {
           self.getTween()?.progress(1);
           self.animation?.progress(0);
@@ -70,7 +83,16 @@ export const HeroSqueeze: React.FC<{ hero: React.ReactNode; children: React.Reac
             invalidateOnRefresh: true,
             // Pin first, then the menu bar morph (which starts at the same scroll 0)
             refreshPriority: 1,
-            onLeaveBack: toStart,
+            onEnter: () => promote(true),
+            onEnterBack: () => promote(true),
+            // Off once the scrub has settled past the end
+            onScrubComplete: (self) => {
+              if (!self.isActive) promote(false);
+            },
+            onLeaveBack: (self) => {
+              toStart(self);
+              promote(false);
+            },
             onRefresh: setStickyTop,
             onUpdate: (self) => {
               if (window.scrollY <= 0) toStart(self);
@@ -78,19 +100,21 @@ export const HeroSqueeze: React.FC<{ hero: React.ReactNode; children: React.Reac
           },
         });
 
+        const origin = () =>
+          `50% ${Math.max(pin.offsetHeight / 2, pin.offsetHeight - viewH() / 2)}px`;
         tl.fromTo(
           inner,
-          { scale: 1, opacity: 1, clipPath: 'inset(0px round 0px)' },
-          {
-            scale: 0.93,
-            opacity: 0.75,
-            clipPath: 'inset(0px round 24px)',
-            transformOrigin: () =>
-              `50% ${Math.max(pin.offsetHeight / 2, pin.offsetHeight - viewH() / 2)}px`,
-            force3D: true,
-          },
+          { scale: 1, opacity: 1 },
+          { scale: 0.93, opacity: 0.75, transformOrigin: origin, force3D: true },
           0
         );
+        tl.fromTo(
+          shadow,
+          { scale: 1, opacity: 0 },
+          { scale: 0.93, opacity: 1, transformOrigin: origin, force3D: true },
+          0
+        );
+        tl.fromTo(backdrop, { opacity: 0 }, { opacity: 1 }, 0);
         // Subtle parallax on its own wrapper: content drifts up a little slower than the scroll
         tl.fromTo(parallax, { y: 0 }, { y: -40, force3D: true }, 0);
 
@@ -104,6 +128,7 @@ export const HeroSqueeze: React.FC<{ hero: React.ReactNode; children: React.Reac
           window.removeEventListener('scroll', onScroll);
           probe.remove();
           pin.style.removeProperty('--squeeze-top');
+          gsap.set(layers, { clearProps: 'willChange' });
           scopeRef.current?.setAttribute('data-squeeze', 'off');
         };
       });
@@ -119,6 +144,8 @@ export const HeroSqueeze: React.FC<{ hero: React.ReactNode; children: React.Reac
   return (
     <div ref={scopeRef} className="squeeze-scope" data-squeeze="off">
       <div ref={pinRef} className="squeeze-pin">
+        <div ref={backdropRef} className="squeeze-backdrop" aria-hidden="true" />
+        <div ref={shadowRef} className="squeeze-shadow" aria-hidden="true" />
         <div ref={innerRef} className="squeeze-inner">
           <div ref={parallaxRef} className="squeeze-parallax">
             {hero}
