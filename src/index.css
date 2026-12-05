@@ -487,7 +487,7 @@ textarea:focus-visible,
 }
 
 /* Hero secondary action: a quiet text link with a chevron (no pill, no shadow),
-   in the body text colour so only Get a Quote carries the brand maroon. */
+   in white so only Get a Quote carries the brand maroon. */
 .hero-text-cta {
   transition: color var(--dur-base) var(--ease-out);
 }
