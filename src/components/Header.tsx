@@ -82,6 +82,8 @@ export const Header: React.FC<HeaderProps> = ({
             end: 200,
             scrub: 0.4,
             invalidateOnRefresh: true,
+            // Refreshed after the hero pin (refreshPriority 1)
+            refreshPriority: 0,
             // Back at the very top: land on the attached state at once, no catch-up
             onLeaveBack: (self) => {
               self.getTween()?.progress(1);
@@ -119,7 +121,16 @@ export const Header: React.FC<HeaderProps> = ({
           },
           0
         );
+        // At scroll 0 onLeaveBack never fires (start is 0), so a fast flick to the top
+        // would let the scrub catch up visibly: land on the attached state at once
+        const onTop = () => {
+          if (window.scrollY > 0 || !tl.scrollTrigger) return;
+          tl.scrollTrigger.getTween()?.progress(1);
+          tl.progress(0);
+        };
+        window.addEventListener('scroll', onTop, { passive: true });
         return () => {
+          window.removeEventListener('scroll', onTop);
           bar.dataset.floating = 'true';
         };
       });

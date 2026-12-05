@@ -5,8 +5,10 @@ import { gsap, ScrollTrigger, useGSAP, MQ } from '../animation/gsap';
  * Hero "squeeze": the section after the hero slides up over it as a rounded card.
  *
  * ScrollTrigger pins the hero (pinSpacing: false, so the next section overlaps it)
- * and scrubs a linear timeline (scrub: 0.3) that scales the hero 1 -> 0.93, rounds its
- * corners 0 -> 24px, dims it slightly and drifts its content up 40px (parallax).
+ * and scrubs a linear timeline (scrub: 0.1, so a fast flick never leaves the hero behind
+ * the card) that scales the hero 1 -> 0.93, rounds its corners 0 -> 24px and dims it
+ * slightly (.squeeze-inner), while a separate wrapper drifts the content up 40px
+ * (.squeeze-parallax). Refreshed before the menu bar's trigger (refreshPriority 1).
  * Disabled for prefers-reduced-motion via gsap.matchMedia().
  */
 export const HeroSqueeze: React.FC<{ hero: React.ReactNode; children: React.ReactNode }> = ({
@@ -16,13 +18,15 @@ export const HeroSqueeze: React.FC<{ hero: React.ReactNode; children: React.Reac
   const scopeRef = useRef<HTMLDivElement>(null);
   const pinRef = useRef<HTMLDivElement>(null);
   const innerRef = useRef<HTMLDivElement>(null);
+  const parallaxRef = useRef<HTMLDivElement>(null);
 
   useGSAP(
     () => {
       const pin = pinRef.current;
       const inner = innerRef.current;
+      const parallax = parallaxRef.current;
       const card = pin?.nextElementSibling as HTMLElement | null;
-      if (!pin || !inner || !card) return;
+      if (!pin || !inner || !parallax || !card) return;
 
       const mm = gsap.matchMedia();
       mm.add(MQ.motion, () => {
@@ -59,8 +63,12 @@ export const HeroSqueeze: React.FC<{ hero: React.ReactNode; children: React.Reac
             pin: true,
             pinSpacing: false,
             anticipatePin: 1,
-            scrub: 0.3,
+            // 0.3 still trailed ~0.25 of the progress on a fast flick (measured at 390px,
+            // 4x CPU); 0.1 keeps a touch of smoothing without visible lag
+            scrub: 0.1,
             invalidateOnRefresh: true,
+            // Pin first, then the menu bar morph (which starts at the same scroll 0)
+            refreshPriority: 1,
             onLeaveBack: toStart,
             onUpdate: (self) => {
               if (window.scrollY <= 0) toStart(self);
@@ -81,8 +89,8 @@ export const HeroSqueeze: React.FC<{ hero: React.ReactNode; children: React.Reac
           },
           0
         );
-        // Subtle parallax: content drifts up a little slower than the scroll
-        tl.fromTo(inner.firstElementChild, { y: 0 }, { y: -40 }, 0);
+        // Subtle parallax on its own wrapper: content drifts up a little slower than the scroll
+        tl.fromTo(parallax, { y: 0 }, { y: -40, force3D: true }, 0);
 
         // Back at the very top: always settle on the exact start state
         const onScroll = () => {
@@ -109,7 +117,9 @@ export const HeroSqueeze: React.FC<{ hero: React.ReactNode; children: React.Reac
     <div ref={scopeRef} className="squeeze-scope" data-squeeze="off">
       <div ref={pinRef} className="squeeze-pin">
         <div ref={innerRef} className="squeeze-inner">
-          {hero}
+          <div ref={parallaxRef} className="squeeze-parallax">
+            {hero}
+          </div>
         </div>
       </div>
       {children}
