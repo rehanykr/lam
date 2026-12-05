@@ -6,6 +6,7 @@ one line per change + branch name. Explain only if asked.
 - Animation code: GSAP skills. Feel: emil-design-eng.
   Check with review-animations before finishing.
 - Design/visual: impeccable.
+- Apple-like feel (spacing, hierarchy, motion): apple-design.
 - Glass: liquid-glass, only on menu bar, contact bar,
   tab toggles.
 - Before "done": webapp-testing at 390px, incl. fast
