@@ -1,4 +1,5 @@
 import React, { useState, useLayoutEffect, useRef, useCallback } from 'react';
+import { placePill } from '../animation/segmentedPill';
 import { useRightwardSlideshow } from '../utils/useRightwardSlideshow';
 
 type GalleryTab = 'sloped' | 'flat';
@@ -22,28 +23,13 @@ const GalleryTabBar: React.FC<GalleryTabBarProps> = React.memo(
     const flatTabRef = useRef<HTMLButtonElement>(null);
     const pillRef = useRef<HTMLSpanElement>(null);
 
-    // Original (56b5db1) pill: CSS transition on transform + width (0.4s), enabled by
-    // the --animated class; the first position commits with no transition
+    // Pill: transform-only CSS transition (280ms), see placePill
     const updatePillPosition = useCallback((tab: GalleryTab, animate: boolean) => {
       const targetBtn = tab === 'sloped' ? slopedTabRef.current : flatTabRef.current;
       const pillEl = pillRef.current;
-      if (!targetBtn || !pillEl) return;
-
-      const x = targetBtn.offsetLeft;
-      const width = targetBtn.offsetWidth;
-
-      if (!animate) {
-        pillEl.classList.remove('our-work-segmented-pill--animated');
-        pillEl.style.width = `${width}px`;
-        pillEl.style.transform = `translateX(${x}px) translateZ(0)`;
-        // Force synchronous reflow so initial position commits before enabling transition
-        void pillEl.offsetWidth;
-        pillEl.classList.add('our-work-segmented-pill--animated');
-      } else {
-        pillEl.classList.add('our-work-segmented-pill--animated');
-        pillEl.style.width = `${width}px`;
-        pillEl.style.transform = `translateX(${x}px) translateZ(0)`;
-      }
+      const baseBtn = slopedTabRef.current;
+      if (!targetBtn || !pillEl || !baseBtn) return;
+      placePill(pillEl, targetBtn, baseBtn, animate);
     }, []);
 
     // Measure on mount (before paint), on window resize, and after fonts load
@@ -85,7 +71,7 @@ const GalleryTabBar: React.FC<GalleryTabBarProps> = React.memo(
       (nextTab: GalleryTab, moveFocus: boolean) => {
         if (nextTab === activeTabRef.current) return;
 
-        // Ask grid panel if switch can start (ignored if a switch is already animating)
+        // Tell the section to show the new panel
         const didStart = onRequestSwitch(nextTab);
         if (!didStart) return;
 
@@ -109,11 +95,7 @@ const GalleryTabBar: React.FC<GalleryTabBarProps> = React.memo(
           flatBtn.classList.toggle('our-work-tab-btn--inactive', isSloped);
         }
 
-        const prefersReducedMotion =
-          typeof window !== 'undefined' &&
-          window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-        updatePillPosition(nextTab, !prefersReducedMotion);
+        updatePillPosition(nextTab, true);
 
         if (moveFocus) {
           if (isSloped) {
@@ -332,15 +314,10 @@ const OurWorkTabSlideshow: React.FC<OurWorkTabSlideshowProps> = React.memo(
     return (
       <div
         data-active-tab={isDisplayed ? 'true' : 'false'}
+        data-active={isDisplayed ? 'true' : 'false'}
         aria-hidden={!isDisplayed}
-        style={{
-          display: isDisplayed ? 'block' : 'none',
-          opacity: isDisplayed ? 1 : 0,
-          pointerEvents: isDisplayed ? 'auto' : 'none',
-        }}
-        className={`col-start-1 row-start-1 w-full space-y-4 ${
-          isDisplayed ? 'relative z-10' : 'relative z-0'
-        }`}
+        inert={!isDisplayed}
+        className={`tab-pane ${tab === 'sloped' ? 'tab-pane--start' : 'tab-pane--end'} w-full space-y-4 relative`}
       >
         <div className="gallery-editorial-item gallery-photo-reveal w-full">
           <div
@@ -473,76 +450,10 @@ const OurWorkTabSlideshow: React.FC<OurWorkTabSlideshowProps> = React.memo(
 export const GallerySection: React.FC = () => {
   const [displayedTab, setDisplayedTab] = useState<GalleryTab>('sloped');
   const [activeSlideshowTab, setActiveSlideshowTab] = useState<GalleryTab>('sloped');
-  const [minGridHeight, setMinGridHeight] = useState<number>(0);
 
   const sectionRef = useRef<HTMLElement>(null);
-  const gridRef = useRef<HTMLDivElement>(null);
-  const tabHeightsRef = useRef<{ sloped: number; flat: number }>({
-    sloped: 0,
-    flat: 0,
-  });
-  const lastViewportWidthRef = useRef<number>(
-    typeof window !== 'undefined' ? window.innerWidth : 0
-  );
 
-  const measureGridHeight = useCallback((tab: GalleryTab) => {
-    const gridEl = gridRef.current;
-    if (!gridEl) return;
-
-    const prevMinHeight = gridEl.style.minHeight;
-    const needsReset = Boolean(prevMinHeight && prevMinHeight !== '0px');
-    if (needsReset) {
-      gridEl.style.minHeight = '0px';
-    }
-    const naturalHeight = Math.ceil(gridEl.offsetHeight);
-    if (needsReset) {
-      gridEl.style.minHeight = prevMinHeight;
-    }
-
-    if (naturalHeight > 0) {
-      tabHeightsRef.current[tab] = naturalHeight;
-      const taller = Math.max(tabHeightsRef.current.sloped, tabHeightsRef.current.flat);
-      setMinGridHeight((prev) => (prev !== taller ? taller : prev));
-    }
-  }, []);
-
-  // Measure taller grid height on mount, width change, and font load so the page never jumps
-  useLayoutEffect(() => {
-    measureGridHeight(displayedTab);
-
-    let rafId = 0;
-    const handleResize = () => {
-      const currentWidth = window.innerWidth;
-      if (currentWidth === lastViewportWidthRef.current) return;
-      lastViewportWidthRef.current = currentWidth;
-      const otherTab: GalleryTab = displayedTab === 'sloped' ? 'flat' : 'sloped';
-      tabHeightsRef.current[otherTab] = 0;
-      if (rafId) return;
-      rafId = window.requestAnimationFrame(() => {
-        rafId = 0;
-        measureGridHeight(displayedTab);
-      });
-    };
-
-    window.addEventListener('resize', handleResize, { passive: true });
-
-    let cancelled = false;
-    if (typeof document !== 'undefined' && 'fonts' in document && document.fonts?.ready) {
-      document.fonts.ready.then(() => {
-        if (!cancelled) {
-          measureGridHeight(displayedTab);
-        }
-      });
-    }
-
-    return () => {
-      cancelled = true;
-      if (rafId) window.cancelAnimationFrame(rafId);
-      window.removeEventListener('resize', handleResize);
-    };
-  }, [displayedTab, measureGridHeight]);
-
-  // Switch Our Work tabs instantaneously with zero image fade/scale animation (original)
+  // Both panels stay mounted and stacked (.tab-stack); CSS transitions do the swap
   const handleRequestSwitch = useCallback((nextTab: GalleryTab): boolean => {
     setActiveSlideshowTab(nextTab);
     setDisplayedTab(nextTab);
@@ -577,11 +488,9 @@ export const GallerySection: React.FC = () => {
         {/* Tab Panel with one 4-slot rightward image slideshow per tab */}
         <div
           id="panel-gallery-items"
-          ref={gridRef}
           role="tabpanel"
           aria-labelledby={displayedTab === 'sloped' ? 'tab-gallery-sloped' : 'tab-gallery-flat'}
-          style={{ minHeight: minGridHeight > 0 ? `${minGridHeight}px` : undefined }}
-          className="pt-12 sm:pt-16 grid grid-cols-1"
+          className="tab-stack pt-12 sm:pt-16"
         >
           <OurWorkTabSlideshow
             tab="sloped"

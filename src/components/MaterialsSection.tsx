@@ -1,5 +1,4 @@
 import React, { useState, useLayoutEffect, useRef, useCallback } from 'react';
-import { gsap, ScrollTrigger, useGSAP, prefersReducedMotion, DUR, EASE, EASE_IN } from '../animation/gsap';
 import {
   SHINGLES_BRANDS,
   SHINGLES_BENEFITS,
@@ -9,6 +8,7 @@ import {
   STONE_COATED_NOTE,
 } from '../utils/quoteLogic';
 import { PhotoPlaceholder } from './PhotoPlaceholder';
+import { placePill } from '../animation/segmentedPill';
 import { useRightwardSlideshow } from '../utils/useRightwardSlideshow';
 
 type MaterialTab = 'shingles' | 'stone-coated';
@@ -211,6 +211,7 @@ const StoneCoatedPatternSlideshow: React.FC<StoneCoatedPatternSlideshowProps> = 
 
     return (
       <div className="material-pattern-reveal w-full">
+        <div className="soft-shadow-host">
         <div
           ref={containerRef}
           role="region"
@@ -291,6 +292,7 @@ const StoneCoatedPatternSlideshow: React.FC<StoneCoatedPatternSlideshowProps> = 
             </div>
           )}
         </div>
+        </div>
 
         <div
           role="group"
@@ -350,28 +352,13 @@ const MaterialsTabBar: React.FC<MaterialsTabBarProps> = React.memo(
     const stoneTabRef = useRef<HTMLButtonElement>(null);
     const pillRef = useRef<HTMLSpanElement>(null);
 
-    // Original (56b5db1) pill: CSS transition on transform + width (0.4s), enabled by
-    // the --animated class; the first position commits with no transition
+    // Pill: transform-only CSS transition (280ms), see placePill
     const updatePillPosition = useCallback((tab: MaterialTab, animate: boolean) => {
       const targetBtn = tab === 'shingles' ? shinglesTabRef.current : stoneTabRef.current;
       const pillEl = pillRef.current;
-      if (!targetBtn || !pillEl) return;
-
-      const x = targetBtn.offsetLeft;
-      const width = targetBtn.offsetWidth;
-
-      if (!animate) {
-        pillEl.classList.remove('materials-segmented-pill--animated');
-        pillEl.style.width = `${width}px`;
-        pillEl.style.transform = `translateX(${x}px) translateZ(0)`;
-        // Force synchronous reflow so initial position commits before enabling transition
-        void pillEl.offsetWidth;
-        pillEl.classList.add('materials-segmented-pill--animated');
-      } else {
-        pillEl.classList.add('materials-segmented-pill--animated');
-        pillEl.style.width = `${width}px`;
-        pillEl.style.transform = `translateX(${x}px) translateZ(0)`;
-      }
+      const baseBtn = shinglesTabRef.current;
+      if (!targetBtn || !pillEl || !baseBtn) return;
+      placePill(pillEl, targetBtn, baseBtn, animate);
     }, []);
 
     // Measure on mount (before paint), on window resize, and after fonts load
@@ -413,7 +400,7 @@ const MaterialsTabBar: React.FC<MaterialsTabBarProps> = React.memo(
       (nextTab: MaterialTab, moveFocus: boolean) => {
         if (nextTab === activeTabRef.current) return;
 
-        // Ask content panel if switch can start (ignored if a switch is already animating)
+        // Tell the section to show the new panel
         const didStart = onRequestSwitch(nextTab);
         if (!didStart) return;
 
@@ -437,11 +424,7 @@ const MaterialsTabBar: React.FC<MaterialsTabBarProps> = React.memo(
           stoneBtn.classList.toggle('materials-tab-btn--inactive', isShingles);
         }
 
-        const prefersReducedMotion =
-          typeof window !== 'undefined' &&
-          window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-        updatePillPosition(nextTab, !prefersReducedMotion);
+        updatePillPosition(nextTab, true);
 
         if (moveFocus) {
           if (isShingles) {
@@ -527,217 +510,13 @@ const MaterialsTabBar: React.FC<MaterialsTabBarProps> = React.memo(
  */
 export const MaterialsSection: React.FC = () => {
   const [displayedTab, setDisplayedTab] = useState<MaterialTab>('shingles');
-  const [minPanelHeight, setMinPanelHeight] = useState<number>(0);
-
-  const displayedTabRef = useRef<MaterialTab>('shingles');
-  displayedTabRef.current = displayedTab;
-
   const sectionRef = useRef<HTMLElement>(null);
-  const shinglesPanelRef = useRef<HTMLDivElement>(null);
-  const shinglesInnerRef = useRef<HTMLDivElement>(null);
-  const stonePanelRef = useRef<HTMLDivElement>(null);
-  const stoneInnerRef = useRef<HTMLDivElement>(null);
 
-  const tabHeightsRef = useRef<{ shingles: number; 'stone-coated': number }>({
-    shingles: 0,
-    'stone-coated': 0,
-  });
-  const lastViewportWidthRef = useRef<number>(
-    typeof window !== 'undefined' ? window.innerWidth : 0
-  );
-  const isAnimatingRef = useRef<boolean>(false);
-  const pendingDirectionRef = useRef<1 | -1 | null>(null);
-
-  const getPanelRefs = useCallback((tab: MaterialTab) => {
-    return tab === 'shingles'
-      ? { panel: shinglesPanelRef.current, inner: shinglesInnerRef.current }
-      : { panel: stonePanelRef.current, inner: stoneInnerRef.current };
-  }, []);
-
-  const measurePanelHeight = useCallback(
-    (tab: MaterialTab) => {
-      if (typeof window !== 'undefined' && window.innerWidth < 768) {
-        setMinPanelHeight((prev) => (prev !== 0 ? 0 : prev));
-        return;
-      }
-
-      const { panel: panelEl, inner: innerEl } = getPanelRefs(tab);
-      if (!panelEl || !innerEl) return;
-
-      const computed = window.getComputedStyle(panelEl);
-      const paddingTop = parseFloat(computed.paddingTop) || 0;
-      const paddingBottom = parseFloat(computed.paddingBottom) || 0;
-      const naturalHeight = Math.ceil(innerEl.offsetHeight + paddingTop + paddingBottom);
-
-      if (naturalHeight > 0) {
-        tabHeightsRef.current[tab] = naturalHeight;
-        const taller = Math.max(
-          tabHeightsRef.current.shingles,
-          tabHeightsRef.current['stone-coated']
-        );
-        setMinPanelHeight((prev) => (prev !== taller ? taller : prev));
-      }
-    },
-    [getPanelRefs]
-  );
-
-  // Measure taller tab height on mount, resize, and font load so the page never jumps
-  useLayoutEffect(() => {
-    measurePanelHeight(displayedTab);
-
-    let rafId = 0;
-    const handleResize = () => {
-      const currentWidth = window.innerWidth;
-      if (currentWidth === lastViewportWidthRef.current) return;
-      lastViewportWidthRef.current = currentWidth;
-      const otherTab: MaterialTab =
-        displayedTab === 'shingles' ? 'stone-coated' : 'shingles';
-      tabHeightsRef.current[otherTab] = 0;
-      if (rafId) return;
-      rafId = window.requestAnimationFrame(() => {
-        rafId = 0;
-        measurePanelHeight(displayedTab);
-      });
-    };
-
-    window.addEventListener('resize', handleResize, { passive: true });
-
-    let cancelled = false;
-    if (typeof document !== 'undefined' && 'fonts' in document && document.fonts?.ready) {
-      document.fonts.ready.then(() => {
-        if (!cancelled) {
-          measurePanelHeight(displayedTab);
-        }
-      });
-    }
-
-    return () => {
-      cancelled = true;
-      if (rafId) window.cancelAnimationFrame(rafId);
-      window.removeEventListener('resize', handleResize);
-    };
-  }, [displayedTab, measurePanelHeight]);
-
-  const { contextSafe: sectionSafe } = useGSAP({ scope: sectionRef });
-
-  // Handle tab switch request from MaterialsTabBar
-  const handleRequestSwitch = useCallback(sectionSafe((nextTab: MaterialTab): boolean => {
-    // Ignore clicks while a switch is currently animating
-    if (isAnimatingRef.current) {
-      return false;
-    }
-
-    const currentTab = displayedTabRef.current;
-    const panelEl =
-      currentTab === 'shingles' ? shinglesPanelRef.current : stonePanelRef.current;
-    if (prefersReducedMotion() || !panelEl) {
-      if (panelEl) {
-        gsap.killTweensOf(panelEl);
-        const items = panelEl.querySelectorAll<HTMLElement>('.material-stagger-item');
-        gsap.killTweensOf(items);
-        gsap.set(panelEl, { clearProps: 'transform,opacity' });
-      }
-      pendingDirectionRef.current = null;
-      isAnimatingRef.current = false;
-      setDisplayedTab(nextTab);
-      return true;
-    }
-
-    isAnimatingRef.current = true;
-    const direction: 1 | -1 = nextTab === 'stone-coated' ? 1 : -1;
-    pendingDirectionRef.current = direction;
-
-    const currentItems = panelEl.querySelectorAll<HTMLElement>('.material-stagger-item');
-    gsap.killTweensOf(panelEl);
-    gsap.killTweensOf(currentItems);
-
-    // Old content leaves (0.15s power2.in, opacity + transform); swap once it has gone
-    gsap.to(panelEl, {
-      opacity: 0,
-      x: -direction * 12,
-      duration: DUR.fast,
-      ease: EASE_IN,
-      onComplete: () => {
-        setDisplayedTab(nextTab);
-      },
-    });
-
+  // Both panels stay mounted and stacked (.tab-stack); CSS transitions do the swap
+  const handleRequestSwitch = useCallback((nextTab: MaterialTab): boolean => {
+    setDisplayedTab(nextTab);
     return true;
-  }), []);
-
-  // Tab switch reveals (original): animate text blocks while images show instantaneously at opacity: 1
-  useGSAP(() => {
-    const { panel: activePanelEl } = getPanelRefs(displayedTab);
-    const inactiveTab: MaterialTab =
-      displayedTab === 'shingles' ? 'stone-coated' : 'shingles';
-    const { panel: inactivePanelEl } = getPanelRefs(inactiveTab);
-    if (!activePanelEl) return;
-
-    const reduced = prefersReducedMotion();
-    const direction = pendingDirectionRef.current;
-    pendingDirectionRef.current = null;
-
-    if (direction === null) {
-      return;
-    }
-
-    if (inactivePanelEl) {
-      const inactiveTargets = inactivePanelEl.querySelectorAll<HTMLElement>('.material-stagger-item');
-      gsap.killTweensOf(inactivePanelEl);
-      gsap.killTweensOf(inactiveTargets);
-      gsap.set(inactivePanelEl, { opacity: 0, x: 0 });
-      if (inactiveTargets.length > 0) {
-        gsap.set(inactiveTargets, { clearProps: 'transform,opacity,willChange' });
-      }
-    }
-
-    const staggerItems = activePanelEl.querySelectorAll<HTMLElement>('.material-stagger-item');
-
-    gsap.killTweensOf(activePanelEl);
-    gsap.killTweensOf(staggerItems);
-
-    if (!reduced) {
-      gsap.fromTo(
-        activePanelEl,
-        { opacity: 1, x: direction * 16, force3D: true },
-        {
-          opacity: 1,
-          x: 0,
-          duration: DUR.base,
-          ease: EASE,
-          force3D: true,
-          clearProps: 'transform',
-          onComplete: () => {
-            isAnimatingRef.current = false;
-          },
-        }
-      );
-
-      if (staggerItems.length > 0) {
-        gsap.fromTo(
-          staggerItems,
-          { opacity: 0, y: 10, force3D: true },
-          {
-            opacity: 1,
-            y: 0,
-            duration: DUR.base,
-            stagger: 0.05,
-            ease: EASE,
-            force3D: true,
-            clearProps: 'transform,willChange',
-          }
-        );
-      }
-    } else {
-      gsap.set(activePanelEl, { clearProps: 'transform,opacity' });
-      if (staggerItems.length > 0) {
-        gsap.set(staggerItems, { clearProps: 'transform,opacity,willChange' });
-      }
-      isAnimatingRef.current = false;
-    }
-
-    ScrollTrigger.refresh();
-  }, { dependencies: [displayedTab, getPanelRefs], scope: sectionRef });
+  }, []);
 
   const isShinglesActive = displayedTab === 'shingles';
   const isStoneActive = displayedTab === 'stone-coated';
@@ -767,21 +546,18 @@ export const MaterialsSection: React.FC = () => {
           <MaterialsTabBar onRequestSwitch={handleRequestSwitch} />
         </div>
 
-        {/* Content Panels below the tab bar (both kept mounted; inactive hidden with visibility/opacity) */}
-        <div className="relative">
+        {/* Content Panels below the tab bar: both mounted, stacked in one grid cell */}
+        <div className="tab-stack">
           <div
             id="panel-shingles"
-            ref={shinglesPanelRef}
             role="tabpanel"
             aria-labelledby="tab-shingles"
             aria-hidden={!isShinglesActive}
-            style={{
-              minHeight: minPanelHeight > 0 ? `${minPanelHeight}px` : undefined,
-              display: isShinglesActive ? 'block' : 'none',
-            }}
-            className="relative z-10 pt-12 md:pt-16"
+            inert={!isShinglesActive}
+            data-active={isShinglesActive ? 'true' : 'false'}
+            className="tab-pane tab-pane--start relative pt-12 md:pt-16"
           >
-            <div ref={shinglesInnerRef} className="space-y-10 md:space-y-20">
+            <div className="space-y-10 md:space-y-20">
               {/* Available Brands header (matching Stone-coated tab style) */}
               <div className="material-stagger-item grid grid-cols-1 lg:grid-cols-12 gap-8 items-baseline pb-12 border-b border-warm-stone">
                 <div className="lg:col-span-4">
@@ -834,7 +610,7 @@ export const MaterialsSection: React.FC = () => {
                     </div>
 
                     <div
-                      className={`lg:col-span-8 ${
+                      className={`soft-shadow-host lg:col-span-8 ${
                         isPhotoLeftDesktop ? 'lg:order-1' : 'lg:order-2'
                       }`}
                     >
@@ -904,17 +680,14 @@ export const MaterialsSection: React.FC = () => {
 
           <div
             id="panel-stone-coated"
-            ref={stonePanelRef}
             role="tabpanel"
             aria-labelledby="tab-stone-coated"
             aria-hidden={!isStoneActive}
-            style={{
-              minHeight: minPanelHeight > 0 ? `${minPanelHeight}px` : undefined,
-              display: isStoneActive ? 'block' : 'none',
-            }}
-            className="relative z-10 pt-12 md:pt-16"
+            inert={!isStoneActive}
+            data-active={isStoneActive ? 'true' : 'false'}
+            className="tab-pane tab-pane--end relative pt-12 md:pt-16"
           >
-            <div ref={stoneInnerRef} className="space-y-10 md:space-y-20">
+            <div className="space-y-10 md:space-y-20">
               {/* Brands header (text names only, no origin claim, no brand logos) */}
               <div className="material-stagger-item grid grid-cols-1 lg:grid-cols-12 gap-8 items-baseline pb-12 border-b border-warm-stone">
                 <div className="lg:col-span-4">

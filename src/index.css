@@ -335,17 +335,81 @@ textarea:focus-visible,
   border-radius: 999px;
   box-shadow: 0 4px 16px rgba(43, 39, 36, 0.10);
   transform: translateX(2px);
-  transition: none;
+  transform-origin: 0 50%;
+  /* Compositor-only slide: placePill() sets translateX (+ scaleX if widths differ) */
+  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* Original (56b5db1) slide: transform + width, 0.4s; the components add this class
-   after the first position is set */
-.materials-segmented-pill.materials-segmented-pill--animated,
-.our-work-segmented-pill.our-work-segmented-pill--animated,
-.locations-segmented-pill.locations-segmented-pill--animated {
+/* Tab panes: both panels share one grid cell, so the container is always the tallest
+   panel and switching never changes height. Only opacity + transform transition.
+   The first pane rests 12px left when hidden, the second 12px right, so going forward
+   the old pane leaves left and the new one enters from the right, and going back is the
+   mirror. Interrupted taps just retarget the running CSS transitions. */
+.tab-stack {
+  display: grid;
+}
+
+.tab-pane {
+  grid-area: 1 / 1;
+  min-width: 0;
   transition:
-    transform 0.4s cubic-bezier(0.22, 1, 0.36, 1),
-    width 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+    opacity 250ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 250ms cubic-bezier(0.22, 1, 0.36, 1),
+    visibility 0s linear 0s;
+}
+
+.tab-pane[data-active='true'] {
+  z-index: 1;
+}
+
+.tab-pane[data-active='false'] {
+  opacity: 0;
+  pointer-events: none;
+  visibility: hidden;
+  transition:
+    opacity 250ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 250ms cubic-bezier(0.22, 1, 0.36, 1),
+    visibility 0s linear 250ms;
+}
+
+.tab-pane--start[data-active='false'] {
+  transform: translateX(-12px);
+}
+
+.tab-pane--end[data-active='false'] {
+  transform: translateX(12px);
+}
+
+/* Same shadow as box-shadow: 0 8px 32px rgba(43,39,36,.10) on a 24px-radius frame, but
+   pre-blurred into a 9-slice image. Used on the photo frames inside the Materials tab
+   panes: WebKit re-blurs live box-shadows when a pane starts and stops moving, which
+   cost ~60ms frames; an image is just drawn. */
+.soft-shadow-host {
+  position: relative;
+}
+
+.soft-shadow-host::before {
+  content: '';
+  position: absolute;
+  inset: -56px;
+  pointer-events: none;
+  border: 140px solid transparent;
+  border-image: url('./assets/soft-shadow-24.png') 140;
+}
+
+.soft-shadow-host > .photo-placeholder-figure,
+.soft-shadow-host > .material-pattern-slideshow-slot {
+  box-shadow: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tab-pane,
+  .tab-pane[data-active='false'],
+  .materials-segmented-pill,
+  .our-work-segmented-pill,
+  .locations-segmented-pill {
+    transition: none !important;
+  }
 }
 
 .materials-tab-btn,
