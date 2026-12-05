@@ -8,7 +8,8 @@ import { useEffect, type RefObject } from 'react';
  * On Chromium (the only engine that supports url() filters in backdrop-filter)
  * attachLiquidGlass() builds an SVG displacement filter sized to the element and
  * sets --lg-url on it, adding the refraction. Safari and Firefox never get
- * --lg-url, so they keep the clean frosted blur. prefers-reduced-transparency
+ * --lg-url, so they keep the clean frosted blur. Touch devices (no fine pointer)
+ * never get it either: it is a CPU-rendered filter and lags while scrolling. prefers-reduced-transparency
  * gets solid colours from CSS and no filter.
  *
  * The displacement map is the skill's inline SVG gradient map: neutral grey in
@@ -21,6 +22,9 @@ let defsEl: SVGDefsElement | null = null;
 export function supportsLiquidGlass(): boolean {
   if (typeof window === 'undefined' || typeof navigator === 'undefined') return false;
   if (window.matchMedia?.('(prefers-reduced-transparency: reduce)').matches) return false;
+  // Phones and tablets keep the plain frosted blur: Chromium renders url() filters
+  // inside backdrop-filter on the CPU every scroll frame, which lags on Android
+  if (!window.matchMedia?.('(hover: hover) and (pointer: fine)').matches) return false;
   const ua = navigator.userAgent;
   // iOS browsers are all WebKit (CriOS/EdgiOS do not contain "Chrome/")
   const isChromium =

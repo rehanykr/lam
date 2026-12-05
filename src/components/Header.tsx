@@ -47,7 +47,7 @@ export const Header: React.FC<HeaderProps> = ({
   const { contextSafe } = useGSAP({ scope: headerRootRef });
 
   // Attached -> floating over the first 200px of scroll (one scrubbed timeline,
-  // scrub 0.4). The bar itself never changes layout: the logo and Menu button stay
+  // scrub 0.4; fast flicks skip the catch-up). The bar itself never changes layout: the logo and Menu button stay
   // exactly where they are. Only its glass layer moves, transform + opacity only:
   // at the top it is scaled up to the full-width strip from the screen's top edge
   // (and transparent, as before); it then shrinks to the pill while fading in.
@@ -93,6 +93,14 @@ export const Header: React.FC<HeaderProps> = ({
             },
             onScrubComplete: (self) => {
               if (!self.isActive) promote(false);
+            },
+            // Fast flick (or a jump past 200px): land on the end state at once
+            // instead of letting the 0.4s scrub trail behind the finger
+            onUpdate: (self) => {
+              if (Math.abs(self.getVelocity()) > 1500) self.getTween()?.progress(1);
+            },
+            onLeave: (self) => {
+              self.getTween()?.progress(1);
             },
             // Back at the very top: land on the attached state at once, no catch-up
             onLeaveBack: (self) => {

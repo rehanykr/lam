@@ -1529,3 +1529,31 @@ section[id],
     transition: none !important;
   }
 }
+
+/* Menu bar + Contact button hide/show (animation/bars.ts toggles data-bar-hidden).
+   CSS transition on `translate` + opacity: compositor-only, so it stays smooth
+   while the page scrolls on Android, and composes with GSAP's `transform`
+   (press/open scale on the Contact button). Same motion as before:
+   0.3s, power3.out in, power2.in out. */
+.synced-bar {
+  translate: 0 0;
+  opacity: 1;
+  transition:
+    translate 300ms cubic-bezier(0.215, 0.61, 0.355, 1),
+    opacity 300ms cubic-bezier(0.215, 0.61, 0.355, 1);
+}
+
+.synced-bar[data-bar-hidden] {
+  translate: 0 var(--bar-hide-y, 0px);
+  opacity: 0;
+  pointer-events: none;
+  transition-timing-function: cubic-bezier(0.55, 0.085, 0.68, 0.53);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .synced-bar,
+  .synced-bar[data-bar-hidden] {
+    translate: 0 0;
+    transition: opacity 150ms ease;
+  }
+}

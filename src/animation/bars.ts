@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import type { RefObject } from 'react';
-import { gsap, ScrollTrigger, prefersReducedMotion, DUR, EASE, EASE_IN } from './gsap';
+import { ScrollTrigger, DUR, EASE, EASE_IN } from './gsap';
 
 /**
  * One controller for the floating menu bar (top) and the Contact bar (bottom).
@@ -8,8 +8,11 @@ import { gsap, ScrollTrigger, prefersReducedMotion, DUR, EASE, EASE_IN } from '.
  * are always visible together and hidden together, and every change starts
  * both tweens in the same tick with the same motion:
  *   menu bar slides up out of view, Contact bar slides down out of view,
- *   0.3s, power3.out coming in and power2.in going out (y + opacity);
+ *   0.3s, power3.out coming in and power2.in going out (translate + opacity);
  *   opacity only with reduced motion.
+ * The motion is a CSS transition (.synced-bar in index.css) on the individual
+ * `translate` property, so it runs on the compositor and stays smooth while the
+ * page scrolls (Android), and never fights GSAP's scale on the Contact button.
  *
  * Rules (shared by both):
  * - Visible until the "Roofing Shingles" headline reaches the menu bar's bottom
@@ -43,27 +46,32 @@ const isHeld = () => {
   return false;
 };
 
+/** The bar's current hide offset (live, also mid-transition) */
+const currentY = (el: HTMLElement): number => {
+  const t = getComputedStyle(el).translate;
+  if (!t || t === 'none') return 0;
+  return parseFloat(t.split(' ')[1] ?? '0') || 0;
+};
+
 /** Distance that takes a bar fully out of view past its own screen edge */
 const offscreenY = (b: Bar) => {
   const r = b.el.getBoundingClientRect();
-  const y = Number(gsap.getProperty(b.el, 'y')) || 0;
+  const y = currentY(b.el);
   return b.edge === 'top' ? -(r.bottom - y + 16) : window.innerHeight - (r.top - y) + 16;
 };
 
 function render(instant = false) {
-  const reduced = prefersReducedMotion();
-  // Read every distance first, then start every tween: same tick, same timing
-  const moves = [...bars].map((b) => ({ b, y: hidden && !reduced ? offscreenY(b) : 0 }));
+  // Read every distance first, then flip every bar: same frame, same timing
+  const moves = [...bars].map((b) => ({ b, y: hidden ? offscreenY(b) : 0 }));
   for (const { b, y } of moves) {
-    gsap.to(b.el, {
-      y,
-      opacity: hidden ? 0 : 1,
-      pointerEvents: hidden ? 'none' : 'auto',
-      duration: instant ? 0 : reduced ? DUR.fast : BAR_MOTION.duration,
-      ease: hidden ? BAR_MOTION.hide : BAR_MOTION.show,
-      overwrite: 'auto',
-      force3D: true,
-    });
+    const el = b.el;
+    if (instant) el.style.transition = 'none';
+    el.style.setProperty('--bar-hide-y', `${Math.round(y)}px`);
+    el.toggleAttribute('data-bar-hidden', hidden);
+    if (instant) {
+      void el.offsetWidth; // commit the jump before transitions come back
+      el.style.transition = '';
+    }
   }
   document.documentElement.toggleAttribute('data-bars-hidden', hidden);
 }
@@ -86,19 +94,35 @@ export function showBars() {
 const YIELD_AREAS = '#quote-section, footer';
 const YIELD_TARGETS = 'button, a';
 
+/** Yield areas currently on screen (IntersectionObserver), so the per-scroll
+    check costs nothing for most of the page */
+const visibleAreas = new Set<Element>();
+let areaObserver: IntersectionObserver | null = null;
+function observeAreas() {
+  areaObserver?.disconnect();
+  visibleAreas.clear();
+  areaObserver = new IntersectionObserver((entries) => {
+    for (const e of entries) {
+      if (e.isIntersecting) visibleAreas.add(e.target);
+      else visibleAreas.delete(e.target);
+    }
+  });
+  document.querySelectorAll(YIELD_AREAS).forEach((a) => areaObserver!.observe(a));
+}
+
 /** True when a yield target overlaps the band either bar occupies at rest */
 function coversYieldTarget(): boolean {
-  if (bars.size === 0) return false;
+  if (bars.size === 0 || visibleAreas.size === 0) return false;
   const vh = window.innerHeight;
   const bands: Array<[number, number]> = [];
   for (const b of bars) {
     const r = b.el.getBoundingClientRect();
-    const y = Number(gsap.getProperty(b.el, 'y')) || 0;
+    const y = currentY(b.el);
     bands.push([r.top - y - 8, r.bottom - y + 8]);
   }
   const hits = (top: number, bottom: number) =>
     bands.some(([a, z]) => bottom > a && top < z);
-  for (const area of document.querySelectorAll<HTMLElement>(YIELD_AREAS)) {
+  for (const area of visibleAreas as Set<HTMLElement>) {
     const ar = area.getBoundingClientRect();
     if (ar.bottom <= 0 || ar.top >= vh || !hits(ar.top, ar.bottom)) continue;
     for (const t of area.querySelectorAll<HTMLElement>(YIELD_TARGETS)) {
@@ -167,7 +191,7 @@ function measure() {
     return;
   }
   // The bar's bottom edge is the same attached or floating; ignore its hide offset
-  const barBottom = top.el.getBoundingClientRect().bottom - (Number(gsap.getProperty(top.el, 'y')) || 0);
+  const barBottom = top.el.getBoundingClientRect().bottom - currentY(top.el);
   hidePointY = headline.getBoundingClientRect().top + window.scrollY - barBottom;
 }
 
@@ -176,18 +200,24 @@ function registerBar(bar: Bar): () => void {
     lastY = Math.max(0, window.scrollY);
     window.addEventListener('scroll', onScroll, { passive: true });
     ScrollTrigger.addEventListener('refresh', measure);
+    observeAreas();
   }
+  bar.el.classList.add('synced-bar');
   bars.add(bar);
   measure();
   // Join in the current state without animating
   render(true);
   return () => {
     bars.delete(bar);
-    gsap.killTweensOf(bar.el, 'y,opacity,pointerEvents');
-    gsap.set(bar.el, { clearProps: 'transform,opacity,pointerEvents' });
+    bar.el.classList.remove('synced-bar');
+    bar.el.removeAttribute('data-bar-hidden');
+    bar.el.style.removeProperty('--bar-hide-y');
     if (bars.size === 0) {
       window.removeEventListener('scroll', onScroll);
       ScrollTrigger.removeEventListener('refresh', measure);
+      areaObserver?.disconnect();
+      areaObserver = null;
+      visibleAreas.clear();
     }
   };
 }
