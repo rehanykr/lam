@@ -1,7 +1,5 @@
 import React, { useState, useEffect, useLayoutEffect, useRef, useCallback } from 'react';
 import { gsap, ScrollTrigger, useGSAP, DUR, EASE, EASE_IN } from '../animation/gsap';
-import { useLiquidGlass } from '../animation/liquidGlass';
-import { movePill } from '../animation/tabs';
 import {
   OFFICES_DATA,
   EMAIL_ADDRESS,
@@ -37,18 +35,29 @@ const LocationsTabBar: React.FC<LocationsTabBarProps> = React.memo(
     const malappuramTabRef = useRef<HTMLButtonElement>(null);
     const nadapuramTabRef = useRef<HTMLButtonElement>(null);
     const pillRef = useRef<HTMLSpanElement>(null);
-    const trackRef = useRef<HTMLSpanElement>(null);
-    // Liquid Glass on the track and the sliding maroon pill (refraction on Chromium,
-    // frosted blur elsewhere)
-    useLiquidGlass([
-      [trackRef, { id: 'lg-locations-track', scale: -18 }],
-      [pillRef, { id: 'lg-locations-pill', scale: -26 }],
-    ]);
 
-    // Pill glides with GSAP (transform x, 0.3s power3.out)
+    // Original (56b5db1) pill: CSS transition on transform + width (0.4s), enabled by
+    // the --animated class; the first position commits with no transition
     const updatePillPosition = useCallback((tab: LocationTab, animate: boolean) => {
       const targetBtn = tab === 'malappuram' ? malappuramTabRef.current : nadapuramTabRef.current;
-      movePill(pillRef.current, targetBtn, animate);
+      const pillEl = pillRef.current;
+      if (!targetBtn || !pillEl) return;
+
+      const x = targetBtn.offsetLeft;
+      const width = targetBtn.offsetWidth;
+
+      if (!animate) {
+        pillEl.classList.remove('locations-segmented-pill--animated');
+        pillEl.style.width = `${width}px`;
+        pillEl.style.transform = `translateX(${x}px) translateZ(0)`;
+        // Force synchronous reflow so initial position commits before enabling transition
+        void pillEl.offsetWidth;
+        pillEl.classList.add('locations-segmented-pill--animated');
+      } else {
+        pillEl.classList.add('locations-segmented-pill--animated');
+        pillEl.style.width = `${width}px`;
+        pillEl.style.transform = `translateX(${x}px) translateZ(0)`;
+      }
     }, []);
 
     // Measure on mount (before paint), on window resize, and after fonts load
@@ -156,8 +165,8 @@ const LocationsTabBar: React.FC<LocationsTabBarProps> = React.memo(
         onKeyDown={handleKeyDown}
         className="locations-segmented-control mx-auto"
       >
-        {/* Static background layer with backdrop-filter: never animated, transitioned, or opacity-changed */}
-        <span ref={trackRef} aria-hidden="true" className="locations-segmented-bg" />
+        {/* Static background layer: never animated, transitioned, or opacity-changed */}
+        <span aria-hidden="true" className="locations-segmented-bg" />
 
         {/* Single always-mounted sliding white pill */}
         <span

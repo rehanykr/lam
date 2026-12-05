@@ -1,6 +1,4 @@
 import React, { useState, useLayoutEffect, useRef, useCallback } from 'react';
-import { useLiquidGlass } from '../animation/liquidGlass';
-import { movePill } from '../animation/tabs';
 import { useRightwardSlideshow } from '../utils/useRightwardSlideshow';
 
 type GalleryTab = 'sloped' | 'flat';
@@ -23,18 +21,29 @@ const GalleryTabBar: React.FC<GalleryTabBarProps> = React.memo(
     const slopedTabRef = useRef<HTMLButtonElement>(null);
     const flatTabRef = useRef<HTMLButtonElement>(null);
     const pillRef = useRef<HTMLSpanElement>(null);
-    const trackRef = useRef<HTMLSpanElement>(null);
-    // Liquid Glass on the track and the sliding maroon pill (refraction on Chromium,
-    // frosted blur elsewhere)
-    useLiquidGlass([
-      [trackRef, { id: 'lg-our-work-track', scale: -18 }],
-      [pillRef, { id: 'lg-our-work-pill', scale: -26 }],
-    ]);
 
-    // Pill glides with GSAP (transform x, 0.3s power3.out)
+    // Original (56b5db1) pill: CSS transition on transform + width (0.4s), enabled by
+    // the --animated class; the first position commits with no transition
     const updatePillPosition = useCallback((tab: GalleryTab, animate: boolean) => {
       const targetBtn = tab === 'sloped' ? slopedTabRef.current : flatTabRef.current;
-      movePill(pillRef.current, targetBtn, animate);
+      const pillEl = pillRef.current;
+      if (!targetBtn || !pillEl) return;
+
+      const x = targetBtn.offsetLeft;
+      const width = targetBtn.offsetWidth;
+
+      if (!animate) {
+        pillEl.classList.remove('our-work-segmented-pill--animated');
+        pillEl.style.width = `${width}px`;
+        pillEl.style.transform = `translateX(${x}px) translateZ(0)`;
+        // Force synchronous reflow so initial position commits before enabling transition
+        void pillEl.offsetWidth;
+        pillEl.classList.add('our-work-segmented-pill--animated');
+      } else {
+        pillEl.classList.add('our-work-segmented-pill--animated');
+        pillEl.style.width = `${width}px`;
+        pillEl.style.transform = `translateX(${x}px) translateZ(0)`;
+      }
     }, []);
 
     // Measure on mount (before paint), on window resize, and after fonts load
@@ -141,8 +150,8 @@ const GalleryTabBar: React.FC<GalleryTabBarProps> = React.memo(
         onKeyDown={handleKeyDown}
         className="our-work-segmented-control mx-auto"
       >
-        {/* Static background layer with backdrop-filter: never animated, transitioned, or opacity-changed */}
-        <span ref={trackRef} aria-hidden="true" className="our-work-segmented-bg" />
+        {/* Static background layer: never animated, transitioned, or opacity-changed */}
+        <span aria-hidden="true" className="our-work-segmented-bg" />
 
         {/* Single always-mounted sliding white pill */}
         <span

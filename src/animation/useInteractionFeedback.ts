@@ -2,13 +2,14 @@ import { gsap, useGSAP, DUR, EASE, MQ, PRESS_SCALE } from './gsap';
 
 const PRESSABLE = 'button, [role="button"], a.quote-cta-btn, .sticky-contact-option-link';
 const LIFTABLE = '.quote-cta-btn, .sticky-contact-option-link';
-/** Liquid Glass buttons: squash a little on press and settle back */
-const GLASS = '.sticky-contact-main-btn, .sticky-contact-option-link';
+/** Contact bar buttons: squash a little on press and settle back */
+const CONTACT = '.sticky-contact-main-btn, .sticky-contact-option-link';
 
 /**
  * Site-wide micro-interactions, delegated from the document:
  * - press feedback: scale 0.97 while a button is held
- * - Liquid Glass buttons press wider-and-flatter and settle back (0.3s power3.out)
+ * - Contact bar buttons press wider-and-flatter and settle back (0.3s power3.out)
+ * - tab toggles keep their original (56b5db1) feel: no press scale
  * - hover lift (mouse only): CTA pills rise 2px
  * Both are off for prefers-reduced-motion.
  */
@@ -23,9 +24,9 @@ export function useInteractionFeedback(): void {
       const onDown = contextSafe((e: PointerEvent) => {
         if (e.button !== 0) return;
         const el = (e.target as Element | null)?.closest<HTMLElement>(PRESSABLE);
-        if (!el || (el as HTMLButtonElement).disabled) return;
+        if (!el || (el as HTMLButtonElement).disabled || el.matches('[role="tab"]')) return;
         pressed = el;
-        if (el.matches(GLASS)) {
+        if (el.matches(CONTACT)) {
           gsap.to(el, { scaleX: 0.98, scaleY: 0.94, duration: DUR.fast, overwrite: 'auto' });
         } else {
           gsap.to(el, { scale: PRESS_SCALE, duration: DUR.fast, overwrite: 'auto' });
@@ -34,7 +35,7 @@ export function useInteractionFeedback(): void {
 
       const onUp = contextSafe(() => {
         if (!pressed) return;
-        if (pressed.matches(GLASS)) {
+        if (pressed.matches(CONTACT)) {
           gsap.to(pressed, {
             scaleX: 1,
             scaleY: 1,

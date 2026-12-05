@@ -2,7 +2,6 @@ import React, { useCallback, useEffect, useRef } from 'react';
 import { gsap, useGSAP, prefersReducedMotion, DUR, EASE, EASE_IN } from '../animation/gsap';
 import { useSyncedBar } from '../animation/bars';
 import { WHATSAPP_DIRECT_URL } from '../utils/quoteLogic';
-import { useLiquidGlass } from '../animation/liquidGlass';
 
 interface StickyContactSheetProps {
   isOpen: boolean;
@@ -11,7 +10,7 @@ interface StickyContactSheetProps {
 }
 
 /**
- * Persistent Call / WhatsApp floating liquid-glass button and two-option popup.
+ * Persistent Call / WhatsApp floating button and two-option popup.
  * - Position: bottom 16px, right 16px (plus safe-area inset on mobile), fixed above page content.
  * - Main button has a static glass child (.sticky-contact-main-glass) that never fades or remounts.
  * - Options stay mounted at all times and animate via a single GSAP timeline (opacity & transform only),
@@ -32,12 +31,6 @@ export const StickyContactSheet: React.FC<StickyContactSheetProps> = ({
   const callLinkRef = useRef<HTMLAnchorElement>(null);
   const whatsappLinkRef = useRef<HTMLAnchorElement>(null);
   const mainButtonRef = useRef<HTMLButtonElement>(null);
-  // Liquid Glass (maroon-tinted) on the main button and both options
-  useLiquidGlass([
-    [mainButtonRef, { id: 'lg-contact-main', scale: -24 }],
-    [callLinkRef, { id: 'lg-contact-call', scale: -24 }],
-    [whatsappLinkRef, { id: 'lg-contact-whatsapp', scale: -24 }],
-  ]);
   const contactLabelRef = useRef<HTMLSpanElement>(null);
   const closeLabelRef = useRef<HTMLSpanElement>(null);
   const phoneIconRef = useRef<SVGSVGElement>(null);

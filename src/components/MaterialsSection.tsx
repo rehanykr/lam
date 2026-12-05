@@ -1,7 +1,5 @@
 import React, { useState, useLayoutEffect, useRef, useCallback } from 'react';
 import { gsap, ScrollTrigger, useGSAP, prefersReducedMotion, DUR, EASE, EASE_IN } from '../animation/gsap';
-import { useLiquidGlass } from '../animation/liquidGlass';
-import { movePill } from '../animation/tabs';
 import {
   SHINGLES_BRANDS,
   SHINGLES_BENEFITS,
@@ -351,18 +349,29 @@ const MaterialsTabBar: React.FC<MaterialsTabBarProps> = React.memo(
     const shinglesTabRef = useRef<HTMLButtonElement>(null);
     const stoneTabRef = useRef<HTMLButtonElement>(null);
     const pillRef = useRef<HTMLSpanElement>(null);
-    const trackRef = useRef<HTMLDivElement>(null);
-    // Liquid Glass on the track and the sliding maroon pill (refraction on Chromium,
-    // frosted blur elsewhere)
-    useLiquidGlass([
-      [trackRef, { id: 'lg-materials-track', scale: -18 }],
-      [pillRef, { id: 'lg-materials-pill', scale: -26 }],
-    ]);
 
-    // Pill glides with GSAP (transform x, 0.3s power3.out)
+    // Original (56b5db1) pill: CSS transition on transform + width (0.4s), enabled by
+    // the --animated class; the first position commits with no transition
     const updatePillPosition = useCallback((tab: MaterialTab, animate: boolean) => {
       const targetBtn = tab === 'shingles' ? shinglesTabRef.current : stoneTabRef.current;
-      movePill(pillRef.current, targetBtn, animate);
+      const pillEl = pillRef.current;
+      if (!targetBtn || !pillEl) return;
+
+      const x = targetBtn.offsetLeft;
+      const width = targetBtn.offsetWidth;
+
+      if (!animate) {
+        pillEl.classList.remove('materials-segmented-pill--animated');
+        pillEl.style.width = `${width}px`;
+        pillEl.style.transform = `translateX(${x}px) translateZ(0)`;
+        // Force synchronous reflow so initial position commits before enabling transition
+        void pillEl.offsetWidth;
+        pillEl.classList.add('materials-segmented-pill--animated');
+      } else {
+        pillEl.classList.add('materials-segmented-pill--animated');
+        pillEl.style.width = `${width}px`;
+        pillEl.style.transform = `translateX(${x}px) translateZ(0)`;
+      }
     }, []);
 
     // Measure on mount (before paint), on window resize, and after fonts load
@@ -470,8 +479,8 @@ const MaterialsTabBar: React.FC<MaterialsTabBarProps> = React.memo(
         onKeyDown={handleKeyDown}
         className="materials-segmented-control mx-auto"
       >
-        {/* Static background layer with backdrop-filter: never animated, transitioned, or opacity-changed */}
-        <div ref={trackRef} aria-hidden="true" className="materials-segmented-bg" />
+        {/* Static background layer: never animated, transitioned, or opacity-changed */}
+        <div aria-hidden="true" className="materials-segmented-bg" />
 
         {/* Single always-mounted sliding white pill */}
         <span
