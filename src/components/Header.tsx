@@ -330,7 +330,7 @@ export const Header: React.FC<HeaderProps> = ({
       <div
         ref={headerBarRef}
         data-floating="true"
-        className="header-liquid-glass relative z-[60] pointer-events-auto max-w-[1200px] w-full mx-auto text-[#2B2724] font-body"
+        className="header-liquid-glass relative z-[60] pointer-events-auto max-w-[1200px] w-full mx-auto text-text-main font-body"
       >
         {/* Glass layer: scaled and faded by the scroll morph (transform + opacity only) */}
         <span ref={glassLayerRef} aria-hidden="true" className="header-glass-layer" />
@@ -338,7 +338,7 @@ export const Header: React.FC<HeaderProps> = ({
         <a
           href="#top"
           onClick={(e) => handleDesktopNavClick(e, '#top')}
-          className="inline-flex items-center h-[44px] leading-none m-0 p-0 text-[14px] font-medium text-[#2B2724] shrink-0 overflow-visible"
+          className="inline-flex items-center h-[44px] leading-none m-0 p-0 text-[14px] font-medium text-text-main shrink-0 overflow-visible"
           aria-label="Lamdec Roofings Home"
         >
           <LogoSlot variant="header" />
@@ -347,7 +347,7 @@ export const Header: React.FC<HeaderProps> = ({
         {/* Zone 2: Desktop nav links centred as one group with equal 28px gaps */}
         <nav
           aria-label="Primary navigation"
-          className="hidden lg:flex items-center justify-center gap-[28px] h-[40px] m-0 p-0 text-[14px] font-medium text-[#2B2724] font-body"
+          className="hidden lg:flex items-center justify-center gap-[28px] h-[40px] m-0 p-0 text-[14px] font-medium text-text-main font-body"
         >
           {NAV_ITEMS.map((item) => (
             <a
@@ -374,7 +374,7 @@ export const Header: React.FC<HeaderProps> = ({
           <button
             type="button"
             onClick={(e) => onOpenQuote(e)}
-            className="quote-cta-btn hidden lg:inline-flex items-center justify-center h-[44px] px-5 m-0 border-0 bg-brand-maroon hover:bg-brand-maroon-dark text-[#FFFFFF] font-body text-[15px] font-medium leading-none text-center rounded-full whitespace-nowrap shrink-0 cursor-pointer"
+            className="quote-cta-btn hidden lg:inline-flex items-center justify-center h-[44px] px-5 m-0 border-0 bg-brand-maroon hover:bg-brand-maroon-dark text-white font-body text-[15px] font-medium leading-none text-center rounded-full whitespace-nowrap shrink-0 cursor-pointer"
           >
             Get a Quote
           </button>
@@ -386,7 +386,7 @@ export const Header: React.FC<HeaderProps> = ({
             aria-expanded={mobileMenuOpen}
             aria-controls="mobile-fullscreen-menu"
             aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
-            className="header-glass-round-btn lg:hidden h-[44px] min-w-[96px] px-4 m-0 inline-flex items-center justify-center gap-2 rounded-full text-[#2B2724] hover:border-brand-maroon font-body text-[14px] font-medium leading-none cursor-pointer whitespace-nowrap shrink-0"
+            className="header-glass-round-btn lg:hidden h-[44px] min-w-[96px] px-4 m-0 inline-flex items-center justify-center gap-2 rounded-full text-text-main hover:border-brand-maroon font-body text-[14px] font-medium leading-none cursor-pointer whitespace-nowrap shrink-0"
           >
             {/* Crossfading Menu / Close label with fixed width so button never shifts */}
             <span className="relative inline-flex items-center justify-center w-[42px] h-[18px] leading-none">
@@ -459,28 +459,28 @@ export const Header: React.FC<HeaderProps> = ({
                   className="mobile-menu-link flex items-baseline justify-between py-2.5 text-[28px] font-display text-brand-maroon hover:text-brand-maroon-dark hover:underline decoration-brand-maroon underline-offset-4 transition-colors duration-300 ease-out"
                 >
                   <span className="font-display">{item.label}</span>
-                  <span className="text-[12px] font-body uppercase tracking-[0.14em] text-[#57504B] tabular-nums">
+                  <span className="text-[12px] font-body uppercase tracking-[0.14em] text-text-muted tabular-nums">
                     0{idx + 1}
                   </span>
                 </a>
                 {/* 1px stone divider under each link that draws from left to right (scaleX 0 to 1, 0.4s) */}
                 <span
                   aria-hidden="true"
-                  className="mobile-menu-divider block h-[1px] w-full bg-[#D9D2C5] origin-left"
+                  className="mobile-menu-divider block h-[1px] w-full bg-warm-stone origin-left"
                 />
               </li>
             ))}
           </ul>
         </nav>
 
-        <div className="mobile-menu-footer pt-6 border-t border-[#D9D2C5] flex flex-col gap-3 max-w-[1200px] w-full mx-auto">
+        <div className="mobile-menu-footer pt-6 border-t border-warm-stone flex flex-col gap-3 max-w-[1200px] w-full mx-auto">
           <button
             type="button"
             onClick={(e) => {
               onOpenQuote(e);
               closeMobileMenu({ returnFocus: false });
             }}
-            className="quote-cta-btn w-full h-[48px] px-5 bg-brand-maroon hover:bg-brand-maroon-dark text-[#FFFFFF] font-body text-[15px] font-medium leading-none inline-flex items-center justify-center text-center rounded-full shadow-[0_8px_32px_rgba(43,39,36,0.10)] cursor-pointer"
+            className="quote-cta-btn w-full h-[48px] px-5 bg-brand-maroon hover:bg-brand-maroon-dark text-white font-body text-[15px] font-medium leading-none inline-flex items-center justify-center text-center rounded-full shadow-[0_8px_32px_rgba(43,39,36,0.10)] cursor-pointer"
           >
             Get a Quote
           </button>

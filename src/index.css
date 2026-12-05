@@ -4,6 +4,10 @@
 @theme inline {
   --color-brand-maroon: var(--brand-maroon);
   --color-brand-maroon-dark: var(--brand-maroon-dark);
+  --color-text-main: var(--text-main);
+  --color-text-muted: var(--text-muted);
+  --color-warm-stone: var(--warm-stone);
+  --color-warm-stone-subtle: var(--warm-stone-subtle);
 }
 
 /* All motion (transforms and opacity) is GSAP: see src/animation/gsap.ts.
@@ -298,8 +302,8 @@ textarea:focus-visible,
   inset: 0;
   pointer-events: none;
   border-radius: 999px;
-  background-color: #FFFFFF;
-  border: 1px solid #D9D2C5;
+  background-color: var(--bg-base);
+  border: 1px solid var(--warm-stone);
   box-shadow: 0 8px 32px rgba(43, 39, 36, 0.10);
   z-index: 0;
 }
@@ -379,13 +383,13 @@ textarea:focus-visible,
 .materials-tab-btn--inactive,
 .our-work-tab-btn--inactive,
 .locations-tab-btn--inactive {
-  color: #2B2724;
+  color: var(--text-main);
 }
 
 .materials-tab-btn--inactive:hover,
 .our-work-tab-btn--inactive:hover,
 .locations-tab-btn--inactive:hover {
-  color: #2B2724;
+  color: var(--text-main);
 }
 
 /* "Get a Quote" CTA: colour only here; press (0.97) and hover lift (2px) are
@@ -419,7 +423,7 @@ textarea:focus-visible,
 
 .glass-wizard-option {
   background-color: rgba(255, 255, 255, 0.90);
-  border: 1px solid #D9D2C5;
+  border: 1px solid var(--warm-stone);
   border-radius: 16px;
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.7),
@@ -566,8 +570,8 @@ textarea:focus-visible,
   .glass-wizard-panel,
   .glass-mobile-sheet {
     background-image: none;
-    background-color: #FFFFFF;
-    border: 1px solid #D9D2C5;
+    background-color: var(--bg-base);
+    border: 1px solid var(--warm-stone);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
@@ -575,15 +579,15 @@ textarea:focus-visible,
   .materials-segmented-bg,
   .our-work-segmented-bg,
   .locations-segmented-bg {
-    background-color: #FFFFFF;
-    border: 1px solid #D9D2C5;
+    background-color: var(--bg-base);
+    border: 1px solid var(--warm-stone);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
 
   .glass-wizard-option {
-    background-color: #FFFFFF;
-    border: 1px solid #D9D2C5;
+    background-color: var(--bg-base);
+    border: 1px solid var(--warm-stone);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
@@ -613,8 +617,8 @@ textarea:focus-visible,
   }
 
   .header-glass-round-btn {
-    background-color: #FFFFFF;
-    border: 1px solid #D9D2C5;
+    background-color: var(--bg-base);
+    border: 1px solid var(--warm-stone);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
@@ -807,7 +811,7 @@ section[id],
 }
 
 .hero-indicator-line--active {
-  background-color: #FFFFFF;
+  background-color: var(--bg-base);
   width: 20px;
 }
 
@@ -829,7 +833,7 @@ section[id],
   overflow: hidden;
   contain: paint;
   isolation: isolate;
-  background-color: #D9D2C5;
+  background-color: var(--warm-stone);
   border: 1px solid #C8BFB0;
   touch-action: pan-y;
   cursor: pointer;
@@ -868,7 +872,7 @@ section[id],
   display: block;
   width: 20px;
   height: 2px;
-  background-color: #D9D2C5;
+  background-color: var(--warm-stone);
 }
 
 .service-indicator-line.service-indicator-line--active {
@@ -890,7 +894,7 @@ section[id],
   overflow: hidden;
   contain: paint;
   isolation: isolate;
-  background-color: #D9D2C5;
+  background-color: var(--warm-stone);
   border: 1px solid #C8BFB0;
   touch-action: pan-y;
   cursor: pointer;
@@ -933,7 +937,7 @@ section[id],
   overflow: hidden;
   contain: paint;
   isolation: isolate;
-  background-color: #D9D2C5;
+  background-color: var(--warm-stone);
   border: 1px solid #C8BFB0;
   box-shadow: 0 8px 32px rgba(43, 39, 36, 0.10);
   touch-action: pan-y;
@@ -950,19 +954,19 @@ section[id],
 }
 
 .material-pattern-slideshow-slot.material-pattern-slideshow-slot--contain {
-  background-color: #FFFFFF;
+  background-color: var(--bg-base);
 }
 
 .hero-slide-img.slideshow-img--contain {
   left: 0;
   width: 100%;
   object-fit: contain;
-  background-color: #FFFFFF;
+  background-color: var(--bg-base);
 }
 
 .hero-slide-img.slideshow-img--contain-padded {
   object-fit: contain;
-  background-color: #FFFFFF;
+  background-color: var(--bg-base);
   padding: 12px 7.5%;
   box-sizing: border-box;
 }
@@ -1182,7 +1186,7 @@ section[id],
   .our-work-segmented-bg,
   .locations-segmented-bg {
     background-image: none;
-    background-color: #FFFFFF;
+    background-color: var(--bg-base);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
@@ -1217,6 +1221,6 @@ section[id],
 /* Reduced transparency: the header glass is solid white (faded in by the morph) */
 @media (prefers-reduced-transparency: reduce) {
   .header-glass-layer {
-    border-color: #D9D2C5;
+    border-color: var(--warm-stone);
   }
 }

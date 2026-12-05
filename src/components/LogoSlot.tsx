@@ -17,7 +17,7 @@ export const LogoSlot: React.FC<LogoSlotProps> = ({ variant = 'header' }) => {
     <span
       className={`inline-flex items-center select-none overflow-visible ${
         isFooter
-          ? 'bg-[#FFFFFF] px-3 py-1.5 rounded-[8px] border border-[#D9D2C5]'
+          ? 'bg-white px-3 py-1.5 rounded-[8px] border border-warm-stone'
           : 'max-h-[28px] w-auto'
       }`}
     >

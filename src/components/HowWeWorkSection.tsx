@@ -19,22 +19,22 @@ export const HowWeWorkSection: React.FC = () => {
     <section
       id="how-we-work"
       aria-labelledby="how-we-work-heading"
-      className="py-16 sm:py-24 bg-[#FFFFFF] border-b border-[#D9D2C5]"
+      className="py-16 sm:py-24 bg-white border-b border-warm-stone"
     >
       <div className="max-w-[1200px] mx-auto px-[20px] sm:px-6 lg:px-8">
-        <div data-reveal className="w-full flex flex-col items-start text-left pb-8 sm:pb-10 border-b border-[#D9D2C5]">
+        <div data-reveal className="w-full flex flex-col items-start text-left pb-8 sm:pb-10 border-b border-warm-stone">
           <span className="block text-[12px] uppercase tracking-[0.16em] font-semibold text-brand-maroon tabular-nums mb-3">
             How we work
           </span>
           <h2
             id="how-we-work-heading"
-            className="font-display text-[clamp(1.85rem,3.4vw,3rem)] leading-[1.12] font-normal text-[#2B2724] text-balance"
+            className="font-display text-[clamp(1.85rem,3.4vw,3rem)] leading-[1.12] font-normal text-text-main text-balance"
           >
             Careful preparation, carried out entirely by our own team.
           </h2>
         </div>
 
-        <ol data-reveal-group className="divide-y divide-[#D9D2C5]">
+        <ol data-reveal-group className="divide-y divide-warm-stone">
           {HOW_WE_WORK_STEPS.map((step) => (
             <li
               key={step.number}
@@ -54,12 +54,12 @@ export const HowWeWorkSection: React.FC = () => {
                 })()}
               </div>
               <div className="lg:col-span-4">
-                <h3 className="font-display text-[24px] sm:text-[28px] leading-[1.2] font-normal text-[#2B2724]">
+                <h3 className="font-display text-[24px] sm:text-[28px] leading-[1.2] font-normal text-text-main">
                   {step.title}
                 </h3>
               </div>
               <div className="lg:col-span-6">
-                <p className="text-[16px] sm:text-[17px] leading-[1.7] text-[#2B2724] max-w-[56ch]">
+                <p className="text-[16px] sm:text-[17px] leading-[1.7] text-text-main max-w-[56ch]">
                   {step.description}
                 </p>
               </div>

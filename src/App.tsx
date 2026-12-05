@@ -210,7 +210,7 @@ export default function App() {
 
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#FFFFFF] text-[#2B2724]">
+    <div className="min-h-screen flex flex-col bg-white text-text-main">
       {/* Accessible Skip Link */}
       <a
         href="#main-content"

@@ -147,7 +147,7 @@ export const PhotoPlaceholder: React.FC<PhotoPlaceholderProps> = ({
       data-photo-frame="true"
       data-photo-loaded={isLoaded ? 'true' : 'false'}
       data-photo-skeleton-idle={isLoaded ? 'true' : undefined}
-      className={`photo-placeholder-figure photo-skeleton-host relative overflow-hidden rounded-[24px] bg-[#D9D2C5] border border-[#C8BFB0] shadow-[0_8px_32px_rgba(43,39,36,0.10)] ${className}`}
+      className={`photo-placeholder-figure photo-skeleton-host relative overflow-hidden rounded-[24px] bg-warm-stone border border-[#C8BFB0] shadow-[0_8px_32px_rgba(43,39,36,0.10)] ${className}`}
       style={{ aspectRatio }}
     >
       <picture className="contents">
@@ -206,7 +206,7 @@ export const PhotoPlaceholder: React.FC<PhotoPlaceholderProps> = ({
       <div className="absolute inset-0 z-[3] flex flex-col justify-between p-5 sm:p-6 pointer-events-none">
         {!isRealImage && (
           <div className="flex items-start justify-between gap-4">
-            <span className="text-[11px] font-medium uppercase tracking-[0.12em] text-[#2B2724] bg-[#FFFFFF]/85 px-3 py-1 rounded-[16px] border border-[#FFFFFF]/60">
+            <span className="text-[11px] font-medium uppercase tracking-[0.12em] text-text-main bg-white/85 px-3 py-1 rounded-[16px] border border-white/60">
               {label}
             </span>
           </div>

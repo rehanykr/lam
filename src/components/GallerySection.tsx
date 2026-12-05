@@ -407,7 +407,7 @@ const OurWorkTabSlideshow: React.FC<OurWorkTabSlideshowProps> = React.memo(
               <span
                 ref={labelRef}
                 data-testid={`our-work-placeholder-label-${tab}`}
-                className="text-[11px] font-medium uppercase tracking-[0.12em] text-[#2B2724] bg-[#FFFFFF]/90 px-3 py-1 rounded-[16px] border border-[#C8BFB0]"
+                className="text-[11px] font-medium uppercase tracking-[0.12em] text-text-main bg-white/90 px-3 py-1 rounded-[16px] border border-[#C8BFB0]"
               >
                 {slides[0].label}
               </span>
@@ -545,18 +545,18 @@ export const GallerySection: React.FC = () => {
       id="our-work"
       ref={sectionRef}
       aria-labelledby="our-work-heading"
-      className="py-16 sm:py-24 bg-[#EFECE6] border-b border-[#D9D2C5] overflow-hidden"
+      className="py-16 sm:py-24 bg-warm-stone-subtle border-b border-warm-stone overflow-hidden"
     >
       <div className="max-w-[1200px] mx-auto px-[20px] sm:px-6 lg:px-8">
         {/* Static Editorial Header + Centred Never-Remounting Segmented Tab Bar */}
-        <div className="flex flex-col items-center text-center gap-8 pb-10 border-b border-[#D9D2C5]">
+        <div className="flex flex-col items-center text-center gap-8 pb-10 border-b border-warm-stone">
           <div data-reveal className="gallery-header-reveal w-full flex flex-col items-start text-left">
             <span className="block text-[12px] uppercase tracking-[0.16em] font-semibold text-brand-maroon tabular-nums mb-3">
               Our Work
             </span>
             <h2
               id="our-work-heading"
-              className="font-display text-[clamp(1.85rem,3.4vw,3rem)] leading-[1.12] font-normal text-[#2B2724] text-balance"
+              className="font-display text-[clamp(1.85rem,3.4vw,3rem)] leading-[1.12] font-normal text-text-main text-balance"
             >
               Selected installations across South India.
             </h2>

@@ -286,7 +286,7 @@ const StoneCoatedPatternSlideshow: React.FC<StoneCoatedPatternSlideshowProps> = 
               <span
                 ref={labelRef}
                 data-testid={`stone-coated-pattern-label-${patternId}`}
-                className="text-[11px] font-medium uppercase tracking-[0.12em] text-[#2B2724] bg-[#FFFFFF]/85 px-3 py-1 rounded-[16px] border border-[#FFFFFF]/60"
+                className="text-[11px] font-medium uppercase tracking-[0.12em] text-text-main bg-white/85 px-3 py-1 rounded-[16px] border border-white/60"
               >
                 {slides[0].label}
               </span>
@@ -738,18 +738,18 @@ export const MaterialsSection: React.FC = () => {
       id="materials"
       ref={sectionRef}
       aria-labelledby="materials-heading"
-      className="pt-16 pb-12 md:py-24 bg-[#EFECE6] border-b border-[#D9D2C5] overflow-hidden"
+      className="pt-16 pb-12 md:py-24 bg-warm-stone-subtle border-b border-warm-stone overflow-hidden"
     >
       <div className="max-w-[1200px] mx-auto px-[20px] sm:px-6 lg:px-8">
         {/* Static Editorial Header + Never-Remounting Segmented Tab Bar */}
-        <div className="flex flex-col items-center text-center gap-8 pb-10 border-b border-[#D9D2C5]">
+        <div className="flex flex-col items-center text-center gap-8 pb-10 border-b border-warm-stone">
           <div data-reveal className="w-full flex flex-col items-start text-left">
             <span className="block text-[12px] uppercase tracking-[0.16em] font-semibold text-brand-maroon tabular-nums mb-3">
               Materials
             </span>
             <h2
               id="materials-heading"
-              className="font-display text-[clamp(1.85rem,3.4vw,3rem)] leading-[1.12] font-normal text-[#2B2724] text-balance"
+              className="font-display text-[clamp(1.85rem,3.4vw,3rem)] leading-[1.12] font-normal text-text-main text-balance"
             >
               Roofing materials selected for South Indian weather.
             </h2>
@@ -774,9 +774,9 @@ export const MaterialsSection: React.FC = () => {
           >
             <div ref={shinglesInnerRef} className="space-y-10 md:space-y-20">
               {/* Available Brands header (matching Stone-coated tab style) */}
-              <div className="material-stagger-item grid grid-cols-1 lg:grid-cols-12 gap-8 items-baseline pb-12 border-b border-[#D9D2C5]">
+              <div className="material-stagger-item grid grid-cols-1 lg:grid-cols-12 gap-8 items-baseline pb-12 border-b border-warm-stone">
                 <div className="lg:col-span-4">
-                  <span className="text-[12px] uppercase tracking-[0.14em] font-semibold text-[#57504B]">
+                  <span className="text-[12px] uppercase tracking-[0.14em] font-semibold text-text-muted">
                     Available Brands
                   </span>
                 </div>
@@ -784,7 +784,7 @@ export const MaterialsSection: React.FC = () => {
                   {SHINGLES_BRANDS.map((brand) => (
                     <span
                       key={brand.id}
-                      className="font-display text-[28px] sm:text-[34px] leading-[1.15] text-[#2B2724]"
+                      className="font-display text-[28px] sm:text-[34px] leading-[1.15] text-text-main"
                     >
                       {brand.origin ? `${brand.name} (${brand.origin})` : brand.name}
                     </span>
@@ -799,7 +799,7 @@ export const MaterialsSection: React.FC = () => {
                     <article
                       key={brand.id}
                       className={`material-brand-article grid grid-cols-1 lg:grid-cols-12 gap-6 md:gap-8 lg:gap-12 items-start ${
-                        index > 0 ? 'pt-10 md:pt-20 border-t border-[#D9D2C5]' : ''
+                        index > 0 ? 'pt-10 md:pt-20 border-t border-warm-stone' : ''
                       }`}
                     >
                     <div
@@ -808,15 +808,15 @@ export const MaterialsSection: React.FC = () => {
                         isPhotoLeftDesktop ? 'lg:order-2' : 'lg:order-1'
                       }`}
                     >
-                      <span className="text-[12px] uppercase tracking-[0.14em] text-[#57504B] tabular-nums block">
+                      <span className="text-[12px] uppercase tracking-[0.14em] text-text-muted tabular-nums block">
                         0{index + 1}
                       </span>
-                      <h3 className="font-display text-[30px] sm:text-[36px] leading-[1.15] font-normal text-[#2B2724]">
+                      <h3 className="font-display text-[30px] sm:text-[36px] leading-[1.15] font-normal text-text-main">
                         {brand.name}
                         {brand.origin ? (
                           <>
                             {' '}
-                            <span className="block text-[16px] font-body font-normal text-[#57504B] mt-1">
+                            <span className="block text-[16px] font-body font-normal text-text-muted mt-1">
                               ({brand.origin})
                             </span>
                           </>
@@ -844,8 +844,8 @@ export const MaterialsSection: React.FC = () => {
                         preloadSubPriority={index}
                       >
                         {brand.highlights.length > 0 && (
-                          <div data-reveal className="material-highlight-overlay bg-[#FFFFFF]/90 backdrop-blur-[8px] border border-[#FFFFFF]/60 shadow-[0_8px_32px_rgba(43,39,36,0.10)] rounded-[16px] p-5 sm:p-6 max-w-xl">
-                            <p className="text-[11px] uppercase tracking-[0.14em] font-semibold text-[#57504B] mb-2">
+                          <div data-reveal className="material-highlight-overlay bg-white/90 backdrop-blur-[8px] border border-white/60 shadow-[0_8px_32px_rgba(43,39,36,0.10)] rounded-[16px] p-5 sm:p-6 max-w-xl">
+                            <p className="text-[11px] uppercase tracking-[0.14em] font-semibold text-text-muted mb-2">
                               Key Highlights
                             </p>
                             <ul className="space-y-2">
@@ -868,20 +868,20 @@ export const MaterialsSection: React.FC = () => {
               </div>
 
               {/* Three headline benefits in a clean typographic list (matching Stone-coated tab) */}
-              <div className="material-stagger-item pt-10 md:pt-12 border-t border-[#D9D2C5] grid grid-cols-1 lg:grid-cols-12 gap-6 md:gap-8">
+              <div className="material-stagger-item pt-10 md:pt-12 border-t border-warm-stone grid grid-cols-1 lg:grid-cols-12 gap-6 md:gap-8">
                 <div className="lg:col-span-4">
-                  <h3 className="font-display text-[24px] sm:text-[28px] font-normal text-[#2B2724]">
+                  <h3 className="font-display text-[24px] sm:text-[28px] font-normal text-text-main">
                     Headline Benefits
                   </h3>
                 </div>
                 <div className="lg:col-span-8">
-                  <ol className="divide-y divide-[#D9D2C5] border-t border-b border-[#D9D2C5]">
+                  <ol className="divide-y divide-warm-stone border-t border-b border-warm-stone">
                     {SHINGLES_BENEFITS.map((benefit, idx) => (
                       <li
                         key={benefit}
-                        className="material-stagger-item py-5 flex items-baseline gap-6 text-[17px] sm:text-[19px] text-[#2B2724]"
+                        className="material-stagger-item py-5 flex items-baseline gap-6 text-[17px] sm:text-[19px] text-text-main"
                       >
-                        <span className="text-[12px] font-semibold uppercase tracking-[0.14em] text-[#57504B] tabular-nums shrink-0">
+                        <span className="text-[12px] font-semibold uppercase tracking-[0.14em] text-text-muted tabular-nums shrink-0">
                           0{idx + 1}
                         </span>
                         <span>{benefit}</span>
@@ -907,9 +907,9 @@ export const MaterialsSection: React.FC = () => {
           >
             <div ref={stoneInnerRef} className="space-y-10 md:space-y-20">
               {/* Brands header (text names only, no origin claim, no brand logos) */}
-              <div className="material-stagger-item grid grid-cols-1 lg:grid-cols-12 gap-8 items-baseline pb-12 border-b border-[#D9D2C5]">
+              <div className="material-stagger-item grid grid-cols-1 lg:grid-cols-12 gap-8 items-baseline pb-12 border-b border-warm-stone">
                 <div className="lg:col-span-4">
-                  <span className="text-[12px] uppercase tracking-[0.14em] font-semibold text-[#57504B]">
+                  <span className="text-[12px] uppercase tracking-[0.14em] font-semibold text-text-muted">
                     Available Brands
                   </span>
                 </div>
@@ -917,7 +917,7 @@ export const MaterialsSection: React.FC = () => {
                   {STONE_COATED_BRANDS.map((brandName) => (
                     <span
                       key={brandName}
-                      className="font-display text-[28px] sm:text-[34px] leading-[1.15] text-[#2B2724]"
+                      className="font-display text-[28px] sm:text-[34px] leading-[1.15] text-text-main"
                     >
                       {brandName}
                     </span>
@@ -927,7 +927,7 @@ export const MaterialsSection: React.FC = () => {
 
               {/* Two patterns with photo placeholders: Shake and Shingles */}
               <div>
-                <span className="material-stagger-item block text-[12px] uppercase tracking-[0.14em] font-semibold text-[#57504B] mb-8">
+                <span className="material-stagger-item block text-[12px] uppercase tracking-[0.14em] font-semibold text-text-muted mb-8">
                   Patterns
                 </span>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-10 lg:gap-12">
@@ -941,7 +941,7 @@ export const MaterialsSection: React.FC = () => {
                         key={pattern.id}
                         className="space-y-4"
                       >
-                        <h3 className="material-stagger-item font-display text-[24px] sm:text-[28px] font-normal text-[#2B2724]">
+                        <h3 className="material-stagger-item font-display text-[24px] sm:text-[28px] font-normal text-text-main">
                           {pattern.name}
                         </h3>
                         <StoneCoatedPatternSlideshow
@@ -959,27 +959,27 @@ export const MaterialsSection: React.FC = () => {
               </div>
 
               {/* Four headline benefits in a clean typographic list + small note */}
-              <div className="material-stagger-item pt-10 md:pt-12 border-t border-[#D9D2C5] grid grid-cols-1 lg:grid-cols-12 gap-6 md:gap-8">
+              <div className="material-stagger-item pt-10 md:pt-12 border-t border-warm-stone grid grid-cols-1 lg:grid-cols-12 gap-6 md:gap-8">
                 <div className="lg:col-span-4">
-                  <h3 className="font-display text-[24px] sm:text-[28px] font-normal text-[#2B2724]">
+                  <h3 className="font-display text-[24px] sm:text-[28px] font-normal text-text-main">
                     Headline Benefits
                   </h3>
                 </div>
                 <div className="lg:col-span-8">
-                  <ol className="divide-y divide-[#D9D2C5] border-t border-b border-[#D9D2C5]">
+                  <ol className="divide-y divide-warm-stone border-t border-b border-warm-stone">
                     {STONE_COATED_BENEFITS.map((benefit, idx) => (
                       <li
                         key={benefit}
-                        className="material-stagger-item py-5 flex items-baseline gap-6 text-[17px] sm:text-[19px] text-[#2B2724]"
+                        className="material-stagger-item py-5 flex items-baseline gap-6 text-[17px] sm:text-[19px] text-text-main"
                       >
-                        <span className="text-[12px] font-semibold uppercase tracking-[0.14em] text-[#57504B] tabular-nums shrink-0">
+                        <span className="text-[12px] font-semibold uppercase tracking-[0.14em] text-text-muted tabular-nums shrink-0">
                           0{idx + 1}
                         </span>
                         <span>{benefit}</span>
                       </li>
                     ))}
                   </ol>
-                  <p className="mt-5 text-[14px] text-[#57504B]">
+                  <p className="mt-5 text-[14px] text-text-muted">
                     {STONE_COATED_NOTE}
                   </p>
                 </div>

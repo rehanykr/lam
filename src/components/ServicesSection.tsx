@@ -377,7 +377,7 @@ const ServicePhotoSlideshow: React.FC<ServicePhotoSlideshowProps> = React.memo(
                         captionRefs.current[index] = el;
                       }}
                       aria-hidden={!isFirst}
-                      className={`hero-slide-caption absolute top-0 left-0 inline-flex items-center justify-center whitespace-nowrap font-body text-[12px] font-semibold uppercase tracking-[0.14em] leading-none text-[#2B2724]/85 bg-[#2B2724]/[0.08] px-[14px] py-[8px] rounded-full${
+                      className={`hero-slide-caption absolute top-0 left-0 inline-flex items-center justify-center whitespace-nowrap font-body text-[12px] font-semibold uppercase tracking-[0.14em] leading-none text-text-main/85 bg-text-main/[0.08] px-[14px] py-[8px] rounded-full${
                         isFirst ? ' hero-caption--active' : ''
                       }`}
                     >
@@ -398,7 +398,7 @@ const ServicePhotoSlideshow: React.FC<ServicePhotoSlideshowProps> = React.memo(
               <span
                 ref={labelRef}
                 data-testid={`service-placeholder-label-${serviceNumber}`}
-                className="text-[11px] font-medium uppercase tracking-[0.12em] text-[#2B2724] bg-[#FFFFFF]/90 px-3 py-1 rounded-[16px] border border-[#C8BFB0]"
+                className="text-[11px] font-medium uppercase tracking-[0.12em] text-text-main bg-white/90 px-3 py-1 rounded-[16px] border border-[#C8BFB0]"
               >
                 {slides[0].label}
               </span>
@@ -461,7 +461,7 @@ export const ServicesSection: React.FC = () => {
     <section
       id="services"
       aria-labelledby="services-heading"
-      className="relative z-[5] -mt-8 rounded-t-[32px] pt-16 pb-10 sm:pt-24 sm:pb-16 bg-[#FFFFFF] border-b border-[#D9D2C5] overflow-hidden"
+      className="relative z-[5] -mt-8 rounded-t-[32px] pt-16 pb-10 sm:pt-24 sm:pb-16 bg-white border-b border-warm-stone overflow-hidden"
     >
       <div className="max-w-[1200px] mx-auto px-[20px] sm:px-6 lg:px-8">
         {/* Section Header */}
@@ -471,7 +471,7 @@ export const ServicesSection: React.FC = () => {
           </span>
           <h2
             id="services-heading"
-            className="font-display text-[clamp(1.85rem,3.4vw,3rem)] leading-[1.12] font-normal text-[#2B2724] text-balance"
+            className="font-display text-[clamp(1.85rem,3.4vw,3rem)] leading-[1.12] font-normal text-text-main text-balance"
           >
             Installed by our own skilled team.
           </h2>
@@ -491,7 +491,7 @@ export const ServicesSection: React.FC = () => {
                 {/* Target 1: 1px #D9D2C5 row divider */}
                 <div
                   aria-hidden="true"
-                  className="service-row-divider absolute top-0 left-0 right-0 h-[1px] bg-[#D9D2C5]"
+                  className="service-row-divider absolute top-0 left-0 right-0 h-[1px] bg-warm-stone"
                 />
 
                 {/* Target 2: Text Block (DOM first so mobile is always: number, title, sub-label, copy -> photo below) */}
@@ -515,7 +515,7 @@ export const ServicesSection: React.FC = () => {
                   })()}
 
                   <div className="mb-3">
-                    <h3 className="font-display text-[28px] sm:text-[34px] leading-[1.16] font-normal text-[#2B2724] mb-1.5">
+                    <h3 className="font-display text-[28px] sm:text-[34px] leading-[1.16] font-normal text-text-main mb-1.5">
                       {service.title}
                     </h3>
                     <p className="font-body text-[13px] leading-[1.4] font-semibold text-brand-maroon m-0">
@@ -523,7 +523,7 @@ export const ServicesSection: React.FC = () => {
                     </p>
                   </div>
 
-                  <p className="font-body text-[16px] leading-[1.65] font-normal text-[#2B2724] max-w-[46ch] m-0">
+                  <p className="font-body text-[16px] leading-[1.65] font-normal text-text-main max-w-[46ch] m-0">
                     {service.copy}
                   </p>
                 </div>

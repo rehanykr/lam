@@ -76,13 +76,13 @@ export const Footer: React.FC<FooterProps> = ({
   );
 
   return (
-    <footer className="bg-brand-maroon text-[#FFFFFF] pt-16 sm:pt-20 pb-24 sm:pb-20 overflow-hidden">
+    <footer className="bg-brand-maroon text-white pt-16 sm:pt-20 pb-24 sm:pb-20 overflow-hidden">
       <div className="max-w-[1200px] mx-auto px-[20px] sm:px-6 lg:px-8">
         {/* Top Row: Logo Slot + Primary Call / WhatsApp / Quote Actions */}
-        <div className="pb-14 sm:pb-16 border-b border-[#FFFFFF]/20 grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
+        <div className="pb-14 sm:pb-16 border-b border-white/20 grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
           <div className="lg:col-span-5 space-y-5">
             <LogoSlot variant="footer" />
-            <p className="text-[17px] text-[#FFFFFF]/90 max-w-[38ch] leading-[1.6]">
+            <p className="text-[17px] text-white/90 max-w-[38ch] leading-[1.6]">
               Serving most of South India.
             </p>
           </div>
@@ -91,7 +91,7 @@ export const Footer: React.FC<FooterProps> = ({
             <a
               href={`tel:${PHONE_E164}`}
               aria-label={`Call Lamdec Roofings on ${PHONE_DISPLAY}`}
-              className="min-h-[48px] px-6 py-3 rounded-[16px] bg-[#FFFFFF] text-brand-maroon hover:bg-[#EFECE6] shadow-[0_8px_32px_rgba(43,39,36,0.10)] font-display text-[20px] sm:text-[22px] flex items-center justify-center transition-colors duration-300 ease-out whitespace-nowrap pointer-events-auto select-text"
+              className="min-h-[48px] px-6 py-3 rounded-[16px] bg-white text-brand-maroon hover:bg-warm-stone-subtle shadow-[0_8px_32px_rgba(43,39,36,0.10)] font-display text-[20px] sm:text-[22px] flex items-center justify-center transition-colors duration-300 ease-out whitespace-nowrap pointer-events-auto select-text"
             >
               <span>
                 Call <span className="select-text tabular-nums">{PHONE_DISPLAY}</span>
@@ -102,7 +102,7 @@ export const Footer: React.FC<FooterProps> = ({
               href={WHATSAPP_DIRECT_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="quote-cta-btn min-h-[48px] sm:min-h-0 sm:h-[44px] px-5 rounded-full bg-brand-maroon hover:bg-brand-maroon-dark border border-[#FFFFFF]/55 text-[#FFFFFF] font-body text-[15px] font-medium leading-none inline-flex items-center justify-center text-center cursor-pointer whitespace-nowrap pointer-events-auto"
+              className="quote-cta-btn min-h-[48px] sm:min-h-0 sm:h-[44px] px-5 rounded-full bg-brand-maroon hover:bg-brand-maroon-dark border border-white/55 text-white font-body text-[15px] font-medium leading-none inline-flex items-center justify-center text-center cursor-pointer whitespace-nowrap pointer-events-auto"
             >
               WhatsApp
             </a>
@@ -110,7 +110,7 @@ export const Footer: React.FC<FooterProps> = ({
             <button
               type="button"
               onClick={(e) => onOpenQuote(e)}
-              className="quote-cta-btn min-h-[48px] sm:min-h-0 sm:h-[44px] px-5 rounded-full bg-brand-maroon hover:bg-brand-maroon-dark border border-[#FFFFFF]/55 text-[#FFFFFF] font-body text-[15px] font-medium leading-none inline-flex items-center justify-center text-center cursor-pointer whitespace-nowrap"
+              className="quote-cta-btn min-h-[48px] sm:min-h-0 sm:h-[44px] px-5 rounded-full bg-brand-maroon hover:bg-brand-maroon-dark border border-white/55 text-white font-body text-[15px] font-medium leading-none inline-flex items-center justify-center text-center cursor-pointer whitespace-nowrap"
             >
               Get a Quote
             </button>
@@ -118,29 +118,29 @@ export const Footer: React.FC<FooterProps> = ({
         </div>
 
         {/* Middle Row: Both Offices */}
-        <div className="py-14 sm:py-16 border-b border-[#FFFFFF]/20 grid grid-cols-1 md:grid-cols-2 gap-10 lg:gap-16">
+        <div className="py-14 sm:py-16 border-b border-white/20 grid grid-cols-1 md:grid-cols-2 gap-10 lg:gap-16">
           {OFFICES_DATA.map((office) => (
             <div key={office.id} className="space-y-2">
-              <span className="text-[11px] uppercase tracking-[0.16em] text-[#D9D2C5] block">
+              <span className="text-[11px] uppercase tracking-[0.16em] text-warm-stone block">
                 {office.city} Office
               </span>
-              <h3 className="font-display text-[22px] sm:text-[24px] font-normal text-[#FFFFFF]">
+              <h3 className="font-display text-[22px] sm:text-[24px] font-normal text-white">
                 {office.officeName}
               </h3>
-              <p className="text-[15px] text-[#FFFFFF]/85 leading-[1.6]">
+              <p className="text-[15px] text-white/85 leading-[1.6]">
                 {office.address}
               </p>
               <p className="pt-1 flex flex-wrap items-center gap-x-4 gap-y-1">
                 <a
                   href={office.phoneHref}
                   aria-label={`Call ${office.officeName} on ${office.phoneDisplay}`}
-                  className="min-h-[48px] inline-flex items-center text-[14px] text-[#D9D2C5] hover:text-[#FFFFFF] underline underline-offset-4 transition-colors duration-300 ease-out tabular-nums pointer-events-auto select-text"
+                  className="min-h-[48px] inline-flex items-center text-[14px] text-warm-stone hover:text-white underline underline-offset-4 transition-colors duration-300 ease-out tabular-nums pointer-events-auto select-text"
                 >
                   Call {office.phoneDisplay}
                 </a>
                 <a
                   href={EMAIL_HREF}
-                  className="min-h-[48px] inline-flex items-center text-[14px] text-[#D9D2C5] hover:text-[#FFFFFF] underline underline-offset-4 transition-colors duration-300 ease-out pointer-events-auto"
+                  className="min-h-[48px] inline-flex items-center text-[14px] text-warm-stone hover:text-white underline underline-offset-4 transition-colors duration-300 ease-out pointer-events-auto"
                 >
                   {EMAIL_ADDRESS}
                 </a>
@@ -150,16 +150,16 @@ export const Footer: React.FC<FooterProps> = ({
         </div>
 
         {/* Legal Block */}
-        <div className="py-10 border-b border-[#FFFFFF]/20 grid grid-cols-1 lg:grid-cols-12 gap-6 text-[13px] text-[#FFFFFF]/85 leading-[1.65]">
+        <div className="py-10 border-b border-white/20 grid grid-cols-1 lg:grid-cols-12 gap-6 text-[13px] text-white/85 leading-[1.65]">
           <div className="lg:col-span-9 space-y-1.5">
             <p>
-              <strong className="text-[#FFFFFF]">Legal business name:</strong> {LEGAL_BUSINESS_NAME}
+              <strong className="text-white">Legal business name:</strong> {LEGAL_BUSINESS_NAME}
             </p>
             <p>
-              <strong className="text-[#FFFFFF]">Registered address:</strong> {REGISTERED_ADDRESS}
+              <strong className="text-white">Registered address:</strong> {REGISTERED_ADDRESS}
             </p>
             <p>
-              <strong className="text-[#FFFFFF]">GST number:</strong> {GST_NUMBER}
+              <strong className="text-white">GST number:</strong> {GST_NUMBER}
             </p>
           </div>
 
@@ -170,7 +170,7 @@ export const Footer: React.FC<FooterProps> = ({
                 e.preventDefault();
                 onNavigatePrivacy();
               }}
-              className="min-h-[48px] inline-flex items-center text-[14px] font-semibold text-[#FFFFFF] underline underline-offset-4 hover:text-[#D9D2C5] transition-colors duration-300 ease-out"
+              className="min-h-[48px] inline-flex items-center text-[14px] font-semibold text-white underline underline-offset-4 hover:text-warm-stone transition-colors duration-300 ease-out"
             >
               Privacy Policy
             </a>
@@ -184,7 +184,7 @@ export const Footer: React.FC<FooterProps> = ({
             aria-expanded={isOpen}
             aria-controls="footer-privacy-panel"
             onClick={handleToggle}
-            className="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-between sm:justify-start gap-2 font-body text-[12px] font-normal text-[#FFFFFF]/70 hover:text-[#FFFFFF] focus:text-[#FFFFFF] focus-visible:text-[#FFFFFF] focus-visible:!outline-2 focus-visible:!outline-offset-4 focus-visible:!outline-[#FFFFFF] bg-transparent border-0 p-0 cursor-pointer transition-colors duration-300 ease-out motion-reduce:transition-none"
+            className="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-between sm:justify-start gap-2 font-body text-[12px] font-normal text-white/70 hover:text-white focus:text-white focus-visible:text-white focus-visible:!outline-2 focus-visible:!outline-offset-4 focus-visible:!outline-white bg-transparent border-0 p-0 cursor-pointer transition-colors duration-300 ease-out motion-reduce:transition-none"
           >
             <span>Privacy Notice</span>
             <svg
@@ -217,7 +217,7 @@ export const Footer: React.FC<FooterProps> = ({
             className="overflow-hidden"
           >
             <ul
-              className="glass-footer-privacy mt-1.5 mb-1.5 px-4 py-1.5 rounded-[16px] font-body text-[12px] font-normal text-[#FFFFFF]/90 divide-y divide-[#FFFFFF]/20"
+              className="glass-footer-privacy mt-1.5 mb-1.5 px-4 py-1.5 rounded-[16px] font-body text-[12px] font-normal text-white/90 divide-y divide-white/20"
             >
               {PRIVACY_ITEMS.map((item) => (
                 <li key={item} className="py-2.5 leading-[1.6]">
@@ -229,7 +229,7 @@ export const Footer: React.FC<FooterProps> = ({
         </div>
 
         {/* Copyright line */}
-        <div className="pt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-[13px] text-[#D9D2C5]">
+        <div className="pt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-[13px] text-warm-stone">
           <p>&copy; {new Date().getFullYear()} Lamdec Roofings. All rights reserved.</p>
           <p>Malappuram &amp; Nadapuram, Kerala.</p>
         </div>

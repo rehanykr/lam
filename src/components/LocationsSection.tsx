@@ -469,18 +469,18 @@ export const LocationsSection: React.FC = () => {
       id="locations"
       ref={sectionRef}
       aria-labelledby="locations-heading"
-      className="py-16 sm:py-24 bg-[#FFFFFF] border-b border-[#D9D2C5] overflow-hidden"
+      className="py-16 sm:py-24 bg-white border-b border-warm-stone overflow-hidden"
     >
       <div className="max-w-[1200px] mx-auto px-[20px] sm:px-6 lg:px-8">
         {/* Static Editorial Header + Centred Never-Remounting Segmented Tab Bar */}
-        <div className="flex flex-col items-center text-center gap-8 pb-10 border-b border-[#D9D2C5]">
+        <div className="flex flex-col items-center text-center gap-8 pb-10 border-b border-warm-stone">
           <div data-reveal className="w-full flex flex-col items-start text-left">
             <span className="block text-[12px] uppercase tracking-[0.16em] font-semibold text-brand-maroon tabular-nums mb-3">
               Locations
             </span>
             <h2
               id="locations-heading"
-              className="font-display text-[clamp(1.85rem,3.4vw,3rem)] leading-[1.12] font-normal text-[#2B2724] text-balance"
+              className="font-display text-[clamp(1.85rem,3.4vw,3rem)] leading-[1.12] font-normal text-text-main text-balance"
             >
               Our offices in Kerala.
             </h2>
@@ -502,23 +502,23 @@ export const LocationsSection: React.FC = () => {
           {/* Office details column (staggered items animate only opacity and horizontal transform) */}
           <div ref={detailsColRef} data-reveal-group=".location-detail-item" className="lg:col-span-5 space-y-6 min-w-0">
             {/* 1. Office Name */}
-            <h3 className="location-detail-item font-display text-[28px] sm:text-[32px] leading-[1.18] font-normal text-[#2B2724]">
+            <h3 className="location-detail-item font-display text-[28px] sm:text-[32px] leading-[1.18] font-normal text-text-main">
               {activeOffice.officeName}
             </h3>
 
             {/* Straight 1px divider line: draws left-to-right (scaleX 0 to 1, origin-left) and never moves vertically */}
             <span
               aria-hidden="true"
-              className="location-detail-divider block h-[1px] w-full bg-[#D9D2C5] origin-left"
+              className="location-detail-divider block h-[1px] w-full bg-warm-stone origin-left"
             />
 
             <dl className="space-y-5 pt-2">
               {/* 2. Address */}
               <div className="location-detail-item">
-                <dt className="text-[11px] uppercase tracking-[0.14em] font-semibold text-[#57504B] mb-1">
+                <dt className="text-[11px] uppercase tracking-[0.14em] font-semibold text-text-muted mb-1">
                   Address
                 </dt>
-                <dd className="text-[16px] text-[#2B2724] font-medium break-words">
+                <dd className="text-[16px] text-text-main font-medium break-words">
                   {activeOffice.address}
                 </dd>
               </div>
@@ -526,7 +526,7 @@ export const LocationsSection: React.FC = () => {
               {/* 3. Phone (& Email) */}
               <div className="location-detail-item space-y-5">
                 <div>
-                  <dt className="text-[11px] uppercase tracking-[0.14em] font-semibold text-[#57504B] mb-1">
+                  <dt className="text-[11px] uppercase tracking-[0.14em] font-semibold text-text-muted mb-1">
                     Phone
                   </dt>
                   <dd>
@@ -541,7 +541,7 @@ export const LocationsSection: React.FC = () => {
                 </div>
 
                 <div>
-                  <dt className="text-[11px] uppercase tracking-[0.14em] font-semibold text-[#57504B] mb-1">
+                  <dt className="text-[11px] uppercase tracking-[0.14em] font-semibold text-text-muted mb-1">
                     Email
                   </dt>
                   <dd>
@@ -574,9 +574,9 @@ export const LocationsSection: React.FC = () => {
             <div
               ref={mapCardRef}
               data-photo-managed="true"
-              className="rounded-[24px] overflow-hidden border border-[#D9D2C5] bg-[#D9D2C5] shadow-[0_8px_32px_rgba(43,39,36,0.10)]"
+              className="rounded-[24px] overflow-hidden border border-warm-stone bg-warm-stone shadow-[0_8px_32px_rgba(43,39,36,0.10)]"
             >
-              <div className="px-4 py-2.5 bg-[#EFECE6] border-b border-[#D9D2C5] flex items-center justify-between gap-2 text-[12px] text-[#57504B]">
+              <div className="px-4 py-2.5 bg-warm-stone-subtle border-b border-warm-stone flex items-center justify-between gap-2 text-[12px] text-text-muted">
                 <span className="min-w-0 truncate">
                   Map query: <strong>{activeOffice.mapQuery}</strong>
                 </span>
@@ -587,7 +587,7 @@ export const LocationsSection: React.FC = () => {
               <div
                 ref={mapSkeletonRef}
                 data-photo-loaded={loadedMaps[activeMapTab] ? 'true' : 'false'}
-                className="photo-skeleton-host aspect-[4/3] lg:aspect-[16/10] w-full relative bg-[#D9D2C5] overflow-hidden"
+                className="photo-skeleton-host aspect-[4/3] lg:aspect-[16/10] w-full relative bg-warm-stone overflow-hidden"
               >
                 {OFFICES_DATA.map((office) => {
                   const officeId = office.id as LocationTab;

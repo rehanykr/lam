@@ -368,19 +368,19 @@ export const QuoteWizardModal: React.FC<QuoteWizardModalProps> = ({
       >
         {/* Subtle CSS-only fluted glass header bar */}
         <div className="shrink-0">
-          <div className="wizard-fluted-accent px-5 sm:px-6 py-3.5 max-sm:pt-[calc(14px+env(safe-area-inset-top,0px))] border-b border-[#D9D2C5]/70 flex items-center justify-between gap-4">
+          <div className="wizard-fluted-accent px-5 sm:px-6 py-3.5 max-sm:pt-[calc(14px+env(safe-area-inset-top,0px))] border-b border-warm-stone/70 flex items-center justify-between gap-4">
             <div className="flex items-center gap-3">
               {step > 1 && (
                 <button
                   type="button"
                   onClick={handleBack}
                   aria-label="Go to previous step"
-                  className="glass-wizard-option relative inline-flex items-center justify-center h-[36px] min-w-[76px] px-4 rounded-full text-[13px] font-semibold leading-none text-[#2B2724] whitespace-nowrap cursor-pointer before:content-[''] before:absolute before:-inset-y-1 before:inset-x-0"
+                  className="glass-wizard-option relative inline-flex items-center justify-center h-[36px] min-w-[76px] px-4 rounded-full text-[13px] font-semibold leading-none text-text-main whitespace-nowrap cursor-pointer before:content-[''] before:absolute before:-inset-y-1 before:inset-x-0"
                 >
                   Back
                 </button>
               )}
-              <span className="inline-flex items-center justify-center h-[28px] px-3.5 rounded-full bg-brand-maroon text-[12px] uppercase tracking-[0.14em] font-semibold leading-none text-[#FFFFFF] tabular-nums whitespace-nowrap">
+              <span className="inline-flex items-center justify-center h-[28px] px-3.5 rounded-full bg-brand-maroon text-[12px] uppercase tracking-[0.14em] font-semibold leading-none text-white tabular-nums whitespace-nowrap">
                 Step 0{step} of 0{TOTAL_STEPS}
               </span>
             </div>
@@ -389,7 +389,7 @@ export const QuoteWizardModal: React.FC<QuoteWizardModalProps> = ({
               type="button"
               onClick={() => requestClose()}
               aria-label="Close quote wizard"
-              className="glass-wizard-option relative inline-flex items-center justify-center h-[36px] min-w-[76px] px-4 rounded-full text-[13px] font-semibold leading-none text-[#2B2724] whitespace-nowrap cursor-pointer before:content-[''] before:absolute before:-inset-y-1 before:inset-x-0"
+              className="glass-wizard-option relative inline-flex items-center justify-center h-[36px] min-w-[76px] px-4 rounded-full text-[13px] font-semibold leading-none text-text-main whitespace-nowrap cursor-pointer before:content-[''] before:absolute before:-inset-y-1 before:inset-x-0"
             >
               Close
             </button>
@@ -397,7 +397,7 @@ export const QuoteWizardModal: React.FC<QuoteWizardModalProps> = ({
 
           {/* Thin maroon progress bar (transform only, no width/height animation) */}
           <div
-            className="w-full h-[3px] bg-[#EFECE6] overflow-hidden"
+            className="w-full h-[3px] bg-warm-stone-subtle overflow-hidden"
             role="progressbar"
             aria-valuenow={progressPercentage}
             aria-valuemin={0}
@@ -422,14 +422,14 @@ export const QuoteWizardModal: React.FC<QuoteWizardModalProps> = ({
           {step === 1 && (
             <div className="space-y-6">
               <div className="wizard-step1-item">
-                <p className="text-[12px] uppercase tracking-[0.14em] text-[#57504B] mb-2">
+                <p className="text-[12px] uppercase tracking-[0.14em] text-text-muted mb-2">
                   Property Type
                 </p>
                 <h2
                   id="quote-wizard-title"
                   ref={stepHeadingRef}
                   tabIndex={-1}
-                  className="font-display text-[26px] sm:text-[32px] leading-[1.18] font-normal text-[#2B2724] focus:outline-none focus-visible:outline-2 focus-visible:outline-brand-maroon"
+                  className="font-display text-[26px] sm:text-[32px] leading-[1.18] font-normal text-text-main focus:outline-none focus-visible:outline-2 focus-visible:outline-brand-maroon"
                 >
                   What kind of property are we roofing?
                 </h2>
@@ -451,7 +451,7 @@ export const QuoteWizardModal: React.FC<QuoteWizardModalProps> = ({
                       <span className="text-[17px]">{option}</span>
                       <span
                         className={`text-[12px] uppercase tracking-[0.12em] ${
-                          selected ? 'text-[#FFFFFF]/85' : 'text-[#57504B]'
+                          selected ? 'text-white/85' : 'text-text-muted'
                         }`}
                       >
                         Select
@@ -466,14 +466,14 @@ export const QuoteWizardModal: React.FC<QuoteWizardModalProps> = ({
           {step === 2 && (
             <div className="space-y-6">
               <div>
-                <p className="text-[12px] uppercase tracking-[0.14em] text-[#57504B] mb-2">
+                <p className="text-[12px] uppercase tracking-[0.14em] text-text-muted mb-2">
                   Roof Structure
                 </p>
                 <h2
                   id="quote-wizard-title"
                   ref={stepHeadingRef}
                   tabIndex={-1}
-                  className="font-display text-[26px] sm:text-[32px] leading-[1.18] font-normal text-[#2B2724] focus:outline-none focus-visible:outline-2 focus-visible:outline-brand-maroon"
+                  className="font-display text-[26px] sm:text-[32px] leading-[1.18] font-normal text-text-main focus:outline-none focus-visible:outline-2 focus-visible:outline-brand-maroon"
                 >
                   What is the roof type?
                 </h2>
@@ -495,7 +495,7 @@ export const QuoteWizardModal: React.FC<QuoteWizardModalProps> = ({
                       <span className="text-[17px]">{option}</span>
                       <span
                         className={`text-[12px] uppercase tracking-[0.12em] ${
-                          selected ? 'text-[#FFFFFF]/85' : 'text-[#57504B]'
+                          selected ? 'text-white/85' : 'text-text-muted'
                         }`}
                       >
                         Select
@@ -510,14 +510,14 @@ export const QuoteWizardModal: React.FC<QuoteWizardModalProps> = ({
           {step === 3 && (
             <div className="space-y-6">
               <div>
-                <p className="text-[12px] uppercase tracking-[0.14em] text-[#57504B] mb-2">
+                <p className="text-[12px] uppercase tracking-[0.14em] text-text-muted mb-2">
                   Material Interest
                 </p>
                 <h2
                   id="quote-wizard-title"
                   ref={stepHeadingRef}
                   tabIndex={-1}
-                  className="font-display text-[26px] sm:text-[32px] leading-[1.18] font-normal text-[#2B2724] focus:outline-none focus-visible:outline-2 focus-visible:outline-brand-maroon"
+                  className="font-display text-[26px] sm:text-[32px] leading-[1.18] font-normal text-text-main focus:outline-none focus-visible:outline-2 focus-visible:outline-brand-maroon"
                 >
                   Which roofing material are you considering?
                 </h2>
@@ -539,7 +539,7 @@ export const QuoteWizardModal: React.FC<QuoteWizardModalProps> = ({
                       <span className="text-[17px]">{option}</span>
                       <span
                         className={`text-[12px] uppercase tracking-[0.12em] ${
-                          selected ? 'text-[#FFFFFF]/85' : 'text-[#57504B]'
+                          selected ? 'text-white/85' : 'text-text-muted'
                         }`}
                       >
                         Select
@@ -554,14 +554,14 @@ export const QuoteWizardModal: React.FC<QuoteWizardModalProps> = ({
           {step === 4 && (
             <form onSubmit={handleContinueArea} className="space-y-6" noValidate>
               <div>
-                <p className="text-[12px] uppercase tracking-[0.14em] text-[#57504B] mb-2">
+                <p className="text-[12px] uppercase tracking-[0.14em] text-text-muted mb-2">
                   Approximate Area
                 </p>
                 <h2
                   id="quote-wizard-title"
                   ref={stepHeadingRef}
                   tabIndex={-1}
-                  className="font-display text-[26px] sm:text-[32px] leading-[1.18] font-normal text-[#2B2724] focus:outline-none focus-visible:outline-2 focus-visible:outline-brand-maroon"
+                  className="font-display text-[26px] sm:text-[32px] leading-[1.18] font-normal text-text-main focus:outline-none focus-visible:outline-2 focus-visible:outline-brand-maroon"
                 >
                   Approximate roof area in sq ft
                 </h2>
@@ -571,7 +571,7 @@ export const QuoteWizardModal: React.FC<QuoteWizardModalProps> = ({
                 <div>
                   <label
                     htmlFor="wizard-area-input"
-                    className="block text-[13px] font-medium text-[#57504B] mb-2"
+                    className="block text-[13px] font-medium text-text-muted mb-2"
                   >
                     Enter area in sq ft (or select a quick range below)
                   </label>
@@ -588,12 +588,12 @@ export const QuoteWizardModal: React.FC<QuoteWizardModalProps> = ({
                     }}
                     placeholder="e.g. 1800"
                     aria-invalid={Boolean(error)}
-                    className="w-full min-h-[52px] px-4 py-3 rounded-[16px] border border-[#C8BFB0] bg-[#FFFFFF]/80 text-[16px] text-[#2B2724] placeholder:text-[#57504B]/60 transition-colors duration-300 ease-out"
+                    className="w-full min-h-[52px] px-4 py-3 rounded-[16px] border border-[#C8BFB0] bg-white/80 text-[16px] text-text-main placeholder:text-text-muted/60 transition-colors duration-300 ease-out"
                   />
                 </div>
 
                 <div>
-                  <span className="block text-[12px] uppercase tracking-[0.12em] text-[#57504B] mb-2.5">
+                  <span className="block text-[12px] uppercase tracking-[0.12em] text-text-muted mb-2.5">
                     Quick-range selection (sq ft)
                   </span>
                   <div className="grid grid-cols-2 gap-3">
@@ -630,7 +630,7 @@ export const QuoteWizardModal: React.FC<QuoteWizardModalProps> = ({
               <div className="pt-2">
                 <button
                   type="submit"
-                  className="w-full min-h-[52px] bg-brand-maroon hover:bg-brand-maroon-dark text-[#FFFFFF] text-[15px] font-semibold rounded-[16px] shadow-[0_8px_32px_rgba(43,39,36,0.10)] transition-colors duration-300 ease-out cursor-pointer"
+                  className="w-full min-h-[52px] bg-brand-maroon hover:bg-brand-maroon-dark text-white text-[15px] font-semibold rounded-[16px] shadow-[0_8px_32px_rgba(43,39,36,0.10)] transition-colors duration-300 ease-out cursor-pointer"
                 >
                   Continue
                 </button>
@@ -641,14 +641,14 @@ export const QuoteWizardModal: React.FC<QuoteWizardModalProps> = ({
           {step === 5 && (
             <form onSubmit={handleContinuePincode} className="space-y-6" noValidate>
               <div>
-                <p className="text-[12px] uppercase tracking-[0.14em] text-[#57504B] mb-2">
+                <p className="text-[12px] uppercase tracking-[0.14em] text-text-muted mb-2">
                   Property Location
                 </p>
                 <h2
                   id="quote-wizard-title"
                   ref={stepHeadingRef}
                   tabIndex={-1}
-                  className="font-display text-[26px] sm:text-[32px] leading-[1.18] font-normal text-[#2B2724] focus:outline-none focus-visible:outline-2 focus-visible:outline-brand-maroon"
+                  className="font-display text-[26px] sm:text-[32px] leading-[1.18] font-normal text-text-main focus:outline-none focus-visible:outline-2 focus-visible:outline-brand-maroon"
                 >
                   What is the 6-digit property pincode?
                 </h2>
@@ -657,7 +657,7 @@ export const QuoteWizardModal: React.FC<QuoteWizardModalProps> = ({
               <div className="space-y-3">
                 <label
                   htmlFor="wizard-pincode-input"
-                  className="block text-[13px] font-medium text-[#57504B]"
+                  className="block text-[13px] font-medium text-text-muted"
                 >
                   6-digit Indian Pincode (first digit 1–9)
                 </label>
@@ -676,7 +676,7 @@ export const QuoteWizardModal: React.FC<QuoteWizardModalProps> = ({
                   placeholder="e.g. 676505"
                   aria-invalid={Boolean(error)}
                   aria-describedby={error ? 'pincode-error-msg' : undefined}
-                  className="w-full min-h-[52px] px-4 py-3 rounded-[16px] border border-[#C8BFB0] bg-[#FFFFFF]/80 text-[18px] tracking-[0.08em] tabular-nums text-[#2B2724] placeholder:text-[#57504B]/60 transition-colors duration-300 ease-out"
+                  className="w-full min-h-[52px] px-4 py-3 rounded-[16px] border border-[#C8BFB0] bg-white/80 text-[18px] tracking-[0.08em] tabular-nums text-text-main placeholder:text-text-muted/60 transition-colors duration-300 ease-out"
                 />
                 {error && (
                   <p
@@ -692,7 +692,7 @@ export const QuoteWizardModal: React.FC<QuoteWizardModalProps> = ({
               <div className="pt-2">
                 <button
                   type="submit"
-                  className="w-full min-h-[52px] inline-flex items-center justify-center px-6 py-3.5 bg-brand-maroon hover:bg-brand-maroon-dark text-[#FFFFFF] text-[15px] font-semibold leading-none rounded-[16px] shadow-[0_8px_32px_rgba(43,39,36,0.10)] transition-colors duration-300 ease-out cursor-pointer"
+                  className="w-full min-h-[52px] inline-flex items-center justify-center px-6 py-3.5 bg-brand-maroon hover:bg-brand-maroon-dark text-white text-[15px] font-semibold leading-none rounded-[16px] shadow-[0_8px_32px_rgba(43,39,36,0.10)] transition-colors duration-300 ease-out cursor-pointer"
                 >
                   Continue
                 </button>
@@ -703,14 +703,14 @@ export const QuoteWizardModal: React.FC<QuoteWizardModalProps> = ({
           {step === 6 && (
             <form onSubmit={handleContinueName} className="space-y-6" noValidate>
               <div>
-                <p className="text-[12px] uppercase tracking-[0.14em] text-[#57504B] mb-2">
+                <p className="text-[12px] uppercase tracking-[0.14em] text-text-muted mb-2">
                   Your Details
                 </p>
                 <h2
                   id="quote-wizard-title"
                   ref={stepHeadingRef}
                   tabIndex={-1}
-                  className="font-display text-[26px] sm:text-[32px] leading-[1.18] font-normal text-[#2B2724] focus:outline-none focus-visible:outline-2 focus-visible:outline-brand-maroon"
+                  className="font-display text-[26px] sm:text-[32px] leading-[1.18] font-normal text-text-main focus:outline-none focus-visible:outline-2 focus-visible:outline-brand-maroon"
                 >
                   What is your name?
                 </h2>
@@ -719,7 +719,7 @@ export const QuoteWizardModal: React.FC<QuoteWizardModalProps> = ({
               <div className="space-y-3">
                 <label
                   htmlFor="wizard-name-input"
-                  className="block text-[13px] font-medium text-[#57504B]"
+                  className="block text-[13px] font-medium text-text-muted"
                 >
                   Full Name
                 </label>
@@ -737,7 +737,7 @@ export const QuoteWizardModal: React.FC<QuoteWizardModalProps> = ({
                   }}
                   placeholder="Enter your name"
                   aria-invalid={Boolean(error)}
-                  className="w-full min-h-[52px] px-4 py-3 rounded-[16px] border border-[#C8BFB0] bg-[#FFFFFF]/80 text-[16px] text-[#2B2724] placeholder:text-[#57504B]/60 transition-colors duration-300 ease-out"
+                  className="w-full min-h-[52px] px-4 py-3 rounded-[16px] border border-[#C8BFB0] bg-white/80 text-[16px] text-text-main placeholder:text-text-muted/60 transition-colors duration-300 ease-out"
                 />
                 {error && (
                   <p role="alert" className="text-[14px] font-medium text-brand-maroon">
@@ -749,7 +749,7 @@ export const QuoteWizardModal: React.FC<QuoteWizardModalProps> = ({
               <div className="pt-2">
                 <button
                   type="submit"
-                  className="w-full min-h-[52px] inline-flex items-center justify-center px-6 py-3.5 bg-brand-maroon hover:bg-brand-maroon-dark text-[#FFFFFF] text-[15px] font-semibold leading-none rounded-[16px] shadow-[0_8px_32px_rgba(43,39,36,0.10)] transition-colors duration-300 ease-out cursor-pointer"
+                  className="w-full min-h-[52px] inline-flex items-center justify-center px-6 py-3.5 bg-brand-maroon hover:bg-brand-maroon-dark text-white text-[15px] font-semibold leading-none rounded-[16px] shadow-[0_8px_32px_rgba(43,39,36,0.10)] transition-colors duration-300 ease-out cursor-pointer"
                 >
                   Review Quote Request
                 </button>
@@ -760,20 +760,20 @@ export const QuoteWizardModal: React.FC<QuoteWizardModalProps> = ({
           {step === 7 && (
             <div className="space-y-4">
               <div>
-                <p className="text-[12px] uppercase tracking-[0.14em] text-[#57504B] mb-1.5">
+                <p className="text-[12px] uppercase tracking-[0.14em] text-text-muted mb-1.5">
                   Review &amp; Send
                 </p>
                 <h2
                   id="quote-wizard-title"
                   ref={stepHeadingRef}
                   tabIndex={-1}
-                  className="font-display text-[24px] sm:text-[28px] leading-[1.18] font-normal text-[#2B2724] focus:outline-none focus-visible:outline-2 focus-visible:outline-brand-maroon"
+                  className="font-display text-[24px] sm:text-[28px] leading-[1.18] font-normal text-text-main focus:outline-none focus-visible:outline-2 focus-visible:outline-brand-maroon"
                 >
                   Review your details
                 </h2>
               </div>
 
-              <dl className="divide-y divide-[#D9D2C5] border-t border-b border-[#D9D2C5] text-[15px]">
+              <dl className="divide-y divide-warm-stone border-t border-b border-warm-stone text-[15px]">
                 {[
                   { label: 'Property', value: formData.property, targetStep: 1 },
                   { label: 'Roof', value: formData.roof, targetStep: 2 },
@@ -787,10 +787,10 @@ export const QuoteWizardModal: React.FC<QuoteWizardModalProps> = ({
                     className="py-2.5 flex items-center justify-between gap-4"
                   >
                     <div>
-                      <dt className="text-[12px] uppercase tracking-[0.1em] text-[#57504B]">
+                      <dt className="text-[12px] uppercase tracking-[0.1em] text-text-muted">
                         {row.label}
                       </dt>
-                      <dd className="font-semibold text-[#2B2724]">{row.value}</dd>
+                      <dd className="font-semibold text-text-main">{row.value}</dd>
                     </div>
                     <button
                       type="button"
@@ -804,16 +804,16 @@ export const QuoteWizardModal: React.FC<QuoteWizardModalProps> = ({
               </dl>
 
               {/* Preview of the exact message */}
-              <div className="p-3.5 rounded-[16px] bg-[#FFFFFF]/70 border border-[#D9D2C5] text-[13px] text-[#57504B]">
-                <span className="block text-[11px] uppercase tracking-[0.1em] font-semibold text-[#2B2724] mb-1">
+              <div className="p-3.5 rounded-[16px] bg-white/70 border border-warm-stone text-[13px] text-text-muted">
+                <span className="block text-[11px] uppercase tracking-[0.1em] font-semibold text-text-main mb-1">
                   Ready WhatsApp Message:
                 </span>
-                <p className="text-[#2B2724] leading-[1.5]">{whatsappPreviewText}</p>
+                <p className="text-text-main leading-[1.5]">{whatsappPreviewText}</p>
               </div>
 
               <div className="space-y-2.5">
                 {/* Tiny replacement line directly above the Send on WhatsApp button */}
-                <p className="text-[11px] leading-[1.5] text-[#57504B]">
+                <p className="text-[11px] leading-[1.5] text-text-muted">
                   By sending, you agree to our{' '}
                   <a
                     href="#privacy"
@@ -834,12 +834,12 @@ export const QuoteWizardModal: React.FC<QuoteWizardModalProps> = ({
                   href={whatsappUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="w-full min-h-[52px] px-6 py-3.5 bg-brand-maroon hover:bg-brand-maroon-dark text-[#FFFFFF] text-[16px] font-semibold leading-none rounded-[16px] shadow-[0_8px_32px_rgba(43,39,36,0.10)] transition-colors duration-300 ease-out flex items-center justify-center text-center"
+                  className="w-full min-h-[52px] px-6 py-3.5 bg-brand-maroon hover:bg-brand-maroon-dark text-white text-[16px] font-semibold leading-none rounded-[16px] shadow-[0_8px_32px_rgba(43,39,36,0.10)] transition-colors duration-300 ease-out flex items-center justify-center text-center"
                 >
                   Send on WhatsApp
                 </a>
 
-                <p className="text-[13px] text-center text-[#57504B]">
+                <p className="text-[13px] text-center text-text-muted">
                   WhatsApp will open with your message ready. Tap Send to share it with us.
                 </p>
               </div>
@@ -849,7 +849,7 @@ export const QuoteWizardModal: React.FC<QuoteWizardModalProps> = ({
         </div>
 
         {/* Quiet footer inside wizard */}
-        <div className="shrink-0 px-6 py-3.5 bg-[#EFECE6] border-t border-[#D9D2C5]/70 flex items-center justify-between text-[12px] text-[#57504B]">
+        <div className="shrink-0 px-6 py-3.5 bg-warm-stone-subtle border-t border-warm-stone/70 flex items-center justify-between text-[12px] text-text-muted">
           <span>Lamdec Roofings &middot; +91 73061 56061</span>
           <span>Direct WhatsApp enquiry</span>
         </div>
