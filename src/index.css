@@ -627,6 +627,13 @@ textarea:focus-visible,
   }
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .hero-slide-img,
+  .hero-slide-caption {
+    transition: none !important;
+  }
+}
+
 /* Match floating header height (60px) + top inset (12px) = 72px so anchor links stop cleanly below the bar */
 section[id],
 #privacy,
@@ -674,8 +681,9 @@ section[id],
 }
 
 /* Stacked slideshow images (used by Hero and all other slideshows):
- * - Stacked in one position; the crossfade, swipe and dots are GSAP
- *   (src/utils/useRightwardSlideshow.ts)
+ * - Stacked in one position and fade in with opacity only (500ms ease-out)
+ * - Inactive & outgoing slides use transition: none so cleanup resets opacity to 0 immediately
+ *   and never lingers into subsequent transitions on 2-slide or rapidly tapped slideshows
  */
 .hero-slide-img {
   position: absolute;
@@ -689,6 +697,7 @@ section[id],
   opacity: 0;
   visibility: hidden;
   z-index: 0;
+  transition: none;
   -webkit-user-select: none;
   user-select: none;
   -webkit-touch-callout: none;
@@ -704,12 +713,14 @@ section[id],
   opacity: 1;
   visibility: visible;
   z-index: 1;
+  transition: none;
 }
 
 .hero-slide-img.hero-slide--active {
   opacity: 1;
   visibility: visible;
   z-index: 2;
+  transition: opacity 500ms ease-out;
 }
 
 .hero-slide-img.slide--transitioning {
@@ -769,9 +780,10 @@ section[id],
   z-index: 5;
 }
 
-/* Per-slide caption fading with its slide (GSAP, opacity only) */
+/* Per-slide caption fading with its slide (opacity only, 0.4s) */
 .hero-slide-caption {
   opacity: 0;
+  transition: opacity 0.4s ease-in-out;
 }
 
 .hero-slide-caption.hero-caption--active {

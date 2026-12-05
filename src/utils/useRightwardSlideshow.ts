@@ -8,7 +8,7 @@ import {
   loadAndDecodeImage,
 } from './imagePreloader';
 import { markFrameMediaLoaded } from './usePhotoEffects';
-import { gsap, Flip, d, DUR, EASE, EASE_IN } from '../animation/gsap';
+import { Flip, DUR, EASE, prefersReducedMotion } from '../animation/gsap';
 
 export const SLIDESHOW_INTERVAL_MS = 3000;
 export const HOLD_THRESHOLD_MS = 200;
@@ -320,45 +320,22 @@ export function useRightwardSlideshow({
     slideCount,
   ]);
 
-  // Dot indicators: toggle the active class and Flip from the previous layout so the
-  // active dot smoothly widens (scaleX) and changes colour
+  // Indicator dashes: toggle the active class, and Flip the dash width/colour between states
   const setIndicatorsDom = useCallback(
     (targetIndex: number, animate: boolean) => {
       const lines = indicatorLineRefs.current.filter((el): el is HTMLElement => el !== null);
       if (lines.length === 0) return;
       const state =
-        animate && !prefersReducedMotionRef.current
-          ? Flip.getState(lines, { props: 'backgroundColor' })
-          : null;
-      lines.forEach((el, i) => el.classList.toggle(activeIndicatorClass, i === targetIndex));
+        animate && !prefersReducedMotion() ? Flip.getState(lines, { props: 'backgroundColor' }) : null;
+      indicatorLineRefs.current.forEach((el, i) => {
+        el?.classList.toggle(activeIndicatorClass, i === targetIndex);
+      });
       if (state) {
         Flip.from(state, { duration: DUR.base, ease: EASE, scale: true, simple: true });
       }
     },
     [activeIndicatorClass]
   );
-
-  // Captions crossfade with their slide
-  const setCaptionsDom = useCallback(
-    (targetIndex: number, animate: boolean) => {
-      if (!activeCaptionClass) return;
-      captionRefs.current.forEach((captionEl, i) => {
-        if (!captionEl) return;
-        const isTarget = i === targetIndex;
-        captionEl.classList.toggle(activeCaptionClass, isTarget);
-        captionEl.setAttribute('aria-hidden', isTarget ? 'false' : 'true');
-        // Entering caption 0.3s power3.out, leaving one 0.15s power2.in
-        gsap.to(captionEl, {
-          opacity: isTarget ? 1 : 0,
-          duration: animate ? d(isTarget ? DUR.base : DUR.fast) : 0,
-          ease: isTarget ? EASE : EASE_IN,
-          overwrite: 'auto',
-        });
-      });
-    },
-    [activeCaptionClass]
-  );
-
 
   const applyIndicatorSelectionDom = useCallback(
     (targetIndex: number) => {
@@ -402,6 +379,8 @@ export function useRightwardSlideshow({
         void targetImg.offsetWidth;
       }
 
+      setIndicatorsDom(targetIndex, true);
+
       for (let i = 0; i < slideCount; i++) {
         const isTarget = i === targetIndex;
         const isUnder = i === prevIndex;
@@ -412,6 +391,13 @@ export function useRightwardSlideshow({
           imgEl.classList.toggle('slide--transitioning', isTarget || isUnder);
         }
 
+        const captionEl = captionRefs.current[i];
+        if (captionEl && activeCaptionClass) {
+          captionEl.classList.toggle(activeCaptionClass, isTarget);
+          captionEl.setAttribute('aria-hidden', isTarget ? 'false' : 'true');
+        }
+
+
         const btnEl = indicatorBtnRefs.current[i];
         if (btnEl) {
           if (isTarget) {
@@ -421,35 +407,6 @@ export function useRightwardSlideshow({
           }
         }
       }
-
-      // Crossfade: the incoming slide fades in over the outgoing one while settling
-      // from a very slight zoom (opacity 0 -> 1, scale 1.02 -> 1, 0.3s power3.out).
-      // A new tap mid-fade finishes the previous one first, so state never breaks.
-      const prevImg = imgRefs.current[prevIndex];
-      gsap.killTweensOf(imgRefs.current.filter(Boolean));
-      if (prevImg) gsap.set(prevImg, { clearProps: 'opacity,transform' });
-      if (targetImg) {
-        gsap.fromTo(
-          targetImg,
-          { opacity: 0, scale: 1.02 },
-          {
-            opacity: 1,
-            scale: 1,
-            duration: d(DUR.base),
-            ease: EASE,
-            force3D: true,
-            clearProps: 'opacity,transform',
-          }
-        );
-      }
-
-      // Preload both neighbours so the next tap (either side) never waits or flashes blank
-      const nextImg = imgRefs.current[(targetIndex + 1) % slideCount];
-      const prevNeighbour = imgRefs.current[(targetIndex - 1 + slideCount) % slideCount];
-      if (nextImg) void prioritizeImage(nextImg);
-      if (prevNeighbour && prevNeighbour !== nextImg) void prioritizeImage(prevNeighbour);
-      setCaptionsDom(targetIndex, true);
-      setIndicatorsDom(targetIndex, true);
 
       transitionCleanupTimerRef.current = window.setTimeout(() => {
         transitionCleanupTimerRef.current = null;
@@ -470,12 +427,12 @@ export function useRightwardSlideshow({
       onSlideActivatedRef.current?.(targetIndex);
     },
     [
+      activeCaptionClass,
       activeSlideClass,
       applyIndicatorSelectionDom,
       clearTransitionCleanupTimer,
-      setCaptionsDom,
-      setIndicatorsDom,
       isSlideLoaded,
+      setIndicatorsDom,
       slideCount,
       underSlideClass,
     ]
@@ -486,14 +443,21 @@ export function useRightwardSlideshow({
     selectionEpochRef.current += 1;
     activeIndexRef.current = 0;
     desiredIndexRef.current = 0;
+    setIndicatorsDom(0, false);
     for (let i = 0; i < slideCount; i++) {
       const isFirst = i === 0;
       const imgEl = imgRefs.current[i];
       if (imgEl) {
         imgEl.classList.remove(underSlideClass, 'slide--transitioning');
         imgEl.classList.toggle(activeSlideClass, isFirst);
-        gsap.set(imgEl, { clearProps: 'opacity,transform' });
       }
+
+      const captionEl = captionRefs.current[i];
+      if (captionEl && activeCaptionClass) {
+        captionEl.classList.toggle(activeCaptionClass, isFirst);
+        captionEl.setAttribute('aria-hidden', isFirst ? 'false' : 'true');
+      }
+
 
       const btnEl = indicatorBtnRefs.current[i];
       if (btnEl) {
@@ -504,18 +468,16 @@ export function useRightwardSlideshow({
         }
       }
     }
-    setCaptionsDom(0, false);
-    setIndicatorsDom(0, false);
     if (isSlideLoaded(0)) {
       markFrameMediaLoaded(containerRef.current);
     }
     onSlideActivatedRef.current?.(0);
   }, [
-    setCaptionsDom,
-    setIndicatorsDom,
+    activeCaptionClass,
     activeSlideClass,
     clearTransitionCleanupTimer,
     isSlideLoaded,
+    setIndicatorsDom,
     slideCount,
     underSlideClass,
   ]);
@@ -755,31 +717,6 @@ export function useRightwardSlideshow({
     scheduleNextTick,
   ]);
 
-  const startScrollRef = useRef(0);
-  const pressTimerRef = useRef<number | null>(null);
-  const pressedElRef = useRef<HTMLElement | null>(null);
-  const clearPressTimer = useCallback(() => {
-    if (pressTimerRef.current !== null) {
-      window.clearTimeout(pressTimerRef.current);
-      pressTimerRef.current = null;
-    }
-  }, []);
-  // Release the press dip (0.3s power3.out back to scale 1)
-  const releasePress = useCallback(() => {
-    clearPressTimer();
-    const el = pressedElRef.current;
-    pressedElRef.current = null;
-    if (el) {
-      gsap.to(el, {
-        scale: 1,
-        duration: d(DUR.base),
-        ease: EASE,
-        overwrite: 'auto',
-        clearProps: 'transform,transformOrigin',
-      });
-    }
-  }, [clearPressTimer]);
-
   const handlePointerDown = useCallback(
     (e: React.PointerEvent<HTMLDivElement>) => {
       if (e.button !== undefined && e.button !== 0) return;
@@ -798,28 +735,6 @@ export function useRightwardSlideshow({
         movedBeyondThreshold: false,
         isHoldPaused: false,
       };
-      startScrollRef.current = window.scrollY;
-
-      // Instant feedback on the tapped side: after 40ms of a still finger the photo
-      // dips slightly (scale 0.985) pivoting from the far side, so the tapped half
-      // moves most. A scroll cancels it before it shows.
-      const pressEl = e.currentTarget;
-      const rect = pressEl.getBoundingClientRect();
-      const originX = e.clientX < rect.left + rect.width / 2 ? '100%' : '0%';
-      clearPressTimer();
-      pressTimerRef.current = window.setTimeout(() => {
-        pressTimerRef.current = null;
-        const st = pointerStateRef.current;
-        if (!st.active || st.movedBeyondThreshold || window.scrollY !== startScrollRef.current) return;
-        pressedElRef.current = pressEl;
-        gsap.to(pressEl, {
-          scale: 0.985,
-          transformOrigin: `${originX} 50%`,
-          duration: d(DUR.fast),
-          ease: EASE,
-          overwrite: 'auto',
-        });
-      }, 40);
 
       // Hold to pause: after 200ms with <10px movement, freeze on current slide and pause timer
       holdTimerRef.current = window.setTimeout(() => {
@@ -842,7 +757,6 @@ export function useRightwardSlideshow({
       const dist = Math.hypot(e.clientX - state.x, e.clientY - state.y);
       if (dist >= TAP_MAX_MOVEMENT_PX) {
         state.movedBeyondThreshold = true;
-        releasePress();
         clearHoldTimer();
         if (state.isHoldPaused || isHoldingRef.current) {
           state.isHoldPaused = false;
@@ -859,7 +773,6 @@ export function useRightwardSlideshow({
       const state = pointerStateRef.current;
       if (!state.active || state.pointerId !== e.pointerId) return;
       state.active = false;
-      releasePress();
       clearHoldTimer();
 
       const target = e.target as HTMLElement | null;
@@ -872,10 +785,7 @@ export function useRightwardSlideshow({
       const dist = Math.hypot(e.clientX - state.x, e.clientY - state.y);
       const elapsed = performance.now() - state.startTime;
       const wasHold = state.isHoldPaused || elapsed >= HOLD_THRESHOLD_MS;
-      const wasScroll =
-        state.movedBeyondThreshold ||
-        dist >= TAP_MAX_MOVEMENT_PX ||
-        Math.abs(window.scrollY - startScrollRef.current) > 2;
+      const wasScroll = state.movedBeyondThreshold || dist >= TAP_MAX_MOVEMENT_PX;
 
       state.isHoldPaused = false;
       isHoldingRef.current = false;
@@ -892,20 +802,13 @@ export function useRightwardSlideshow({
         return;
       }
 
-      // Tap: right half -> next, left half -> previous (loops at both ends)
-      const rect = e.currentTarget.getBoundingClientRect();
-      if (e.clientX < rect.left + rect.width / 2) {
-        selectSlide((desiredIndexRef.current - 1 + slideCount) % slideCount);
-      } else {
-        advanceNextOnTap();
-      }
+      advanceNextOnTap();
     },
-    [advanceNextOnTap, clearHoldTimer, scheduleNextTick, selectSlide, slideCount]
+    [advanceNextOnTap, clearHoldTimer, scheduleNextTick]
   );
 
   const releasePointerAndResume = useCallback(() => {
     clearHoldTimer();
-    releasePress();
     const state = pointerStateRef.current;
     const neededResume = state.active || state.isHoldPaused || isHoldingRef.current;
     state.active = false;
