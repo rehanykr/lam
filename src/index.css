@@ -486,6 +486,22 @@ textarea:focus-visible,
   transition: background-color var(--dur-base) var(--ease-out);
 }
 
+/* Hero secondary action: a quiet text link with a chevron (no pill, no shadow).
+   --brand-maroon-dark keeps it above 4.5:1 on the pink wash behind it. */
+.hero-text-cta {
+  transition: color var(--dur-base) var(--ease-out);
+}
+
+.hero-text-cta-arrow {
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .hero-text-cta:hover .hero-text-cta-arrow {
+    transform: translateX(2px);
+  }
+}
+
 /* Faint Quote Wizard Scrim: rgba(43, 39, 36, 0.18), opacity only, no blur */
 .quote-wizard-scrim {
   background-color: rgba(43, 39, 36, 0.18);

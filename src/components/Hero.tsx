@@ -299,7 +299,7 @@ const HeroComponent: React.FC<HeroProps> = ({ onOpenQuote, onOpenContactSheet })
             <button
               type="button"
               onClick={(e) => onOpenQuote(e)}
-              className="quote-cta-btn h-[44px] px-5 bg-brand-maroon hover:bg-brand-maroon-dark text-white font-body text-[15px] font-medium leading-none inline-flex items-center justify-center text-center rounded-full shadow-[0_8px_32px_rgba(43,39,36,0.10)] cursor-pointer whitespace-nowrap"
+              className="quote-cta-btn h-[44px] px-5 bg-brand-maroon hover:bg-brand-maroon-dark text-white font-body text-[15px] font-medium leading-none inline-flex items-center justify-center text-center rounded-full cursor-pointer whitespace-nowrap"
             >
               Get a Quote
             </button>
@@ -307,9 +307,23 @@ const HeroComponent: React.FC<HeroProps> = ({ onOpenQuote, onOpenContactSheet })
             <button
               type="button"
               onClick={onOpenContactSheet}
-              className="quote-cta-btn h-[44px] px-5 bg-white hover:bg-warm-stone-subtle text-brand-maroon font-body text-[15px] font-medium leading-none inline-flex items-center justify-center text-center rounded-full border border-warm-stone/80 shadow-[0_8px_32px_rgba(43,39,36,0.10)] cursor-pointer whitespace-nowrap"
+              className="hero-text-cta group h-[44px] px-1 bg-transparent text-brand-maroon-dark font-body text-[15px] font-medium leading-none inline-flex items-center gap-1.5 rounded-full cursor-pointer whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-maroon"
             >
               Call or WhatsApp
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 16 16"
+                width="14"
+                height="14"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.75"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className="hero-text-cta-arrow"
+              >
+                <path d="M6 3.5 10.5 8 6 12.5" />
+              </svg>
             </button>
           </div>
         </div>
