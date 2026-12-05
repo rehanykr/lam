@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { gsap, ScrollTrigger, useGSAP, DUR, EASE, STAGGER, MQ, d, prefersReducedMotion } from '../animation/gsap';
+import { gsap, useGSAP, DUR, EASE, d, prefersReducedMotion } from '../animation/gsap';
 import { LogoSlot } from './LogoSlot';
-import { useLiquidGlass } from '../animation/liquidGlass';
 import { useSyncedBar, showBars } from '../animation/bars';
 
 interface HeaderProps {
@@ -30,7 +29,6 @@ export const Header: React.FC<HeaderProps> = ({
   const headerRootRef = useRef<HTMLElement>(null);
   const headerBarRef = useRef<HTMLDivElement>(null);
   // Liquid Glass on the bar itself (refraction on Chromium, frosted blur elsewhere)
-  useLiquidGlass([[headerBarRef, { id: 'lg-header', scale: -30 }]]);
   const menuDialogRef = useRef<HTMLDivElement>(null);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const menuLabelRef = useRef<HTMLSpanElement>(null);
@@ -45,96 +43,6 @@ export const Header: React.FC<HeaderProps> = ({
   const mobileMenuOpenRef = useRef<boolean>(false);
 
   const { contextSafe } = useGSAP({ scope: headerRootRef });
-
-  // Attached -> floating over the first 200px of scroll (one scrubbed timeline,
-  // scrub 0.4; fast flicks skip the catch-up). The bar itself never changes layout: the logo and Menu button stay
-  // exactly where they are. Only its glass layer moves, transform + opacity only:
-  // at the top it is scaled up to the full-width strip from the screen's top edge
-  // (and transparent, as before); it then shrinks to the pill while fading in.
-  // After 200px it holds the floating bar. Reduced motion keeps the floating bar.
-  const glassLayerRef = useRef<HTMLSpanElement>(null);
-  useGSAP(
-    () => {
-      const header = headerRootRef.current;
-      const bar = headerBarRef.current;
-      const glass = glassLayerRef.current;
-      if (!header || !bar || !glass) return;
-
-      const mm = gsap.matchMedia();
-      mm.add(MQ.motion, () => {
-        const desktop = () => window.innerWidth >= 1024;
-        const inset = () => (desktop() ? 20 : 12);
-        const safeTop = () => parseFloat(getComputedStyle(header).paddingTop) || 0;
-        const fullW = () => document.documentElement.clientWidth;
-        // Full width at the top, and tall enough to reach the screen's top edge
-        // (origin: bottom centre, which is where the strip and the pill line up)
-        const fromScaleX = () => fullW() / Math.max(1, bar.offsetWidth);
-        const fromScaleY = () => (bar.offsetHeight + inset() + safeTop()) / Math.max(1, bar.offsetHeight);
-
-        const setFloating = (on: boolean) => {
-          if ((bar.dataset.floating === 'true') !== on) bar.dataset.floating = on ? 'true' : 'false';
-        };
-        setFloating(false);
-        const promote = (on: boolean) =>
-          gsap.set(glass, { willChange: on ? 'transform, opacity' : 'auto' });
-
-        const tl = gsap.timeline({
-          defaults: { ease: 'none', duration: 1 },
-          scrollTrigger: {
-            start: 0,
-            end: 200,
-            scrub: 0.4,
-            invalidateOnRefresh: true,
-            refreshPriority: 0,
-            // GPU layer only while the morph runs: on when entering, off once the
-            // scrub has settled outside the range
-            onToggle: (self) => {
-              if (self.isActive) promote(true);
-            },
-            onScrubComplete: (self) => {
-              if (!self.isActive) promote(false);
-            },
-            // Fast flick (or a jump past 200px): land on the end state at once
-            // instead of letting the 0.4s scrub trail behind the finger
-            onUpdate: (self) => {
-              if (Math.abs(self.getVelocity()) > 1500) self.getTween()?.progress(1);
-            },
-            onLeave: (self) => {
-              self.getTween()?.progress(1);
-            },
-            // Back at the very top: land on the attached state at once, no catch-up
-            onLeaveBack: (self) => {
-              self.getTween()?.progress(1);
-              self.animation?.progress(0);
-              promote(false);
-            },
-          },
-          onUpdate: () => setFloating(tl.progress() > 0.999),
-        });
-        tl.fromTo(
-          glass,
-          { scaleX: fromScaleX, scaleY: fromScaleY, opacity: 0 },
-          { scaleX: 1, scaleY: 1, opacity: 1, force3D: true },
-          0
-        );
-        // At scroll 0 onLeaveBack never fires (start is 0), so a fast flick to the top
-        // would let the scrub catch up visibly: land on the attached state at once
-        const onTop = () => {
-          if (window.scrollY > 0 || !tl.scrollTrigger) return;
-          tl.scrollTrigger.getTween()?.progress(1);
-          tl.progress(0);
-          promote(false);
-        };
-        window.addEventListener('scroll', onTop, { passive: true });
-        return () => {
-          window.removeEventListener('scroll', onTop);
-          bar.dataset.floating = 'true';
-          gsap.set(glass, { clearProps: 'willChange' });
-        };
-      });
-    },
-    { scope: headerRootRef }
-  );
 
   // Show / hide is shared with the Contact bar: one controller, one state
   useSyncedBar(headerBarRef, 'top', () => {
@@ -336,11 +244,10 @@ export const Header: React.FC<HeaderProps> = ({
       {/* Floating Header Bar: stays above the mobile menu sheet (z-[60]) and never remounts */}
       <div
         ref={headerBarRef}
-        data-floating="true"
         className="header-liquid-glass relative z-[60] pointer-events-auto max-w-[1200px] w-full mx-auto text-text-main font-body"
       >
         {/* Glass layer: scaled and faded by the scroll morph (transform + opacity only) */}
-        <span ref={glassLayerRef} aria-hidden="true" className="header-glass-layer" />
+        <span aria-hidden="true" className="header-glass-layer" />
         {/* Zone 1: Logo slot left (40px height, line-height 1, vertically centred with nav & CTA) */}
         <a
           href="#top"
