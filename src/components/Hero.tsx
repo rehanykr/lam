@@ -307,7 +307,7 @@ const HeroComponent: React.FC<HeroProps> = ({ onOpenQuote, onOpenContactSheet })
             <button
               type="button"
               onClick={onOpenContactSheet}
-              className="hero-text-cta group h-[44px] px-1 bg-transparent text-brand-maroon-dark font-body text-[15px] font-medium leading-none inline-flex items-center gap-1.5 rounded-full cursor-pointer whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-maroon"
+              className="hero-text-cta group h-[44px] px-1 bg-transparent text-text-main font-body text-[15px] font-medium leading-none inline-flex items-center gap-1.5 rounded-full cursor-pointer whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-maroon"
             >
               Call or WhatsApp
               <svg

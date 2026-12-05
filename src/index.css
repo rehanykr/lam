@@ -486,8 +486,8 @@ textarea:focus-visible,
   transition: background-color var(--dur-base) var(--ease-out);
 }
 
-/* Hero secondary action: a quiet text link with a chevron (no pill, no shadow).
-   --brand-maroon-dark keeps it above 4.5:1 on the pink wash behind it. */
+/* Hero secondary action: a quiet text link with a chevron (no pill, no shadow),
+   in the body text colour so only Get a Quote carries the brand maroon. */
 .hero-text-cta {
   transition: color var(--dur-base) var(--ease-out);
 }
