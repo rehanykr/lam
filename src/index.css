@@ -684,6 +684,9 @@ section[id],
   user-select: none;
   -webkit-touch-callout: none;
   -webkit-tap-highlight-color: transparent;
+  /* Own static compositing layer: inside the sticky hero, Safari otherwise repaints
+     the whole panel (shadow, rounded clip) on every scroll frame. Never animated. */
+  transform: translateZ(0);
 }
 
 .hero-slideshow-panel:focus-visible {
@@ -1032,56 +1035,64 @@ section[id],
 
 /* ------------------------------------------------------------------
  * HERO SQUEEZE (see src/components/HeroSqueeze.tsx)
- * Layout/stacking only; the motion is a GSAP ScrollTrigger (pin + scrub).
+ * The hero is sticky and never animates. The white section after it scrolls over
+ * it normally; only a black overlay on the hero fades 0 -> 0.4 (opacity only).
  * ------------------------------------------------------------------ */
 .squeeze-scope {
   position: relative;
+  /* Lets the overlay (inside the hero) use the sentinel's view timeline */
+  timeline-scope: --hero-cover;
 }
 
-.squeeze-scope[data-squeeze='on'] .squeeze-pin {
-  /* Held by the browser (compositor), not JS: no jump on iOS momentum or bounce */
+.squeeze-pin {
   position: sticky;
-  top: var(--squeeze-top, 0px);
+  /* 0 whenever the hero fits the screen (phones); a hero taller than the screen
+     (desktop) sticks once its bottom edge is visible, so none of it is skipped */
+  top: min(0px, calc(100svh - var(--hero-h, 0px)));
   z-index: 0;
-  /* Hero's base colour, so the rounded corners are invisible at rest */
-  background-color: #F8F6F2;
 }
 
-/* Static layers; GSAP only scales them and fades them (no repaint while scrolling) */
-.squeeze-backdrop,
-.squeeze-shadow {
-  display: none;
+/* In-flow box the height of the hero (set on resize only) */
+.squeeze-sentinel {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1px;
+  height: var(--hero-h, 100svh);
+  pointer-events: none;
+  view-timeline: --hero-cover block;
 }
 
-.squeeze-scope[data-squeeze='on'] .squeeze-backdrop,
-.squeeze-scope[data-squeeze='on'] .squeeze-shadow {
-  display: block;
+.squeeze-shade {
   position: absolute;
   inset: 0;
+  z-index: 20;
+  background-color: #000;
+  opacity: 0;
   pointer-events: none;
 }
 
-/* Backdrop revealed around the hero as it scales down */
-.squeeze-scope[data-squeeze='on'] .squeeze-backdrop {
-  background-color: var(--brand-maroon-deep);
-  opacity: 0;
+@keyframes squeeze-shade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 0.4;
+  }
 }
 
-.squeeze-scope[data-squeeze='on'] .squeeze-shadow {
-  border-radius: 24px;
-  box-shadow: 0 24px 56px -12px color-mix(in srgb, var(--brand-maroon-shadow) 55%, transparent);
-  opacity: 0;
+/* Scroll-driven, zero JS per frame: 0 at the top, 0.4 once the hero is covered.
+   Without support the overlay is driven by one rAF-throttled scroll listener. */
+@supports (animation-timeline: view()) and (timeline-scope: --a) {
+  .squeeze-shade {
+    animation: squeeze-shade linear both;
+    animation-timeline: --hero-cover;
+    animation-range: exit 0% exit 100%;
+  }
 }
 
-/* Statically rounded wrapper: the corners show only once the backdrop fades in */
-.squeeze-scope[data-squeeze='on'] .squeeze-inner {
-  position: relative;
-  border-radius: 24px;
-  overflow: hidden;
-}
-
-/* The section that follows the hero becomes a card sliding over it */
-.squeeze-scope[data-squeeze='on'] > :last-child {
+/* The white section: static rounded top corners and a static shadow */
+.squeeze-scope > :last-child {
   position: relative;
   z-index: 5;
   border-top-left-radius: 24px;
@@ -1102,11 +1113,13 @@ section[id],
  * - prefers-reduced-transparency: solid colours, no blur, no refraction.
  * ------------------------------------------------------------------ */
 @supports ((-webkit-backdrop-filter: blur(10px)) or (backdrop-filter: blur(10px))) {
-  .header-liquid-glass {
+  /* The bar's glass (backdrop-filter) turns on only once the hero is covered
+     (HeroSqueeze sets html[data-past-hero]); over the hero it is a plain tint */
+  html[data-past-hero] .header-liquid-glass {
     --hb-a: 0.70;
   }
 
-  .header-glass-layer {
+  html[data-past-hero] .header-glass-layer {
     background-image: linear-gradient(0deg, rgba(217, 210, 197, 0.10), rgba(217, 210, 197, 0.10));
     -webkit-backdrop-filter: blur(12px) var(--lg-hdr,) brightness(1.05) saturate(1.3);
     backdrop-filter: blur(12px) var(--lg-hdr,) brightness(1.05) saturate(1.3);
@@ -1121,7 +1134,7 @@ section[id],
     backdrop-filter: blur(12px) var(--lg-url,) brightness(1.05) saturate(1.3);
   }
 
-  .header-liquid-glass--scrolled {
+  html[data-past-hero] .header-liquid-glass--scrolled {
     --hb-a: 0.78;
   }
 

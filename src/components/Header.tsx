@@ -85,7 +85,6 @@ export const Header: React.FC<HeaderProps> = ({
             end: 200,
             scrub: 0.4,
             invalidateOnRefresh: true,
-            // Refreshed after the hero pin (refreshPriority 1)
             refreshPriority: 0,
             // GPU layer only while the morph runs: on when entering, off once the
             // scrub has settled outside the range
