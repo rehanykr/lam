@@ -1001,72 +1001,7 @@ section[id],
 }
 
 .squeeze-scope[data-squeeze='on'] .squeeze-inner {
-  position: relative;
-  will-change: transform;
-}
-
-/* Keeps its own raster: without this the whole hero was re-rasterised at every new
-   scale while scrolling (~85% of the squeeze's paint cost) */
-.squeeze-scope[data-squeeze='on'] .squeeze-parallax {
-  will-change: transform;
-}
-
-/* Dim and rounded corners with transform/opacity only (no repaint while scrolling).
-   Both use the backdrop colour, so they read as the hero dimming and rounding. */
-.squeeze-dim,
-.squeeze-corner {
-  display: none;
-}
-
-.squeeze-scope[data-squeeze='on'] .squeeze-dim {
-  display: block;
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  background-color: var(--brand-maroon-deep);
-  opacity: 0;
-  pointer-events: none;
-  will-change: opacity;
-}
-
-.squeeze-scope[data-squeeze='on'] .squeeze-corner {
-  --r: 24px;
-  display: block;
-  position: absolute;
-  z-index: 3;
-  width: var(--r);
-  height: var(--r);
-  pointer-events: none;
-  transform: scale(0);
-  will-change: transform;
-}
-
-.squeeze-corner--tl {
-  top: 0;
-  left: 0;
-  transform-origin: 0 0;
-  background: radial-gradient(circle at 100% 100%, transparent calc(var(--r) - 0.5px), var(--brand-maroon-deep) var(--r));
-}
-
-.squeeze-corner--tr {
-  top: 0;
-  right: 0;
-  transform-origin: 100% 0;
-  background: radial-gradient(circle at 0 100%, transparent calc(var(--r) - 0.5px), var(--brand-maroon-deep) var(--r));
-}
-
-.squeeze-corner--bl {
-  bottom: 0;
-  left: 0;
-  transform-origin: 0 100%;
-  background: radial-gradient(circle at 100% 0, transparent calc(var(--r) - 0.5px), var(--brand-maroon-deep) var(--r));
-}
-
-.squeeze-corner--br {
-  bottom: 0;
-  right: 0;
-  transform-origin: 100% 100%;
-  background: radial-gradient(circle at 0 0, transparent calc(var(--r) - 0.5px), var(--brand-maroon-deep) var(--r));
+  will-change: transform, opacity;
 }
 
 /* The section that follows the hero becomes a card sliding over it */
